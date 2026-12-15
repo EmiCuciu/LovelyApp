@@ -69,8 +69,8 @@
                 <p class="muted">A quiet month, full of little things.</p>
               </div>
               <div class="month-nav">
-                <button class="icon-btn" aria-label="Previous month">‹</button>
-                <button class="icon-btn" aria-label="Next month">›</button>
+                <button class="icon-btn" aria-label="Previous month" id="prev-month">‹</button>
+                <button class="icon-btn" aria-label="Next month" id="next-month">›</button>
               </div>
             </div>
             <div class="weekday-row">
@@ -99,7 +99,7 @@
               <div class="section-block">
                 <div class="section-head">
                   <h3>Shared note</h3>
-                  <span class="sync">Synced</span>
+                  <span class="sync" id="sync-state">Synced</span>
                 </div>
                 <p class="note" id="day-note"></p>
                 <p class="note-author" id="day-author"></p>
@@ -122,16 +122,17 @@
                   <div class="perspective-card">
                     <div class="perspective-top">
                       <span class="who">Alex</span>
-                      <span class="status ready">Ready</span>
+                      <span class="status ready" id="alex-status">Ready</span>
                     </div>
-                    <p>“I loved how easy today felt. No plans, just us.”</p>
+                    <p id="alex-note">“I loved how easy today felt. No plans, just us.”</p>
                   </div>
-                  <div class="perspective-card sealed-card">
+                  <div class="perspective-card sealed-card" id="mia-card">
                     <div class="perspective-top">
                       <span class="who">Mia</span>
-                      <span class="status sealed">Sealed</span>
+                      <span class="status sealed" id="mia-status">Sealed</span>
                     </div>
-                    <p class="sealed-msg">Waiting for Mia to mark ready…</p>
+                    <p class="sealed-msg" id="mia-note">Waiting for Mia to mark ready…</p>
+                    <button class="mini-btn" id="reveal-mia-btn">Mark Mia ready (demo)</button>
                   </div>
                 </div>
               </div>
@@ -140,12 +141,13 @@
                 <div class="section-head">
                   <h3>Time capsule</h3>
                 </div>
-                <div class="capsule">
+                <div class="capsule" id="capsule-card">
                   <div class="capsule-icon">⏳</div>
-                  <div>
-                    <div class="capsule-title">A note is waiting for 24 Dec 2026</div>
-                    <div class="muted small">Hidden until reveal date.</div>
+                  <div class="capsule-copy">
+                    <div class="capsule-title" id="capsule-title">A note is waiting for 24 Dec 2026</div>
+                    <div class="muted small" id="capsule-sub">Hidden until reveal date.</div>
                   </div>
+                  <button class="mini-btn" id="open-capsule-btn">Open demo</button>
                 </div>
               </div>
             </div>
@@ -161,6 +163,20 @@
               <p class="muted">Revisit moments you saved together.</p>
             </div>
           </div>
+
+          <div class="on-this-day">
+            <div class="on-this-day-badge">On this day · 1 year ago</div>
+            <div class="on-this-day-card">
+              <div class="on-this-day-photo" style="background-image:url('https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=900&q=80&auto=format&fit=crop')"></div>
+              <div class="on-this-day-body">
+                <p class="eyebrow">12 December 2025</p>
+                <h3>The walk that became a tradition</h3>
+                <p class="muted">You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.</p>
+                <button class="btn ghost small-btn" id="open-on-this-day">Open memory</button>
+              </div>
+            </div>
+          </div>
+
           <div class="memory-list" id="memory-list"></div>
         </div>
       </section>
@@ -231,16 +247,20 @@
   <div class="modal" id="add-modal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>Add to this day</h3>
+        <div>
+          <p class="eyebrow" id="modal-date">Selected day</p>
+          <h3>Add to this day</h3>
+        </div>
         <button class="icon-btn" id="close-modal" aria-label="Close">×</button>
       </div>
-      <p class="muted">Prototype action. In the real app this opens photo/note/milestone/capsule composer.</p>
-      <div class="add-options">
-        <button class="add-option"><span>📷</span>Photos</button>
-        <button class="add-option"><span>✎</span>Note</button>
-        <button class="add-option"><span>★</span>Milestone</button>
-        <button class="add-option"><span>⏳</span>Time capsule</button>
+      <p class="muted">Demo save: note is stored on this device (localStorage).</p>
+      <label class="field-label" for="note-input">Note</label>
+      <textarea id="note-input" class="note-input" rows="5" placeholder="Write a small memory..."></textarea>
+      <div class="modal-actions">
+        <button class="btn ghost" id="cancel-modal">Cancel</button>
+        <button class="btn primary" id="save-note-btn">Save note</button>
       </div>
+      <p class="save-feedback" id="save-feedback" aria-live="polite"></p>
     </div>
   </div>
 

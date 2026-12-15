@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #FFF9F5;
   --bg-warm: #FBF1EC;
   --surface: #FFFFFF;
@@ -362,4 +362,45 @@ h1 {
   .memory-badge { grid-column: 1 / -1; justify-self: start; }
   .dates-grid, .settings-grid, .add-options { grid-template-columns: 1fr; }
   .topbar-actions { flex-direction: column; align-items: stretch; }
+}
+
+/* Prototype interactions */
+.day-cell.has-note { background: #F8EEF1; border-color: #ECD7DD; }
+.day-cell.has-note .day-num { color: var(--primary); }
+.mini-btn {
+  margin-top: 10px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; color: var(--muted);
+  font-size: 12px; font-weight: 700;
+}
+.mini-btn:hover { background: var(--bg-warm); color: var(--text); }
+.mini-btn:disabled { opacity: 0.6; cursor: default; }
+.capsule-copy { flex: 1; }
+.capsule.opened { background: #F6FAF7; border-color: #D7E8DF; }
+.capsule.opened .capsule-icon { background: #E6F2EC; }
+
+.on-this-day { padding: 0 26px 24px; }
+.on-this-day-badge {
+  display: inline-block; margin-bottom: 12px; padding: 8px 12px; border-radius: 999px;
+  background: #F8EFE2; color: #8A6420; font-size: 12px; font-weight: 800;
+}
+.on-this-day-card {
+  display: grid; grid-template-columns: 220px 1fr; gap: 20px;
+  padding: 16px; border-radius: 20px; border: 1px solid #EFE1CE; background: #FFFBF6;
+}
+.on-this-day-photo { min-height: 160px; border-radius: 14px; background-size: cover; background-position: center; }
+.on-this-day-body h3 { margin: 6px 0 10px; font-family: 'Lora', serif; font-size: 30px; }
+.small-btn { padding: 10px 14px; margin-top: 14px; }
+
+.field-label { display:block; margin-top: 14px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.note-input {
+  width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  font: inherit; color: var(--text); background: #FFFCFA; resize: vertical; min-height: 120px;
+}
+.note-input:focus { outline: 2px solid #EBCDD4; border-color: #D9B4BF; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.save-feedback { min-height: 20px; margin: 12px 0 0; font-size: 13px; color: var(--success); font-weight: 700; }
+
+@media (max-width: 700px) {
+  .on-this-day-card { grid-template-columns: 1fr; }
+  .on-this-day-photo { min-height: 200px; }
 }

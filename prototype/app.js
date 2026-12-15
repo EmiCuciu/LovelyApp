@@ -62,9 +62,40 @@ const capsules = { 24: true };
 const today = 15; // prototype "today"
 const daysInMonth = 31;
 const startOffset = 1; // Dec 2026 starts on Tuesday (Mon-first grid => 1 empty cell)
+const STORAGE_KEY = 'lovely_proto_notes_v1';
+
+let selectedDay = 12;
+let capsuleOpened = false;
+let perspectivesRevealed = false;
 
 const grid = document.getElementById('calendar-grid');
 const memoryList = document.getElementById('memory-list');
+
+function loadNotes() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+}
+function saveNotes(notes) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+function getMemory(day) {
+  const base = memories[day];
+  const notes = loadNotes();
+  const override = notes[String(day)];
+  if (!base && !override) return null;
+  if (!base && override) {
+    return {
+      date: formatDate(day),
+      title: 'A saved moment',
+      mood: 'Yours',
+      location: 'Your place',
+      note: override,
+      author: 'Saved on this device',
+      cover: '',
+      photos: []
+    };
+  }
+  return { ...base, note: override || base.note, author: override ? 'Saved on this device (demo)' : base.author };
+}
 
 function renderCalendar() {
   grid.innerHTML = '';
@@ -73,6 +104,7 @@ function renderCalendar() {
     cell.className = 'day-cell empty';
     grid.appendChild(cell);
   }
+  const notes = loadNotes();
   for (let d = 1; d <= daysInMonth; d++) {
     const cell = document.createElement('button');
     cell.className = 'day-cell';
@@ -82,9 +114,11 @@ function renderCalendar() {
     if (mem) {
       cell.classList.add('has-photo');
       cell.style.backgroundImage = `url('${mem.cover}')`;
+    } else if (notes[String(d)]) {
+      cell.classList.add('has-note');
     }
     if (d === today) cell.classList.add('today');
-    if (d === 12) cell.classList.add('selected');
+    if (d === selectedDay) cell.classList.add('selected');
 
     const num = document.createElement('div');
     num.className = 'day-num';
@@ -93,7 +127,7 @@ function renderCalendar() {
 
     const markers = document.createElement('div');
     markers.className = 'day-markers';
-    if (mem) {
+    if (mem || notes[String(d)]) {
       const p = document.createElement('span');
       p.className = 'pip photo';
       markers.appendChild(p);
@@ -116,11 +150,16 @@ function renderCalendar() {
 }
 
 function selectDay(day) {
-  document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('selected'));
+  selectedDay = day;
+  capsuleOpened = false;
+  perspectivesRevealed = false;
+  document.querySelectorAll('.day-cell').forEach(c => c.classList.toggle('selected', Number(c.dataset.day) === day));
   const cell = document.querySelector(`.day-cell[data-day="${day}"]`);
   if (cell) cell.classList.add('selected');
 
-  const mem = memories[day];
+  const mem = getMemory(day);
+  document.getElementById('modal-date').textContent = formatDate(day);
+
   if (!mem) {
     document.getElementById('day-date-label').textContent = formatDate(day);
     document.getElementById('day-title').textContent = 'A quiet day';
@@ -131,26 +170,92 @@ function selectDay(day) {
     document.getElementById('photo-count').textContent = '0 photos';
     document.getElementById('photo-strip').innerHTML = '';
     document.getElementById('day-cover').style.backgroundImage = "linear-gradient(160deg, #D8C4C8, #A88990)";
-    return;
+  } else {
+    document.getElementById('day-date-label').textContent = mem.date;
+    document.getElementById('day-title').textContent = mem.title;
+    document.getElementById('day-mood').textContent = mem.mood;
+    document.getElementById('day-location').textContent = mem.location;
+    document.getElementById('day-note').textContent = mem.note;
+    document.getElementById('day-author').textContent = mem.author;
+    document.getElementById('photo-count').textContent = mem.photos.length + ' photos';
+    document.getElementById('day-cover').style.backgroundImage = mem.cover ? `url('${mem.cover}')` : "linear-gradient(160deg, #DCC8CE, #A88990)";
+
+    const strip = document.getElementById('photo-strip');
+    strip.innerHTML = '';
+    mem.photos.forEach(src => {
+      const div = document.createElement('div');
+      div.className = 'photo-thumb';
+      div.style.backgroundImage = `url('${src}')`;
+      strip.appendChild(div);
+    });
   }
 
-  document.getElementById('day-date-label').textContent = mem.date;
-  document.getElementById('day-title').textContent = mem.title;
-  document.getElementById('day-mood').textContent = mem.mood;
-  document.getElementById('day-location').textContent = mem.location;
-  document.getElementById('day-note').textContent = mem.note;
-  document.getElementById('day-author').textContent = mem.author;
-  document.getElementById('photo-count').textContent = mem.photos.length + ' photos';
-  document.getElementById('day-cover').style.backgroundImage = `url('${mem.cover}')`;
+  renderPerspectives(day);
+  renderCapsule(day);
+}
 
-  const strip = document.getElementById('photo-strip');
-  strip.innerHTML = '';
-  mem.photos.forEach(src => {
-    const div = document.createElement('div');
-    div.className = 'photo-thumb';
-    div.style.backgroundImage = `url('${src}')`;
-    strip.appendChild(div);
-  });
+function renderPerspectives(day) {
+  const alex = document.getElementById('alex-note');
+  const miaCard = document.getElementById('mia-card');
+  const miaStatus = document.getElementById('mia-status');
+  const miaNote = document.getElementById('mia-note');
+  const revealBtn = document.getElementById('reveal-mia-btn');
+
+  const defaults = {
+    12: { alex: '“I loved how easy today felt. No plans, just us.”', mia: '“My favorite part was watching old photos with you and forgetting the time.”' },
+    2: { alex: '“Small morning, big comfort.”', mia: '“I want more slow mornings like this.”' },
+    19: { alex: '“You made the whole city feel lighter.”', mia: '“I laughed so much my cheeks hurt.”' },
+    22: { alex: '“I hoped the note would make you smile.”', mia: '“It did. I kept it.”' }
+  };
+  const pair = defaults[day] || { alex: '“I’m glad we had this day.”', mia: '“Me too. I want to remember this.”' };
+  alex.textContent = pair.alex;
+
+  if (perspectivesRevealed) {
+    miaCard.classList.remove('sealed-card');
+    miaStatus.textContent = 'Ready';
+    miaStatus.className = 'status ready';
+    miaNote.textContent = pair.mia;
+    miaNote.className = '';
+    revealBtn.style.display = 'none';
+  } else {
+    miaCard.classList.add('sealed-card');
+    miaStatus.textContent = 'Sealed';
+    miaStatus.className = 'status sealed';
+    miaNote.textContent = 'Waiting for Mia to mark ready…';
+    miaNote.className = 'sealed-msg';
+    revealBtn.style.display = 'inline-flex';
+  }
+}
+
+function renderCapsule(day) {
+  const title = document.getElementById('capsule-title');
+  const sub = document.getElementById('capsule-sub');
+  const btn = document.getElementById('open-capsule-btn');
+  const card = document.getElementById('capsule-card');
+
+  if (day === 24 || capsules[day]) {
+    if (capsuleOpened) {
+      title.textContent = '“Open this when winter feels long.”';
+      sub.textContent = 'Inside: a photo and a note from Alex. (Demo reveal)';
+      btn.textContent = 'Opened';
+      btn.disabled = true;
+      card.classList.add('opened');
+    } else {
+      title.textContent = 'A note is waiting for 24 Dec 2026';
+      sub.textContent = 'Hidden until reveal date.';
+      btn.textContent = 'Open demo';
+      btn.disabled = false;
+      card.classList.remove('opened');
+    }
+    card.style.display = 'flex';
+  } else {
+    title.textContent = 'No time capsule for this day';
+    sub.textContent = 'Create one to hide a note or photo until a future date.';
+    btn.textContent = 'Create (demo)';
+    btn.disabled = false;
+    card.classList.remove('opened');
+    card.style.display = 'flex';
+  }
 }
 
 function formatDate(day) {
@@ -160,18 +265,22 @@ function formatDate(day) {
 
 function renderMemories() {
   memoryList.innerHTML = '';
-  Object.keys(memories).map(Number).sort((a,b) => b-a).forEach(day => {
-    const mem = memories[day];
+  const notes = loadNotes();
+  const days = Array.from(new Set([...Object.keys(memories).map(Number), ...Object.keys(notes).map(Number)])).sort((a,b) => b-a);
+  days.forEach(day => {
+    const mem = getMemory(day);
+    if (!mem) return;
     const row = document.createElement('div');
     row.className = 'memory-row';
+    const thumb = mem.cover || 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=600&q=80&auto=format&fit=crop';
     row.innerHTML = `
-      <div class="memory-thumb" style="background-image:url('${mem.cover}')"></div>
+      <div class="memory-thumb" style="background-image:url('${thumb}')"></div>
       <div>
         <div class="memory-date">${mem.date}</div>
         <h3>${mem.title}</h3>
         <p>${mem.note}</p>
       </div>
-      <div class="memory-badge">On this month</div>
+      <div class="memory-badge">${notes[String(day)] ? 'Saved locally' : 'On this month'}</div>
     `;
     row.addEventListener('click', () => {
       showView('calendar');
@@ -190,18 +299,42 @@ function showView(name) {
   document.getElementById('page-title').textContent = titles[name] || 'Lovely';
 }
 
+function openModal() {
+  document.getElementById('modal-date').textContent = formatDate(selectedDay);
+  const notes = loadNotes();
+  document.getElementById('note-input').value = notes[String(selectedDay)] || (memories[selectedDay] ? memories[selectedDay].note : '');
+  document.getElementById('save-feedback').textContent = '';
+  document.getElementById('add-modal').classList.add('show');
+  document.getElementById('note-input').focus();
+}
+function closeModal() {
+  document.getElementById('add-modal').classList.remove('show');
+}
+
 document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => showView(btn.dataset.view));
 });
 
-document.getElementById('add-btn').addEventListener('click', () => {
-  document.getElementById('add-modal').classList.add('show');
-});
-document.getElementById('close-modal').addEventListener('click', () => {
-  document.getElementById('add-modal').classList.remove('show');
-});
+document.getElementById('add-btn').addEventListener('click', openModal);
+document.getElementById('close-modal').addEventListener('click', closeModal);
+document.getElementById('cancel-modal').addEventListener('click', closeModal);
 document.getElementById('add-modal').addEventListener('click', (e) => {
-  if (e.target.id === 'add-modal') e.currentTarget.classList.remove('show');
+  if (e.target.id === 'add-modal') closeModal();
+});
+
+document.getElementById('save-note-btn').addEventListener('click', () => {
+  const value = document.getElementById('note-input').value.trim();
+  const notes = loadNotes();
+  if (value) notes[String(selectedDay)] = value;
+  else delete notes[String(selectedDay)];
+  saveNotes(notes);
+  renderCalendar();
+  renderMemories();
+  selectDay(selectedDay);
+  const fb = document.getElementById('save-feedback');
+  fb.textContent = 'Saved on this device.';
+  document.getElementById('sync-state').textContent = 'Saved on this device';
+  setTimeout(() => { fb.textContent = ''; document.getElementById('sync-state').textContent = 'Synced'; closeModal(); }, 700);
 });
 
 document.getElementById('today-btn').addEventListener('click', () => {
@@ -216,6 +349,30 @@ document.getElementById('search').addEventListener('input', (e) => {
   });
   if (q) showView('memories');
 });
+
+document.getElementById('reveal-mia-btn').addEventListener('click', () => {
+  perspectivesRevealed = true;
+  renderPerspectives(selectedDay);
+});
+
+document.getElementById('open-capsule-btn').addEventListener('click', () => {
+  if (selectedDay === 24 || capsules[selectedDay]) {
+    capsuleOpened = true;
+    renderCapsule(selectedDay);
+  } else {
+    const title = document.getElementById('capsule-title');
+    const sub = document.getElementById('capsule-sub');
+    title.textContent = 'Capsule composer (demo)';
+    sub.textContent = 'In real app: pick reveal date, hide content, optional secret mode.';
+  }
+});
+
+document.getElementById('open-on-this-day').addEventListener('click', () => {
+  alert('Demo: On this day would open 12 December 2025 memory.');
+});
+
+document.getElementById('prev-month').addEventListener('click', () => alert('Demo: month navigation comes in real app.'));
+document.getElementById('next-month').addEventListener('click', () => alert('Demo: month navigation comes in real app.'));
 
 renderCalendar();
 renderMemories();
