@@ -47,7 +47,7 @@
     <main class="main">
       <header class="topbar">
         <div>
-          <p class="eyebrow">December 2026</p>
+          <p class="eyebrow" id="topbar-month">December 2026</p>
           <h1 id="page-title">Calendar</h1>
         </div>
         <div class="topbar-actions">
@@ -65,8 +65,8 @@
           <div class="panel calendar-panel">
             <div class="panel-header">
               <div>
-                <h2>December 2026</h2>
-                <p class="muted">A quiet month, full of little things.</p>
+                <h2 id="month-label">December 2026</h2>
+                <p class="muted" id="month-sub">A quiet month, full of little things.</p>
               </div>
               <div class="month-nav">
                 <button class="icon-btn" aria-label="Previous month" id="prev-month">‹</button>
@@ -255,14 +255,30 @@
         <button class="icon-btn" id="close-modal" aria-label="Close">×</button>
       </div>
       <p class="muted">Demo save: stored on this device (localStorage).</p>
-      <label class="field-label" for="note-input">Note</label>
+      <div class="type-tabs" role="tablist" aria-label="Memory type">
+        <button class="type-tab active" data-type="note" type="button">Note</button>
+        <button class="type-tab" data-type="capsule" type="button">Time capsule</button>
+        <button class="type-tab" data-type="milestone" type="button">Milestone</button>
+      </div>
+      <label class="field-label" for="note-input" id="note-label">Note</label>
       <textarea id="note-input" class="note-input" rows="5" placeholder="Write a small memory..."></textarea>
+      <div id="capsule-fields" class="extra-fields">
+        <label class="field-label" for="reveal-date">Reveal date</label>
+        <input id="reveal-date" class="text-input" type="date" />
+      </div>
+      <div id="milestone-fields" class="extra-fields">
+        <label class="field-label" for="milestone-title">Milestone title</label>
+        <input id="milestone-title" class="text-input" type="text" placeholder="e.g. Our anniversary" />
+      </div>
       <label class="field-label" for="photo-input">Photo (optional)</label>
       <input id="photo-input" class="file-input" type="file" accept="image/*" />
       <p class="muted small" id="photo-hint">Small demo photo saved locally.</p>
       <div class="modal-actions">
-        <button class="btn ghost" id="cancel-modal">Cancel</button>
-        <button class="btn primary" id="save-note-btn">Save memory</button>
+        <button class="btn danger ghost" id="delete-memory-btn" type="button">Delete</button>
+        <div class="modal-actions-right">
+          <button class="btn ghost" id="cancel-modal" type="button">Cancel</button>
+          <button class="btn primary" id="save-note-btn" type="button">Save memory</button>
+        </div>
       </div>
       <p class="save-feedback" id="save-feedback" aria-live="polite"></p>
     </div>
@@ -282,6 +298,26 @@
       <p class="note-author">Saved memory · 1 year ago</p>
     </div>
   </div>
+
+  <div class="modal" id="lightbox" aria-hidden="true">
+    <div class="modal-card lightbox-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="lightbox-date">Photo</p>
+          <h3 id="lightbox-title">Memory photo</h3>
+        </div>
+        <button class="icon-btn" id="close-lightbox" aria-label="Close">×</button>
+      </div>
+      <img id="lightbox-img" class="lightbox-img" alt="Memory photo" />
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mobile-nav-item active" data-view="calendar"><span>▦</span><small>Calendar</small></button>
+    <button class="mobile-nav-item" data-view="memories"><span>♡</span><small>Memories</small></button>
+    <button class="mobile-nav-item" data-view="dates"><span>★</span><small>Dates</small></button>
+    <button class="mobile-nav-item" data-view="us"><span>⚙</span><small>Us</small></button>
+  </nav>
 
   <div class="toast" id="toast" aria-live="polite"></div>
   <script src="app.js"></script>
