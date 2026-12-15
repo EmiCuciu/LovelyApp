@@ -30,9 +30,10 @@ Private memory calendar for two people (Android + Windows).
 - Design: done (`APP_DESIGN.md`).
 - Prototype: finished at `prototype/index.html` (EN/RO, themes, visibility, trash, capsules).
 - Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, export.
-- Checks: `flutter analyze` clean, `flutter test` passing, `flutter build web` passing, headless Chrome render with no JS errors.
-- Toolchain: Android SDK present but cmdline-tools/licenses pending; Visual Studio needed for Windows desktop build.
+- Checks: `flutter analyze` clean, `flutter test` passing, web/APK/Windows builds passing, headless Chrome render with no JS errors.
+- Toolchain: Flutter 3.38.5, JDK 17, Android SDK 36 + licenses, Visual Studio 2022 C++ workload — all installed and green in `flutter doctor`.
 - Backend: Supabase schema drafted, not connected. Local demo uses SharedPreferences.
+- Windows build note: on this machine Dart 3.10.4 cannot create symlinks on the D: drive. Workaround: plugin folders in `app/windows/flutter/ephemeral/.plugin_symlinks` are copied, and the local Flutter tool was patched to accept real directories there. No repo files depend on this patch.
 
 ## Build commands
 
@@ -43,8 +44,8 @@ flutter gen-l10n
 flutter analyze
 flutter test
 flutter build web --release
-flutter build apk --debug        # after Android licenses
-flutter build windows            # after Visual Studio C++ workload
+flutter build apk --debug        # -> build/app/outputs/flutter-apk/app-debug.apk
+flutter build windows            # -> build/windows/x64/runner/Release/lovely_app.exe
 ```
 
 Remaining V1 work is tracked in `docs/BACKLOG.md`.

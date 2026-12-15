@@ -4,7 +4,8 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 
 ## Phase 0 — Foundation
 - [x] Install Flutter stable (Windows) — Flutter 3.38.5 in temp SDK.
-- [~] Android toolchain — SDK present; cmdline-tools + licenses pending.
+- [x] Android toolchain — JDK 17, cmdline-tools, SDK 36, licenses, NDK; `flutter build apk --debug` passes.
+- [x] Windows toolchain — Visual Studio 2022 C++ workload; `flutter build windows` passes and exe launches.
 - [x] `flutter create --platforms=android,windows --project-name lovely_app app`
 - [x] Add deps: riverpod, go_router, image_picker, intl, shared_preferences, path_provider.
 - [~] Drift/SQLite — deferred: SDK pin conflict with drift_dev; JSON repository behind notifier for now.
