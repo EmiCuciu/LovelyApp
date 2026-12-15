@@ -512,3 +512,99 @@ body.discreet .on-this-day-body .muted {
   padding:28px; box-shadow: 0 20px 60px rgba(0,0,0,0.16);
 }
 .welcome-card h3 { margin:6px 0 10px; font-family:'Lora',serif; font-size:34px; line-height:1.2; }
+
+/* v3 controls */
+.segmented, .visibility-tabs { display:flex; gap:6px; padding:4px; border-radius:12px; background:#F8F1EE; border:1px solid var(--line); }
+.seg, .vis-tab {
+  padding:7px 12px; border-radius:9px; font-size:12px; font-weight:800;
+  color:var(--muted); background:transparent;
+}
+.seg.active, .vis-tab.active { background:#fff; color:var(--primary); box-shadow:0 2px 8px rgba(74,40,48,0.08); }
+.visibility-row { margin-top:14px; }
+.visibility-row .field-label { margin-top:0; }
+.check-row { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:13px; color:var(--muted); font-weight:600; }
+.check-row input { width:16px; height:16px; accent-color:var(--primary); }
+.setting-card.wide { grid-column:1 / -1; }
+.trash-list { display:flex; flex-direction:column; gap:10px; margin:14px 0; }
+.trash-row {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:#FFFCFA;
+}
+.trash-title { font-weight:700; font-size:14px; }
+.trash-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.trash-actions .mini-btn { margin-top:0; }
+.mini-btn.danger { color:#A43232; border-color:#F0D7D7; }
+.mini-btn.danger:hover { background:#FFF6F6; }
+
+/* dark theme */
+:root[data-theme="dark"] {
+  --bg: #211B1E;
+  --bg-warm: #2B2327;
+  --surface: #30272B;
+  --surface-alt: #382D32;
+  --primary: #E7A9BA;
+  --primary-soft: #4A3039;
+  --primary-deep: #F2C1CD;
+  --accent: #E0B268;
+  --accent-soft: #463923;
+  --text: #F7EEF0;
+  --muted: #C9B7BC;
+  --line: #493B41;
+  --success: #8FD2B4;
+  --shadow: 0 8px 28px rgba(0,0,0,0.28);
+}
+:root[data-theme="dark"] body { background:var(--bg); color:var(--text); }
+:root[data-theme="dark"] .rail,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .search,
+:root[data-theme="dark"] .modal-card,
+:root[data-theme="dark"] .welcome-card,
+:root[data-theme="dark"] .setting-card,
+:root[data-theme="dark"] .date-card,
+:root[data-theme="dark"] .memory-row,
+:root[data-theme="dark"] .trash-row,
+:root[data-theme="dark"] .perspective-card,
+:root[data-theme="dark"] .capsule,
+:root[data-theme="dark"] .milestone-banner,
+:root[data-theme="dark"] .on-this-day-card {
+  background:var(--surface);
+  border-color:var(--line);
+  color:var(--text);
+}
+:root[data-theme="dark"] .btn.ghost,
+:root[data-theme="dark"] .mini-btn,
+:root[data-theme="dark"] .icon-btn,
+:root[data-theme="dark"] .seg,
+:root[data-theme="dark"] .vis-tab,
+:root[data-theme="dark"] .type-tab,
+:root[data-theme="dark"] .text-input,
+:root[data-theme="dark"] .note-input,
+:root[data-theme="dark"] .file-input {
+  background:var(--surface-alt); color:var(--text); border-color:var(--line);
+}
+:root[data-theme="dark"] .seg.active,
+:root[data-theme="dark"] .vis-tab.active,
+:root[data-theme="dark"] .type-tab.active { background:var(--primary-soft); color:var(--text); }
+:root[data-theme="dark"] .segmented,
+:root[data-theme="dark"] .visibility-tabs { background:var(--bg-warm); }
+:root[data-theme="dark"] .day-cell { background:var(--surface-alt); border-color:var(--line); color:var(--text); }
+:root[data-theme="dark"] .day-cell.has-note { background:var(--primary-soft); border-color:var(--line); }
+:root[data-theme="dark"] .note,
+:root[data-theme="dark"] .memory-row p,
+:root[data-theme="dark"] .perspective-card p { color:var(--text); }
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] .brand-name,
+:root[data-theme="dark"] .date-card h3,
+:root[data-theme="dark"] .memory-row h3 { color:var(--text); }
+:root[data-theme="dark"] .mobile-nav { background:var(--surface); border-color:var(--line); }
+:root[data-theme="dark"] .day-cover-overlay { color:#fff; }
+:root[data-theme="dark"] .sealed-card { background:var(--bg-warm); }
+:root[data-theme="dark"] .capsule.opened { background:#26382F; border-color:#3E5C4C; }
+:root[data-theme="dark"] .date-card.highlight { background:var(--surface-alt); border-color:#6B4450; }
+:root[data-theme="dark"] .on-this-day { color:var(--text); }
+:root[data-theme="dark"] .on-this-day-badge { background:#4A3923; color:#F0D49B; }
+
+@media (max-width: 700px) {
+  .trash-row { flex-direction:column; align-items:flex-start; }
+  .trash-actions { justify-content:flex-start; }
+}

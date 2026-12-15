@@ -91,12 +91,176 @@ const builtInCapsules = {
 const STORAGE_KEY = 'lovely_proto_v2';
 const OLD_KEY = 'lovely_proto_notes_v1';
 
+const I18N = {
+  en: {
+    'brand.tag': 'Our days, our story', 'couple.sub': 'Private space · synced',
+    'nav.calendar': 'Calendar', 'nav.memories': 'Memories', 'nav.dates': 'Dates', 'nav.us': 'Us',
+    'search.placeholder': 'Search memories...', 'action.discreet': 'Discreet', 'action.discreetOn': 'Discreet on',
+    'action.today': 'Today', 'action.add': '+ Add memory', 'action.markReady': 'Mark Mia ready (demo)',
+    'action.openMemory': 'Open memory', 'action.exportDemo': 'Export demo JSON', 'action.resetDemo': 'Reset local demo',
+    'action.emptyTrash': 'Empty trash (demo)', 'action.delete': 'Delete', 'action.cancel': 'Cancel',
+    'action.saveMemory': 'Save memory', 'action.createCapsule': 'Create (demo)', 'action.openCapsuleDemo': 'Open demo',
+    'action.opened': 'Opened',
+    'week.mon': 'Mon', 'week.tue': 'Tue', 'week.wed': 'Wed', 'week.thu': 'Thu', 'week.fri': 'Fri', 'week.sat': 'Sat', 'week.sun': 'Sun',
+    'legend.photo': 'Photo memory', 'legend.milestone': 'Milestone', 'legend.capsule': 'Time capsule',
+    'section.note': 'Shared note', 'section.photos': 'Photos', 'section.perspectives': 'Our perspectives', 'section.capsule': 'Time capsule',
+    'perspectives.hint': 'private until both ready',
+    'memories.title': 'On this day & memories', 'memories.sub': 'Revisit moments you saved together.',
+    'onthisday.badge': 'On this day · 1 year ago', 'onthisday.title': 'The walk that became a tradition',
+    'onthisday.body': 'You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.',
+    'onthisday.saved': 'Saved memory · 1 year ago',
+    'dates.title': 'Dates & milestones', 'dates.sub': 'The big days, and the sweet little ones.',
+    'us.title': 'Us', 'us.sub': 'Private, calm, and just for two.',
+    'privacy.title': 'Privacy', 'privacy.sub': 'Discreet notifications, app lock, export, trash.',
+    'privacy.notifications': 'Discreet notifications', 'privacy.previews': 'Hide previews in app switcher', 'privacy.appLock': 'App lock',
+    'space.title': 'Space', 'space.sub': 'Two people. One shared story.', 'space.members': 'Members',
+    'space.language': 'Language', 'space.theme': 'Appearance', 'space.export': 'Export memories', 'space.demoData': 'Demo data',
+    'theme.light': 'Light', 'theme.dark': 'Dark', 'common.on': 'On', 'common.off': 'Off',
+    'trash.title': 'Trash', 'trash.sub': 'Deleted demo items stay here until you restore or empty them.',
+    'modal.title': 'Add to this day', 'modal.demoSave': 'Demo save: stored on this device (localStorage).',
+    'modal.revealDate': 'Reveal date', 'modal.capsuleVisible': 'Partner can see that a capsule exists',
+    'modal.milestoneTitle': 'Milestone title', 'modal.milestonePlaceholder': 'e.g. Our anniversary',
+    'modal.photo': 'Photo (optional)', 'modal.visibility': 'Visibility',
+    'modal.note': 'Note', 'modal.notePlaceholder': 'Write a small memory...', 'modal.keepDemo': 'Leave empty to keep the demo note',
+    'modal.photoSaved': 'A local photo is already saved for this day (choose file to replace).', 'modal.photoSmall': 'Small demo photo saved locally.',
+    'modal.capsuleMessage': 'Capsule message', 'modal.capsulePlaceholder': 'Write something for future you...',
+    'modal.capsuleHiddenPhoto': 'A local photo is already hidden in this capsule (choose file to replace).',
+    'modal.noteOptional': 'Note (optional)', 'modal.noteDetail': 'Add a detail about this day...',
+    'tab.note': 'Note', 'tab.capsule': 'Time capsule', 'tab.milestone': 'Milestone',
+    'visibility.shared': 'Shared', 'visibility.private': 'Only me', 'visibility.sealed': 'Sealed',
+    'visibility.secret': 'Secret capsule',
+    'welcome.eyebrow': 'Lovely prototype', 'welcome.title': 'Private memory calendar for two.',
+    'welcome.body': 'Demo only: data stays in this browser. Try adding a memory, opening the capsule, and switching to Discreet mode.',
+    'welcome.start': 'Start exploring',
+    'month.dec': 'A quiet month, full of little things.', 'month.jan': 'A fresh month. Add your first memory.',
+    'day.quiet': 'A quiet day', 'day.noMood': 'No mood yet', 'day.addPlace': 'Add a place',
+    'day.empty': 'Nothing here yet. Add a photograph, a sentence, or leave this day quiet.',
+    'photo.zero': '0 photos', 'photo.many': '%n photos', 'photo.one': '1 photo',
+    'perspective.defaultAlex': '“I’m glad we had this day.”', 'perspective.defaultMia': '“Me too. I want to remember this.”',
+    'perspective.waiting': 'Waiting for Mia to mark ready…', 'perspective.ready': 'Ready', 'perspective.sealed': 'Sealed',
+    'capsule.noneTitle': 'No time capsule for this day', 'capsule.noneSub': 'Create one to hide a note or photo until a future date.',
+    'capsule.defaultNote': '“Open this when winter feels long.”', 'capsule.openedSub': 'Capsule opened (demo).',
+    'capsule.photoRevealed': 'Capsule opened (demo). Photo revealed.', 'capsule.hidden': 'Hidden until reveal date%s.',
+    'capsule.hiddenSuffix': ': ', 'capsule.waiting': 'A note is waiting for %s',
+    'memory.savedMoment': 'A saved moment', 'memory.yours': 'Yours', 'memory.yourPlace': 'Your place',
+    'memory.photoOnly': 'Photo saved on this device.', 'memory.savedDevice': 'Saved on this device',
+    'memory.demoMemory': 'Demo memory', 'memory.savedLocally': 'Saved locally',
+    'milestone.savedLocally': 'saved locally', 'milestone.yearly': 'yearly', 'milestone.everyMonth': 'every month',
+    'milestone.kind': 'Milestone', 'milestone.banner': 'Marked as a special day',
+    'milestone.nextUp': 'Next up', 'milestone.anniversary': 'Our anniversary', 'milestone.trip': 'Trip',
+    'milestone.vienna': 'Vienna weekend', 'milestone.firstDate': 'First date', 'milestone.started': 'Where it started',
+    'milestone.dateNight': 'Date night', 'milestone.pizza': 'Pizza place we love',
+    'date.days': '%n days', 'date.day': '1 day',
+    'sync.local': 'Saved on this device', 'sync.synced': 'Synced',
+    'toast.saved': 'Memory saved', 'toast.capsuleSaved': 'Time capsule saved', 'toast.milestoneSaved': 'Milestone saved',
+    'toast.revealed': 'Both perspectives revealed', 'toast.capsuleOpened': 'Time capsule opened',
+    'toast.capsuleComposer': 'Capsule composer demo', 'toast.readFailed': 'Could not read photo.',
+    'toast.photoLarge': 'Photo too large for demo storage.', 'toast.pickDate': 'Pick a reveal date',
+    'toast.milestoneTitle': 'Add a milestone title', 'toast.discreetOn': 'Discreet mode on', 'toast.discreetOff': 'Discreet mode off',
+    'toast.monthStart': 'Demo starts at December 2026', 'toast.monthEnd': 'Demo ends at January 2027',
+    'toast.reset': 'Demo data reset', 'toast.export': 'Demo export downloaded', 'toast.trashRestored': 'Item restored',
+    'toast.trashEmptied': 'Trash emptied', 'toast.nothingToDelete': 'No saved demo content to remove',
+    'trash.restore': 'Restore', 'trash.deleteForever': 'Delete forever', 'trash.empty': 'Trash is empty.'
+  },
+  ro: {
+    'brand.tag': 'Zilele noastre, povestea noastră', 'couple.sub': 'Spațiu privat · sincronizat',
+    'nav.calendar': 'Calendar', 'nav.memories': 'Amintiri', 'nav.dates': 'Date', 'nav.us': 'Noi',
+    'search.placeholder': 'Caută amintiri...', 'action.discreet': 'Discret', 'action.discreetOn': 'Discret activ',
+    'action.today': 'Azi', 'action.add': '+ Adaugă amintire', 'action.markReady': 'Marchează Mia gata (demo)',
+    'action.openMemory': 'Deschide amintirea', 'action.exportDemo': 'Exportă JSON demo', 'action.resetDemo': 'Resetează demo',
+    'action.emptyTrash': 'Golește coșul (demo)', 'action.delete': 'Șterge', 'action.cancel': 'Anulează',
+    'action.saveMemory': 'Salvează amintirea', 'action.createCapsule': 'Creează (demo)', 'action.openCapsuleDemo': 'Deschide demo',
+    'action.opened': 'Deschisă',
+    'week.mon': 'Lun', 'week.tue': 'Mar', 'week.wed': 'Mie', 'week.thu': 'Joi', 'week.fri': 'Vin', 'week.sat': 'Sâm', 'week.sun': 'Dum',
+    'legend.photo': 'Amintire foto', 'legend.milestone': 'Eveniment', 'legend.capsule': 'Capsulă temporală',
+    'section.note': 'Notă partajată', 'section.photos': 'Fotografii', 'section.perspectives': 'Perspectivele noastre', 'section.capsule': 'Capsulă temporală',
+    'perspectives.hint': 'private până când ambele sunt gata',
+    'memories.title': 'În această zi și amintiri', 'memories.sub': 'Revezi momentele salvate împreună.',
+    'onthisday.badge': 'În această zi · acum 1 an', 'onthisday.title': 'Plimbarea care a devenit tradiție',
+    'onthisday.body': 'Ai luat ciocolată caldă și ați mers până s-au liniștit străzile. O zi mică, dar încă caldă.',
+    'onthisday.saved': 'Amintire salvată · acum 1 an',
+    'dates.title': 'Date și evenimente', 'dates.sub': 'Zilele mari și cele mici, la fel de dragi.',
+    'us.title': 'Noi', 'us.sub': 'Privat, calm, doar pentru doi.',
+    'privacy.title': 'Confidențialitate', 'privacy.sub': 'Notificări discrete, blocare, export, coș.',
+    'privacy.notifications': 'Notificări discrete', 'privacy.previews': 'Ascunde previzualizările', 'privacy.appLock': 'Blocare aplicație',
+    'space.title': 'Spațiu', 'space.sub': 'Doi oameni. O singură poveste.', 'space.members': 'Membri',
+    'space.language': 'Limbă', 'space.theme': 'Aspect', 'space.export': 'Exportă amintirile', 'space.demoData': 'Date demo',
+    'theme.light': 'Luminos', 'theme.dark': 'Întunecat', 'common.on': 'Activ', 'common.off': 'Oprit',
+    'trash.title': 'Coș', 'trash.sub': 'Elementele șterse rămân aici până le restaurezi sau le golești.',
+    'modal.title': 'Adaugă în această zi', 'modal.demoSave': 'Salvare demo: stocat pe acest dispozitiv (localStorage).',
+    'modal.revealDate': 'Data dezvăluirii', 'modal.capsuleVisible': 'Partenerul vede că există o capsulă',
+    'modal.milestoneTitle': 'Titlul evenimentului', 'modal.milestonePlaceholder': 'ex. Aniversarea noastră',
+    'modal.photo': 'Fotografie (opțional)', 'modal.visibility': 'Vizibilitate',
+    'modal.note': 'Notă', 'modal.notePlaceholder': 'Scrie o amintire mică...', 'modal.keepDemo': 'Lasă gol ca să păstrezi nota demo',
+    'modal.photoSaved': 'O fotografie locală este deja salvată pentru această zi (alegi fișierul ca să o înlocuiești).', 'modal.photoSmall': 'Fotografie demo mică, salvată local.',
+    'modal.capsuleMessage': 'Mesaj pentru capsulă', 'modal.capsulePlaceholder': 'Scrie ceva pentru tine din viitor...',
+    'modal.capsuleHiddenPhoto': 'O fotografie locală este deja ascunsă în capsulă (alegi fișierul ca să o înlocuiești).',
+    'modal.noteOptional': 'Notă (opțional)', 'modal.noteDetail': 'Adaugă un detaliu despre această zi...',
+    'tab.note': 'Notă', 'tab.capsule': 'Capsulă temporală', 'tab.milestone': 'Eveniment',
+    'visibility.shared': 'Partajat', 'visibility.private': 'Doar eu', 'visibility.sealed': 'Sigilat',
+    'visibility.secret': 'Capsulă secretă',
+    'welcome.eyebrow': 'Prototip Lovely', 'welcome.title': 'Calendar privat de amintiri pentru doi.',
+    'welcome.body': 'Doar demo: datele rămân în acest browser. Încearcă o amintire, o capsulă și modul discret.',
+    'welcome.start': 'Începe explorarea',
+    'month.dec': 'O lună liniștită, plină de lucruri mici.', 'month.jan': 'O lună nouă. Adaugă prima amintire.',
+    'day.quiet': 'O zi liniștită', 'day.noMood': 'Fără stare', 'day.addPlace': 'Adaugă un loc',
+    'day.empty': 'Nimic aici încă. Adaugă o fotografie, o propoziție sau lasă ziua tăcută.',
+    'photo.zero': '0 fotografii', 'photo.many': '%n fotografii', 'photo.one': '1 fotografie',
+    'perspective.defaultAlex': '„Mă bucur că am avut această zi.”', 'perspective.defaultMia': '„Și eu. Vreau să-mi amintesc.”',
+    'perspective.waiting': 'Aștept ca Mia să marcheze gata…', 'perspective.ready': 'Gata', 'perspective.sealed': 'Sigilat',
+    'capsule.noneTitle': 'Nicio capsulă pentru această zi', 'capsule.noneSub': 'Creează una pentru a ascunde o notă sau o fotografie până într-o dată viitoare.',
+    'capsule.defaultNote': '„Deschide când iarna pare lungă.”', 'capsule.openedSub': 'Capsulă deschisă (demo).',
+    'capsule.photoRevealed': 'Capsulă deschisă (demo). Fotografie dezvăluită.',
+    'capsule.hidden': 'Ascunsă până la data dezvăluirii%s.', 'capsule.hiddenSuffix': ': ',
+    'capsule.waiting': 'O notă așteaptă pentru %s',
+    'memory.savedMoment': 'Un moment salvat', 'memory.yours': 'Al tău', 'memory.yourPlace': 'Locul tău',
+    'memory.photoOnly': 'Fotografie salvată pe acest dispozitiv.', 'memory.savedDevice': 'Salvat pe acest dispozitiv',
+    'memory.demoMemory': 'Amintire demo', 'memory.savedLocally': 'Salvat local',
+    'milestone.savedLocally': 'salvat local', 'milestone.yearly': 'anual', 'milestone.everyMonth': 'lunar',
+    'milestone.kind': 'Eveniment', 'milestone.banner': 'Marcat ca zi specială',
+    'milestone.nextUp': 'Urmează', 'milestone.anniversary': 'Aniversarea noastră', 'milestone.trip': 'Călătorie',
+    'milestone.vienna': 'Weekend la Viena', 'milestone.firstDate': 'Prima întâlnire', 'milestone.started': 'Unde a început',
+    'milestone.dateNight': 'Seară împreună', 'milestone.pizza': 'Pizzeria noastră preferată',
+    'date.days': '%n zile', 'date.day': '1 zi',
+    'sync.local': 'Salvat pe acest dispozitiv', 'sync.synced': 'Sincronizat',
+    'toast.saved': 'Amintire salvată', 'toast.capsuleSaved': 'Capsulă salvată', 'toast.milestoneSaved': 'Eveniment salvat',
+    'toast.revealed': 'Ambele perspective dezvăluite', 'toast.capsuleOpened': 'Capsulă deschisă',
+    'toast.capsuleComposer': 'Demo creator capsulă', 'toast.readFailed': 'Fotografia nu a putut fi citită.',
+    'toast.photoLarge': 'Fotografia e prea mare pentru demo.', 'toast.pickDate': 'Alege o dată de dezvăluire',
+    'toast.milestoneTitle': 'Adaugă un titlu evenimentului', 'toast.discreetOn': 'Mod discret activat', 'toast.discreetOff': 'Mod discret dezactivat',
+    'toast.monthStart': 'Demo începe la decembrie 2026', 'toast.monthEnd': 'Demo se termină la ianuarie 2027',
+    'toast.reset': 'Datele demo au fost resetate', 'toast.export': 'Exportul demo a fost descărcat',
+    'toast.trashRestored': 'Element restaurat', 'toast.trashEmptied': 'Coșul a fost golit',
+    'toast.nothingToDelete': 'Niciun conținut demo salvat de șters',
+    'trash.restore': 'Restaurează', 'trash.deleteForever': 'Șterge definitiv', 'trash.empty': 'Coșul este gol.'
+  }
+};
+
+function t(key, vars = {}) {
+  let value = I18N[currentLang]?.[key] ?? I18N.en[key] ?? key;
+  Object.keys(vars).forEach(k => { value = value.replaceAll(`%${k}`, String(vars[k])); });
+  return value;
+}
+
+function applyI18n() {
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('active', el.dataset.lang === currentLang));
+  const discreetBtn = document.getElementById('discreet-btn');
+  if (discreetBtn && !document.body.classList.contains('discreet')) discreetBtn.textContent = t('action.discreet');
+}
+
+let currentLang = localStorage.getItem('lovely_proto_lang') === 'ro' ? 'ro' : 'en';
+let currentTheme = localStorage.getItem('lovely_proto_theme') === 'dark' ? 'dark' : 'light';
+
 let state = {
   monthIndex: 0,
   selectedDay: 12,
   capsuleOpened: {},
   perspectivesRevealed: {},
-  modalType: 'note'
+  modalType: 'note',
+  visibility: 'shared'
 };
 
 const grid = document.getElementById('calendar-grid');
@@ -106,6 +270,8 @@ function month() { return MONTHS[state.monthIndex]; }
 function monthKey() { return month().key; }
 function keyFor(day) { return monthKey() + '-' + String(day); }
 
+function emptyStore() { return { notes: {}, capsules: {}, milestones: {}, trash: [] }; }
+
 function loadStore() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -114,27 +280,27 @@ function loadStore() {
   // migrate old notes
   try {
     const old = JSON.parse(localStorage.getItem(OLD_KEY) || '{}');
-    const migrated = { notes: {}, capsules: {}, milestones: {} };
+    const migrated = emptyStore();
     Object.keys(old).forEach(day => {
       const v = old[day];
-      if (typeof v === 'string') migrated.notes['2026-12-' + day] = { note: v, photo: '' };
-      else if (v && typeof v === 'object') migrated.notes['2026-12-' + day] = { note: v.note || '', photo: v.photo || '' };
+      if (typeof v === 'string') migrated.notes['2026-12-' + day] = { note: v, photo: '', visibility: 'shared' };
+      else if (v && typeof v === 'object') migrated.notes['2026-12-' + day] = { note: v.note || '', photo: v.photo || '', visibility: 'shared' };
     });
     if (Object.keys(migrated.notes).length) saveStore(migrated);
     return migrated;
-  } catch { return { notes: {}, capsules: {}, milestones: {} }; }
+  } catch { return emptyStore(); }
 }
 function saveStore(store) { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
 function getStore() {
   const s = loadStore();
-  s.notes = s.notes || {}; s.capsules = s.capsules || {}; s.milestones = s.milestones || {};
+  s.notes = s.notes || {}; s.capsules = s.capsules || {}; s.milestones = s.milestones || {}; s.trash = s.trash || [];
   return s;
 }
 function getSavedNote(day) {
   const v = getStore().notes[keyFor(day)];
-  if (!v) return { note: '', photo: '' };
-  if (typeof v === 'string') return { note: v, photo: '' };
-  return { note: v.note || '', photo: v.photo || '' };
+  if (!v) return { note: '', photo: '', visibility: 'shared' };
+  if (typeof v === 'string') return { note: v, photo: '', visibility: 'shared' };
+  return { note: v.note || '', photo: v.photo || '', visibility: v.visibility || 'shared' };
 }
 function getSavedCapsule(day) { return getStore().capsules[keyFor(day)] || null; }
 function getSavedMilestone(day) { return getStore().milestones[keyFor(day)] || null; }
@@ -167,11 +333,11 @@ function getMemory(day) {
   if (!base) {
     return {
       date: formatDate(day),
-      title: 'A saved moment',
-      mood: 'Yours',
-      location: 'Your place',
-      note: override || 'Photo saved on this device.',
-      author: 'Saved on this device',
+      title: t('memory.savedMoment'),
+      mood: t('memory.yours'),
+      location: t('memory.yourPlace'),
+      note: override || t('memory.photoOnly'),
+      author: t('memory.savedDevice'),
       cover: photo || '',
       photos: photo ? [photo] : []
     };
@@ -180,7 +346,7 @@ function getMemory(day) {
   return {
     ...base,
     note: override || base.note,
-    author: (override || photo) ? 'Saved on this device (demo)' : base.author,
+    author: (override || photo) ? t('memory.savedDevice') : base.author,
     cover: photo || base.cover,
     photos
   };
@@ -189,7 +355,7 @@ function getMemory(day) {
 function renderCalendar() {
   const m = month();
   document.getElementById('month-label').textContent = m.label;
-  document.getElementById('month-sub').textContent = m.key === '2026-12' ? 'A quiet month, full of little things.' : 'A fresh month. Add your first memory.';
+  document.getElementById('month-sub').textContent = m.key === '2026-12' ? t('month.dec') : t('month.jan');
   document.getElementById('topbar-month').textContent = m.label;
 
   grid.innerHTML = '';
@@ -239,12 +405,12 @@ function selectDay(day) {
 
   if (!mem) {
     document.getElementById('day-date-label').textContent = formatDate(day);
-    document.getElementById('day-title').textContent = 'A quiet day';
-    document.getElementById('day-mood').textContent = 'No mood yet';
-    document.getElementById('day-location').textContent = 'Add a place';
-    document.getElementById('day-note').textContent = 'Nothing here yet. Add a photograph, a sentence, or leave this day quiet.';
+    document.getElementById('day-title').textContent = t('day.quiet');
+    document.getElementById('day-mood').textContent = t('day.noMood');
+    document.getElementById('day-location').textContent = t('day.addPlace');
+    document.getElementById('day-note').textContent = t('day.empty');
     document.getElementById('day-author').textContent = '';
-    document.getElementById('photo-count').textContent = '0 photos';
+    document.getElementById('photo-count').textContent = t('photo.zero');
     document.getElementById('photo-strip').innerHTML = '';
     document.getElementById('day-cover').style.backgroundImage = "linear-gradient(160deg, #D8C4C8, #A88990)";
   } else {
@@ -253,8 +419,9 @@ function selectDay(day) {
     document.getElementById('day-mood').textContent = mem.mood;
     document.getElementById('day-location').textContent = mem.location;
     document.getElementById('day-note').textContent = mem.note;
-    document.getElementById('day-author').textContent = mem.author;
-    document.getElementById('photo-count').textContent = mem.photos.length + ' photos';
+    const vis = getSavedNote(day).visibility;
+    document.getElementById('day-author').textContent = mem.author + (vis && vis !== 'shared' ? ' · ' + t('visibility.' + vis) : '');
+    document.getElementById('photo-count').textContent = mem.photos.length === 0 ? t('photo.zero') : (mem.photos.length === 1 ? t('photo.one') : t('photo.many', { n: mem.photos.length }));
     document.getElementById('day-cover').style.backgroundImage = mem.cover ? `url('${mem.cover}')` : "linear-gradient(160deg, #DCC8CE, #A88990)";
 
     const strip = document.getElementById('photo-strip');
@@ -285,7 +452,7 @@ function renderMilestoneBanner(day) {
   }
   if (ms) {
     el.style.display = 'flex';
-    el.innerHTML = `<span class="milestone-star">★</span><div><div class="milestone-banner-title">${escapeHtml(ms)}</div><div class="muted small">Marked as a special day</div></div>`;
+    el.innerHTML = `<span class="milestone-star">★</span><div><div class="milestone-banner-title">${escapeHtml(ms)}</div><div class="muted small">${escapeHtml(t('milestone.banner'))}</div></div>`;
   } else {
     el.style.display = 'none';
     el.innerHTML = '';
@@ -306,22 +473,22 @@ function renderPerspectives(day) {
     '2026-12-22': { alex: '“I hoped the note would make you smile.”', mia: '“It did. I kept it.”' },
     '2027-01-1': { alex: '“New year, same favorite person.”', mia: '“Couldn’t ask for a better start.”' }
   };
-  const pair = defaults[keyFor(day)] || { alex: '“I’m glad we had this day.”', mia: '“Me too. I want to remember this.”' };
+  const pair = defaults[keyFor(day)] || { alex: t('perspective.defaultAlex'), mia: t('perspective.defaultMia') };
   alex.textContent = pair.alex;
 
   const revealed = !!state.perspectivesRevealed[keyFor(day)];
   if (revealed) {
     miaCard.classList.remove('sealed-card');
-    miaStatus.textContent = 'Ready';
+    miaStatus.textContent = t('perspective.ready');
     miaStatus.className = 'status ready';
     miaNote.textContent = pair.mia;
     miaNote.className = '';
     revealBtn.style.display = 'none';
   } else {
     miaCard.classList.add('sealed-card');
-    miaStatus.textContent = 'Sealed';
+    miaStatus.textContent = t('perspective.sealed');
     miaStatus.className = 'status sealed';
-    miaNote.textContent = 'Waiting for Mia to mark ready…';
+    miaNote.textContent = t('perspective.waiting');
     miaNote.className = 'sealed-msg';
     revealBtn.style.display = 'inline-flex';
   }
@@ -345,26 +512,26 @@ function renderCapsule(day) {
   if (capsule) {
     const opened = !!state.capsuleOpened[keyFor(day)];
     if (opened) {
-      title.textContent = capsule.note ? `“${capsule.note}”` : '“Open this when winter feels long.”';
-      sub.textContent = capsule.photo ? 'Capsule opened (demo). Photo revealed.' : 'Capsule opened (demo).';
+      title.textContent = capsule.note ? `“${capsule.note}”` : t('capsule.defaultNote');
+      sub.textContent = capsule.photo ? t('capsule.photoRevealed') : t('capsule.openedSub');
       if (capsule.photo) photo.style.backgroundImage = `url('${escapeAttr(capsule.photo)}')`;
       if (capsule.photo) photo.style.display = 'block';
-      btn.textContent = 'Opened';
+      btn.textContent = t('action.opened');
       btn.disabled = true;
       card.classList.add('opened');
     } else {
-      const d = capsule.revealDate ? formatIsoDate(capsule.revealDate) : 'a future date';
-      title.textContent = capsule.title || `A note is waiting for ${d}`;
-      sub.textContent = `Hidden until reveal date${capsule.revealDate ? ': ' + d : ''}.`;
-      btn.textContent = 'Open demo';
+      const d = capsule.revealDate ? formatIsoDate(capsule.revealDate) : (currentLang === 'ro' ? 'o dată viitoare' : 'a future date');
+      title.textContent = capsule.title || t('capsule.waiting', { s: d });
+      sub.textContent = t('capsule.hidden', { s: capsule.revealDate ? t('capsule.hiddenSuffix') + d : '' });
+      btn.textContent = t('action.openCapsuleDemo');
       btn.disabled = false;
       card.classList.remove('opened');
     }
     card.style.display = 'flex';
   } else {
-    title.textContent = 'No time capsule for this day';
-    sub.textContent = 'Create one to hide a note or photo until a future date.';
-    btn.textContent = 'Create (demo)';
+    title.textContent = t('capsule.noneTitle');
+    sub.textContent = t('capsule.noneSub');
+    btn.textContent = t('action.createCapsule');
     btn.disabled = false;
     card.classList.remove('opened');
     card.style.display = 'flex';
@@ -380,16 +547,16 @@ function formatIsoDate(iso) {
 function renderDates() {
   const container = document.getElementById('dates-grid');
   const items = [
-    { kind: 'Next up', title: 'Our anniversary', date: '2026-12-30', note: 'yearly', highlight: true },
-    { kind: 'Trip', title: 'Vienna weekend', date: '2027-02-14', note: '', highlight: false },
-    { kind: 'First date', title: 'Where it started', date: '2024-04-08', note: 'yearly', highlight: false },
-    { kind: 'Date night', title: 'Pizza place we love', date: '2026-12-08', note: 'every month', highlight: false }
+    { kind: t('milestone.nextUp'), title: t('milestone.anniversary'), date: '2026-12-30', note: t('milestone.yearly'), highlight: true },
+    { kind: t('milestone.trip'), title: t('milestone.vienna'), date: '2027-02-14', note: '', highlight: false },
+    { kind: t('milestone.firstDate'), title: t('milestone.started'), date: '2024-04-08', note: t('milestone.yearly'), highlight: false },
+    { kind: t('milestone.dateNight'), title: t('milestone.pizza'), date: '2026-12-08', note: t('milestone.everyMonth'), highlight: false }
   ];
   // add saved milestones
   const store = getStore();
   Object.keys(store.milestones || {}).forEach(k => {
     const [y,m,d] = k.split('-');
-    items.push({ kind: 'Milestone', title: store.milestones[k].title, date: `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`, note: 'saved locally', highlight: false });
+    items.push({ kind: t('milestone.kind'), title: store.milestones[k].title, date: `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`, note: t('milestone.savedLocally'), highlight: false });
   });
   // dedupe by title+date
   const seen = new Set();
@@ -402,7 +569,7 @@ function renderDates() {
     card.className = 'date-card' + (it.highlight ? ' highlight' : '');
     const dt = formatIsoDate(it.date);
     const days = daysUntil(it.date);
-    const countdown = (days >= 0 && days <= 120) ? `<div class="countdown">${days} day${days === 1 ? '' : 's'}</div>` : '';
+    const countdown = (days >= 0 && days <= 120) ? `<div class="countdown">${days === 1 ? t('date.day') : t('date.days', { n: days })}</div>` : '';
     card.innerHTML = `
       <p class="eyebrow">${escapeHtml(it.kind)}</p>
       <h3>${escapeHtml(it.title)}</h3>
@@ -457,7 +624,7 @@ function renderMemories() {
         <h3>${escapeHtml(mem.title)}</h3>
         <p>${escapeHtml(mem.note)}</p>
       </div>
-      <div class="memory-badge">${saved ? 'Saved locally' : 'Demo memory'}</div>
+      <div class="memory-badge">${saved ? t('memory.savedLocally') : t('memory.demoMemory')}</div>
     `;
     row.addEventListener('click', () => {
       state.monthIndex = monthIndex;
@@ -486,7 +653,7 @@ function showView(name) {
   document.getElementById('view-' + name).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
   document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
-  const titles = { calendar: 'Calendar', memories: 'Memories', dates: 'Dates & milestones', us: 'Us' };
+  const titles = { calendar: t('nav.calendar'), memories: t('nav.memories'), dates: t('dates.title'), us: t('nav.us') };
   document.getElementById('page-title').textContent = titles[name] || 'Lovely';
 }
 
@@ -512,25 +679,30 @@ function setModalType(type) {
   const photoHint = document.getElementById('photo-hint');
 
   if (type === 'note') {
-    noteLabel.textContent = 'Note';
-    noteInput.placeholder = getBuiltInMemory(state.selectedDay) && !saved.note ? 'Leave empty to keep the demo note' : 'Write a small memory...';
+    noteLabel.textContent = t('modal.note');
+    noteInput.placeholder = getBuiltInMemory(state.selectedDay) && !saved.note ? t('modal.keepDemo') : t('modal.notePlaceholder');
     noteInput.value = saved.note || '';
-    photoHint.textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
+    photoHint.textContent = saved.photo ? t('modal.photoSaved') : t('modal.photoSmall');
+    state.visibility = saved.visibility || 'shared';
   }
   if (type === 'capsule') {
-    noteLabel.textContent = 'Capsule message';
-    noteInput.placeholder = 'Write something for future you...';
+    noteLabel.textContent = t('modal.capsuleMessage');
+    noteInput.placeholder = t('modal.capsulePlaceholder');
     noteInput.value = cap ? cap.note || '' : '';
     document.getElementById('reveal-date').value = cap ? cap.revealDate || '' : monthKey() + '-' + String(state.selectedDay).padStart(2,'0');
-    photoHint.textContent = cap && cap.photo ? 'A local photo is already hidden in this capsule (choose file to replace).' : 'Small demo photo saved locally.';
+    document.getElementById('capsule-visible').checked = cap ? cap.visibleToPartner !== false : true;
+    photoHint.textContent = cap && cap.photo ? t('modal.capsuleHiddenPhoto') : t('modal.photoSmall');
+    state.visibility = cap ? (cap.visibility || (cap.visibleToPartner === false ? 'secret' : 'shared')) : 'shared';
   }
   if (type === 'milestone') {
-    noteLabel.textContent = 'Note (optional)';
-    noteInput.placeholder = 'Add a detail about this day...';
+    noteLabel.textContent = t('modal.noteOptional');
+    noteInput.placeholder = t('modal.noteDetail');
     noteInput.value = saved.note || '';
     document.getElementById('milestone-title').value = ms ? ms.title : (getMilestone(state.selectedDay) || '');
-    photoHint.textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
+    photoHint.textContent = saved.photo ? t('modal.photoSaved') : t('modal.photoSmall');
+    state.visibility = ms ? ms.visibility || 'shared' : 'shared';
   }
+  document.querySelectorAll('.vis-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.visibility === state.visibility));
   document.getElementById('photo-input').value = '';
 }
 
@@ -570,56 +742,139 @@ async function saveMemory() {
   const cap = getSavedCapsule(state.selectedDay);
   let photo = type === 'capsule' ? (cap ? cap.photo || '' : '') : existing.photo;
   if (file) {
-    try { photo = await readFileAsDataUrl(file); } catch { showToast('Could not read photo.'); return; }
+    try { photo = await readFileAsDataUrl(file); } catch { showToast(t('toast.readFailed')); return; }
   }
 
   if (type === 'note') {
-    if (value || photo) store.notes[k] = { note: value, photo };
+    if (value || photo) store.notes[k] = { note: value, photo, visibility: state.visibility };
     else delete store.notes[k];
   } else if (type === 'capsule') {
     const revealDate = document.getElementById('reveal-date').value;
-    if (!revealDate) { showToast('Pick a reveal date'); return; }
-    store.capsules[k] = { note: value, photo, revealDate, title: `Time capsule for ${formatIsoDate(revealDate)}` };
+    if (!revealDate) { showToast(t('toast.pickDate')); return; }
+    const visibleToPartner = document.getElementById('capsule-visible').checked;
+    const capsuleTitle = currentLang === 'ro' ? `Capsulă pentru ${formatIsoDate(revealDate)}` : `Time capsule for ${formatIsoDate(revealDate)}`;
+    store.capsules[k] = {
+      note: value, photo, revealDate, title: capsuleTitle, visibleToPartner,
+      visibility: visibleToPartner ? state.visibility : 'secret'
+    };
     delete state.capsuleOpened[k];
     delete state.perspectivesRevealed[k];
-    showToast('Time capsule saved');
+    showToast(t('toast.capsuleSaved'));
   } else if (type === 'milestone') {
     const title = document.getElementById('milestone-title').value.trim();
-    if (!title) { showToast('Add a milestone title'); return; }
-    store.milestones[k] = { title };
-    if (value || photo) store.notes[k] = { note: value, photo };
-    showToast('Milestone saved');
+    if (!title) { showToast(t('toast.milestoneTitle')); return; }
+    store.milestones[k] = { title, visibility: state.visibility };
+    if (value || photo) store.notes[k] = { note: value, photo, visibility: state.visibility };
+    showToast(t('toast.milestoneSaved'));
   }
 
-  try { saveStore(store); } catch { showToast('Photo too large for demo storage.'); return; }
+  try { saveStore(store); } catch { showToast(t('toast.photoLarge')); return; }
   renderCalendar();
   renderMemories();
   renderDates();
+  renderTrash();
   selectDay(state.selectedDay);
-  document.getElementById('save-feedback').textContent = 'Saved on this device.';
-  document.getElementById('sync-state').textContent = 'Saved on this device';
-  if (type === 'note') showToast('Memory saved');
-  setTimeout(() => { document.getElementById('save-feedback').textContent = ''; document.getElementById('sync-state').textContent = 'Synced'; closeModal(); }, 700);
+  document.getElementById('save-feedback').textContent = t('sync.local');
+  document.getElementById('sync-state').textContent = t('sync.local');
+  if (type === 'note') showToast(t('toast.saved'));
+  setTimeout(() => { document.getElementById('save-feedback').textContent = ''; document.getElementById('sync-state').textContent = t('sync.synced'); closeModal(); }, 700);
 }
 
 function deleteMemory() {
   const store = getStore();
   const k = keyFor(state.selectedDay);
+  const entry = {
+    id: `${Date.now()}-${k}`,
+    dayKey: k,
+    deletedAt: new Date().toISOString(),
+    note: store.notes[k] || null,
+    capsule: store.capsules[k] || null,
+    milestone: store.milestones[k] || null
+  };
+  if (!entry.note && !entry.capsule && !entry.milestone) {
+    closeModal();
+    showToast(t('toast.nothingToDelete'));
+    return;
+  }
+  store.trash.unshift(entry);
   delete store.notes[k]; delete store.capsules[k]; delete store.milestones[k];
   delete state.capsuleOpened[k]; delete state.perspectivesRevealed[k];
   saveStore(store);
   renderCalendar();
   renderMemories();
   renderDates();
+  renderTrash();
   selectDay(state.selectedDay);
   closeModal();
-  showToast('Demo memory removed');
+  showToast(t('toast.saved'));
+}
+
+function renderTrash() {
+  const container = document.getElementById('trash-list');
+  if (!container) return;
+  const store = getStore();
+  container.innerHTML = '';
+  if (!store.trash.length) {
+    container.innerHTML = `<p class="muted small">${escapeHtml(t('trash.empty'))}</p>`;
+    return;
+  }
+  store.trash.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'trash-row';
+    const label = entry.milestone ? entry.milestone.title : (entry.capsule ? t('tab.capsule') : (entry.note?.note || t('tab.note')));
+    row.innerHTML = `
+      <div><div class="trash-title">${escapeHtml(label)}</div><div class="muted small">${escapeHtml(entry.dayKey)}</div></div>
+      <div class="trash-actions">
+        <button class="mini-btn" data-trash-restore="${escapeAttr(entry.id)}">${escapeHtml(t('trash.restore'))}</button>
+        <button class="mini-btn danger" data-trash-delete="${escapeAttr(entry.id)}">${escapeHtml(t('trash.deleteForever'))}</button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function restoreTrash(id) {
+  const store = getStore();
+  const index = store.trash.findIndex(item => item.id === id);
+  if (index < 0) return;
+  const entry = store.trash.splice(index, 1)[0];
+  if (entry.note) store.notes[entry.dayKey] = entry.note;
+  if (entry.capsule) store.capsules[entry.dayKey] = entry.capsule;
+  if (entry.milestone) store.milestones[entry.dayKey] = entry.milestone;
+  saveStore(store);
+  renderCalendar(); renderMemories(); renderDates(); renderTrash(); selectDay(state.selectedDay);
+  showToast(t('toast.trashRestored'));
+}
+
+function deleteForever(id) {
+  const store = getStore();
+  store.trash = store.trash.filter(item => item.id !== id);
+  saveStore(store);
+  renderTrash();
+}
+
+function setTheme(theme) {
+  currentTheme = theme;
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('lovely_proto_theme', theme);
+  document.querySelectorAll('[data-theme-choice]').forEach(btn => btn.classList.toggle('active', btn.dataset.themeChoice === theme));
+}
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('lovely_proto_lang', lang);
+  applyI18n();
+  renderCalendar(); renderMemories(); renderDates(); renderTrash(); selectDay(state.selectedDay);
 }
 
 function wire() {
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
   document.querySelectorAll('.mobile-nav-item').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
   document.querySelectorAll('.type-tab').forEach(btn => btn.addEventListener('click', () => setModalType(btn.dataset.type)));
+  document.querySelectorAll('.vis-tab').forEach(btn => btn.addEventListener('click', () => {
+    state.visibility = btn.dataset.visibility;
+    document.querySelectorAll('.vis-tab').forEach(v => v.classList.toggle('active', v === btn));
+  }));
 
   document.getElementById('add-btn').addEventListener('click', openModal);
   document.getElementById('close-modal').addEventListener('click', closeModal);
@@ -627,6 +882,23 @@ function wire() {
   document.getElementById('add-modal').addEventListener('click', (e) => { if (e.target.id === 'add-modal') closeModal(); });
   document.getElementById('save-note-btn').addEventListener('click', saveMemory);
   document.getElementById('delete-memory-btn').addEventListener('click', deleteMemory);
+
+  document.getElementById('trash-list').addEventListener('click', (e) => {
+    const restore = e.target.closest('[data-trash-restore]');
+    const forever = e.target.closest('[data-trash-delete]');
+    if (restore) restoreTrash(restore.dataset.trashRestore);
+    if (forever) deleteForever(forever.dataset.trashDelete);
+  });
+  document.getElementById('empty-trash-btn').addEventListener('click', () => {
+    const store = getStore();
+    store.trash = [];
+    saveStore(store);
+    renderTrash();
+    showToast(t('toast.trashEmptied'));
+  });
+
+  document.querySelectorAll('[data-lang]').forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
+  document.querySelectorAll('[data-theme-choice]').forEach(btn => btn.addEventListener('click', () => setTheme(btn.dataset.themeChoice)));
 
   document.getElementById('today-btn').addEventListener('click', () => {
     state.monthIndex = 0; state.selectedDay = MONTHS[0].today || 15;
@@ -644,7 +916,7 @@ function wire() {
   document.getElementById('reveal-mia-btn').addEventListener('click', () => {
     state.perspectivesRevealed[keyFor(state.selectedDay)] = true;
     renderPerspectives(state.selectedDay);
-    showToast('Both perspectives revealed');
+    showToast(t('toast.revealed'));
   });
 
   document.getElementById('open-capsule-btn').addEventListener('click', () => {
@@ -652,11 +924,11 @@ function wire() {
     if (cap) {
       state.capsuleOpened[keyFor(state.selectedDay)] = true;
       renderCapsule(state.selectedDay);
-      showToast('Time capsule opened');
+      showToast(t('toast.capsuleOpened'));
     } else {
       openModal();
       setModalType('capsule');
-      showToast('Create a time capsule');
+      showToast(t('toast.capsuleComposer'));
     }
   });
 
@@ -670,11 +942,11 @@ function wire() {
 
   document.getElementById('prev-month').addEventListener('click', () => {
     if (state.monthIndex > 0) { state.monthIndex--; state.selectedDay = 1; renderCalendar(); selectDay(1); showToast(month().label); }
-    else showToast('Demo starts at December 2026');
+    else showToast(t('toast.monthStart'));
   });
   document.getElementById('next-month').addEventListener('click', () => {
     if (state.monthIndex < MONTHS.length - 1) { state.monthIndex++; state.selectedDay = 1; renderCalendar(); selectDay(1); showToast(month().label); }
-    else showToast('Demo ends at January 2027');
+    else showToast(t('toast.monthEnd'));
   });
 
   document.getElementById('reset-demo-btn').addEventListener('click', () => {
@@ -682,7 +954,7 @@ function wire() {
     localStorage.removeItem(OLD_KEY);
     localStorage.removeItem('lovely_proto_welcome_seen');
     state.capsuleOpened = {}; state.perspectivesRevealed = {}; state.monthIndex = 0; state.selectedDay = 12;
-    renderCalendar(); renderMemories(); renderDates(); selectDay(12); showToast('Demo data reset');
+    renderCalendar(); renderMemories(); renderDates(); renderTrash(); selectDay(12); showToast(t('toast.reset'));
   });
 
   document.getElementById('export-demo-btn').addEventListener('click', () => {
@@ -693,7 +965,7 @@ function wire() {
     a.download = 'lovely-demo-export.json';
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast('Demo export downloaded');
+    showToast(t('toast.export'));
   });
 
   function dismissWelcome() {
@@ -710,8 +982,8 @@ function wire() {
     const on = !document.body.classList.contains('discreet');
     document.body.classList.toggle('discreet', on);
     discreetBtn.setAttribute('aria-pressed', String(on));
-    discreetBtn.textContent = on ? 'Discreet on' : 'Discreet';
-    showToast(on ? 'Discreet mode on' : 'Discreet mode off');
+    discreetBtn.textContent = on ? t('action.discreetOn') : t('action.discreet');
+    showToast(on ? t('toast.discreetOn') : t('toast.discreetOff'));
   });
 
   const welcome = document.getElementById('welcome');
@@ -721,8 +993,11 @@ function wire() {
   welcome.addEventListener('click', (e) => { if (e.target.id === 'welcome') dismissWelcome(); });
 }
 
+document.documentElement.dataset.theme = currentTheme;
+applyI18n();
 wire();
 renderCalendar();
 renderMemories();
 renderDates();
+renderTrash();
 selectDay(12);
