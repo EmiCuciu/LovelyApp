@@ -389,7 +389,7 @@ function renderDates() {
   const store = getStore();
   Object.keys(store.milestones || {}).forEach(k => {
     const [y,m,d] = k.split('-');
-    items.push({ kind: 'Milestone', title: store.milestones[k].title, date: `${y}-${m}-${d}`, note: 'saved locally', highlight: false });
+    items.push({ kind: 'Milestone', title: store.milestones[k].title, date: `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`, note: 'saved locally', highlight: false });
   });
   // dedupe by title+date
   const seen = new Set();
@@ -503,24 +503,40 @@ function setModalType(type) {
   document.querySelectorAll('.type-tab').forEach(t => t.classList.toggle('active', t.dataset.type === type));
   document.getElementById('capsule-fields').style.display = type === 'capsule' ? 'block' : 'none';
   document.getElementById('milestone-fields').style.display = type === 'milestone' ? 'block' : 'none';
+
+  const saved = getSavedNote(state.selectedDay);
+  const cap = getSavedCapsule(state.selectedDay);
+  const ms = getSavedMilestone(state.selectedDay);
   const noteLabel = document.getElementById('note-label');
   const noteInput = document.getElementById('note-input');
-  if (type === 'note') { noteLabel.textContent = 'Note'; noteInput.placeholder = 'Write a small memory...'; }
-  if (type === 'capsule') { noteLabel.textContent = 'Capsule message'; noteInput.placeholder = 'Write something for future you...'; }
-  if (type === 'milestone') { noteLabel.textContent = 'Note (optional)'; noteInput.placeholder = 'Add a detail about this day...'; }
+  const photoHint = document.getElementById('photo-hint');
+
+  if (type === 'note') {
+    noteLabel.textContent = 'Note';
+    noteInput.placeholder = getBuiltInMemory(state.selectedDay) && !saved.note ? 'Leave empty to keep the demo note' : 'Write a small memory...';
+    noteInput.value = saved.note || '';
+    photoHint.textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
+  }
+  if (type === 'capsule') {
+    noteLabel.textContent = 'Capsule message';
+    noteInput.placeholder = 'Write something for future you...';
+    noteInput.value = cap ? cap.note || '' : '';
+    document.getElementById('reveal-date').value = cap ? cap.revealDate || '' : monthKey() + '-' + String(state.selectedDay).padStart(2,'0');
+    photoHint.textContent = cap && cap.photo ? 'A local photo is already hidden in this capsule (choose file to replace).' : 'Small demo photo saved locally.';
+  }
+  if (type === 'milestone') {
+    noteLabel.textContent = 'Note (optional)';
+    noteInput.placeholder = 'Add a detail about this day...';
+    noteInput.value = saved.note || '';
+    document.getElementById('milestone-title').value = ms ? ms.title : (getMilestone(state.selectedDay) || '');
+    photoHint.textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
+  }
+  document.getElementById('photo-input').value = '';
 }
 
 function openModal() {
   document.getElementById('modal-date').textContent = formatDate(state.selectedDay);
-  const saved = getSavedNote(state.selectedDay);
-  const cap = getSavedCapsule(state.selectedDay);
-  const ms = getSavedMilestone(state.selectedDay);
-  setModalType('note');
-  document.getElementById('note-input').value = saved.note || ((getBuiltInMemory(state.selectedDay) && !saved.photo) ? getBuiltInMemory(state.selectedDay).note : '');
-  document.getElementById('photo-input').value = '';
-  document.getElementById('photo-hint').textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
-  document.getElementById('reveal-date').value = cap ? cap.revealDate || '' : monthKey() + '-' + String(state.selectedDay).padStart(2,'0');
-  document.getElementById('milestone-title').value = ms ? ms.title : (getMilestone(state.selectedDay) || '');
+  setModalType(getSavedCapsule(state.selectedDay) ? 'capsule' : 'note');
   document.getElementById('save-feedback').textContent = '';
   document.getElementById('add-modal').classList.add('show');
   document.getElementById('note-input').focus();
@@ -551,7 +567,8 @@ async function saveMemory() {
   const store = getStore();
   const k = keyFor(state.selectedDay);
   const existing = getSavedNote(state.selectedDay);
-  let photo = existing.photo;
+  const cap = getSavedCapsule(state.selectedDay);
+  let photo = type === 'capsule' ? (cap ? cap.photo || '' : '') : existing.photo;
   if (file) {
     try { photo = await readFileAsDataUrl(file); } catch { showToast('Could not read photo.'); return; }
   }
@@ -563,6 +580,8 @@ async function saveMemory() {
     const revealDate = document.getElementById('reveal-date').value;
     if (!revealDate) { showToast('Pick a reveal date'); return; }
     store.capsules[k] = { note: value, photo, revealDate, title: `Time capsule for ${formatIsoDate(revealDate)}` };
+    delete state.capsuleOpened[k];
+    delete state.perspectivesRevealed[k];
     showToast('Time capsule saved');
   } else if (type === 'milestone') {
     const title = document.getElementById('milestone-title').value.trim();
@@ -587,6 +606,7 @@ function deleteMemory() {
   const store = getStore();
   const k = keyFor(state.selectedDay);
   delete store.notes[k]; delete store.capsules[k]; delete store.milestones[k];
+  delete state.capsuleOpened[k]; delete state.perspectivesRevealed[k];
   saveStore(store);
   renderCalendar();
   renderMemories();
@@ -676,8 +696,13 @@ function wire() {
     showToast('Demo export downloaded');
   });
 
+  function dismissWelcome() {
+    localStorage.setItem('lovely_proto_welcome_seen', '1');
+    document.getElementById('welcome').classList.remove('show');
+  }
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal(); closeLightbox(); document.getElementById('story-modal').classList.remove('show'); document.getElementById('welcome').classList.remove('show'); }
+    if (e.key === 'Escape') { closeModal(); closeLightbox(); document.getElementById('story-modal').classList.remove('show'); dismissWelcome(); }
   });
 
   const discreetBtn = document.getElementById('discreet-btn');
@@ -692,8 +717,8 @@ function wire() {
   const welcome = document.getElementById('welcome');
   const welcomeClose = document.getElementById('welcome-close');
   if (!localStorage.getItem('lovely_proto_welcome_seen')) welcome.classList.add('show');
-  welcomeClose.addEventListener('click', () => { localStorage.setItem('lovely_proto_welcome_seen', '1'); welcome.classList.remove('show'); });
-  welcome.addEventListener('click', (e) => { if (e.target.id === 'welcome') { localStorage.setItem('lovely_proto_welcome_seen', '1'); welcome.classList.remove('show'); } });
+  welcomeClose.addEventListener('click', dismissWelcome);
+  welcome.addEventListener('click', (e) => { if (e.target.id === 'welcome') dismissWelcome(); });
 }
 
 wire();

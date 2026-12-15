@@ -316,11 +316,13 @@ h1 {
 .modal {
   position: fixed; inset: 0; background: rgba(45, 35, 38, 0.28);
   display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50;
+  overflow-y: auto;
 }
 .modal.show { display: flex; }
 .modal-card {
-  width: min(560px, 100%); background: #fff; border-radius: 24px;
-  padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  width: min(560px, 100%); max-height: calc(100dvh - 48px); overflow: auto;
+  background: #fff; border-radius: 24px; padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18);
 }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .modal-head h3 { margin: 0; font-family: 'Lora', serif; font-size: 28px; }
