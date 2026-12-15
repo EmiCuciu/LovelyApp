@@ -8,6 +8,7 @@ Private memory calendar for two people (Android + Windows).
 - `docs/` — implementation decisions and backlog.
 - `supabase/schema.sql` — draft database schema (Supabase/Postgres, RLS-first).
 - `prototype/` — local visual prototype (open in browser).
+- `app/` — Flutter app (Android/Windows/web), local-first demo.
 
 ## V1 scope (decided)
 
@@ -27,15 +28,23 @@ Private memory calendar for two people (Android + Windows).
 ## Current status
 
 - Design: done (`APP_DESIGN.md`).
-- Flutter SDK: not installed in this environment; real app scaffold pending.
-- Prototype: available in `prototype/index.html`.
+- Prototype: finished at `prototype/index.html` (EN/RO, themes, visibility, trash, capsules).
+- Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, export.
+- Checks: `flutter analyze` clean, `flutter test` passing, `flutter build web` passing, headless Chrome render with no JS errors.
+- Toolchain: Android SDK present but cmdline-tools/licenses pending; Visual Studio needed for Windows desktop build.
+- Backend: Supabase schema drafted, not connected. Local demo uses SharedPreferences.
 
-## Next real build step
-
-Install Flutter stable, then run:
+## Build commands
 
 ```powershell
-flutter create --platforms=android,windows --project-name lovely_app app
+cd app
+flutter pub get
+flutter gen-l10n
+flutter analyze
+flutter test
+flutter build web --release
+flutter build apk --debug        # after Android licenses
+flutter build windows            # after Visual Studio C++ workload
 ```
 
-After scaffold, wire features in order from `docs/BACKLOG.md`.
+Remaining V1 work is tracked in `docs/BACKLOG.md`.

@@ -1,0 +1,266 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart' hide Visibility;
+import 'package:lovely_app/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../data/app_state.dart';
+import '../data/models.dart';
+import 'widgets.dart';
+
+Future<void> showAddSheet(BuildContext context, String day) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: AddSheet(day: day),
+      ),
+    );
+
+class AddSheet extends ConsumerStatefulWidget {
+  final String day;
+
+  const AddSheet({super.key, required this.day});
+
+  @override
+  ConsumerState<AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends ConsumerState<AddSheet> {
+  EntryKind _kind = EntryKind.note;
+  Visibility _visibility = Visibility.shared;
+  final _body = TextEditingController();
+  final _title = TextEditingController();
+  late String _revealDate;
+  bool _visibleToPartner = true;
+  final List<String> _photos = [];
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealDate = widget.day;
+    final existing = ref.read(dayEntriesProvider(widget.day));
+    for (final entry in existing) {
+      if (entry.kind == EntryKind.capsule) {
+        _kind = EntryKind.capsule;
+        _body.text = entry.body;
+        _revealDate = entry.revealDate ?? widget.day;
+        _visibleToPartner = entry.capsuleVisibleToPartner;
+        _visibility = entry.visibility;
+        _photos.addAll(entry.photos);
+        break;
+      }
+      if (entry.kind == EntryKind.note) {
+        _body.text = entry.body;
+        _visibility = entry.visibility;
+        _photos.addAll(entry.photos);
+      }
+    }
+    final milestones = existing.where((e) => e.kind == EntryKind.milestone).toList();
+    final milestone = milestones.isEmpty ? null : milestones.first;
+    if (milestone != null && _kind != EntryKind.capsule) {
+      _title.text = milestone.title;
+    }
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 1600);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.lengthInBytes > 1500000) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)));
+        return;
+      }
+      setState(() => _photos.add(base64Encode(bytes)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).saveFailed)));
+    }
+  }
+
+  Future<void> _pickRevealDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: parseDay(_revealDate),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null) setState(() => _revealDate = dayKey(picked));
+  }
+
+  void _save() {
+    final l10n = AppLocalizations.of(context);
+    if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.enterMilestoneTitle)));
+      return;
+    }
+    if (_kind == EntryKind.note && _body.text.trim().isEmpty && _photos.isEmpty) {
+      ref.read(appDataProvider.notifier).deleteEntry(_entryIdFor(EntryKind.note));
+      Navigator.pop(context);
+      return;
+    }
+    final visibility = _kind == EntryKind.capsule && !_visibleToPartner ? Visibility.secretCapsule : _visibility;
+    final entry = MemoryEntry(
+      id: _entryIdFor(_kind),
+      day: widget.day,
+      author: 'Alex',
+      kind: _kind,
+      visibility: visibility,
+      body: _body.text.trim(),
+      title: _title.text.trim(),
+      revealDate: _kind == EntryKind.capsule ? _revealDate : null,
+      capsuleVisibleToPartner: _visibleToPartner,
+      recurrence: _kind == EntryKind.milestone ? 'none' : 'none',
+      photos: List.unmodifiable(_photos),
+      createdAt: DateTime.now(),
+    );
+    ref.read(appDataProvider.notifier).addEntry(entry);
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.savedLocally)));
+  }
+
+  String _entryIdFor(EntryKind kind) {
+    final existing = ref.read(dayEntriesProvider(widget.day)).where((e) => e.kind == kind).toList();
+    return existing.isEmpty ? const Uuid().v4() : existing.first.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(formatDay(widget.day, l10n.localeName), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 6),
+            Text(l10n.savedLocally, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              children: EntryKind.values.map((kind) {
+                final label = switch (kind) {
+                  EntryKind.note => l10n.addNote,
+                  EntryKind.capsule => l10n.addTimeCapsule,
+                  EntryKind.milestone => l10n.addMilestone,
+                };
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: _kind == kind,
+                  onSelected: (_) => setState(() => _kind = kind),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            if (_kind == EntryKind.milestone) ...[
+              TextField(controller: _title, decoration: InputDecoration(labelText: l10n.milestoneTitle)),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _body,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: _kind == EntryKind.capsule ? l10n.capsuleMessage : l10n.noteLabel,
+                hintText: l10n.notePlaceholder,
+              ),
+            ),
+            if (_kind == EntryKind.capsule) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _pickRevealDate,
+                icon: const Icon(Icons.event_available_outlined),
+                label: Text('${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}'),
+              ),
+              CheckboxListTile(
+                value: _visibleToPartner,
+                onChanged: (value) => setState(() => _visibleToPartner = value ?? true),
+                title: Text(l10n.visibleToPartner),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: Visibility.values.where((v) => v != Visibility.secretCapsule).map((v) {
+                return ChoiceChip(
+                  label: Text(visibilityLabel(v, l10n)),
+                  selected: _visibility == v,
+                  onSelected: (_) => setState(() => _visibility = v),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 14),
+            Text(l10n.photoOptional, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 82,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _photos.length + 1,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  if (index == _photos.length) {
+                    return GestureDetector(
+                      onTap: _busy ? null : () async {
+                        setState(() => _busy = true);
+                        await _pickPhoto();
+                        if (mounted) setState(() => _busy = false);
+                      },
+                      child: Container(
+                        width: 82,
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: scheme.outline),
+                        ),
+                        child: Icon(_busy ? Icons.hourglass_top : Icons.add_a_photo_outlined, color: scheme.primary),
+                      ),
+                    );
+                  }
+                  return Stack(
+                    children: [
+                      MemoryPhoto(data: _photos[index], width: 82, height: 82),
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _photos.removeAt(index)),
+                          child: CircleAvatar(radius: 12, backgroundColor: scheme.error, child: const Icon(Icons.close, size: 14, color: Colors.white)),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+                const SizedBox(width: 8),
+                FilledButton(onPressed: _save, child: Text(l10n.save)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

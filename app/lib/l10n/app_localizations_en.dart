@@ -1,0 +1,408 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Lovely';
+
+  @override
+  String get tagline => 'Our days, our story';
+
+  @override
+  String get navCalendar => 'Calendar';
+
+  @override
+  String get navMemories => 'Memories';
+
+  @override
+  String get navDates => 'Dates';
+
+  @override
+  String get navUs => 'Us';
+
+  @override
+  String get addMemory => '+ Add memory';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get searchHint => 'Search memories...';
+
+  @override
+  String get discreet => 'Discreet';
+
+  @override
+  String get discreetOn => 'Discreet on';
+
+  @override
+  String get monthHintDec => 'A quiet month, full of little things.';
+
+  @override
+  String get monthHintJan => 'A fresh month. Add your first memory.';
+
+  @override
+  String get prevMonth => 'Previous month';
+
+  @override
+  String get nextMonth => 'Next month';
+
+  @override
+  String get sharedNote => 'Shared note';
+
+  @override
+  String get photos => 'Photos';
+
+  @override
+  String get perspectives => 'Our perspectives';
+
+  @override
+  String get perspectivesHint => 'private until both ready';
+
+  @override
+  String get capsule => 'Time capsule';
+
+  @override
+  String get noCapsule => 'No time capsule for this day';
+
+  @override
+  String get noCapsuleSub =>
+      'Create one to hide a note or photo until a future date.';
+
+  @override
+  String get createCapsule => 'Create (demo)';
+
+  @override
+  String get openCapsule => 'Open capsule';
+
+  @override
+  String get opened => 'Opened';
+
+  @override
+  String get ready => 'Ready';
+
+  @override
+  String get sealed => 'Sealed';
+
+  @override
+  String get markReady => 'Mark Mia ready (demo)';
+
+  @override
+  String get waitingForPartner => 'Waiting for Mia to mark ready...';
+
+  @override
+  String get alexNote => 'I loved how easy today felt. No plans, just us.';
+
+  @override
+  String get miaNote => 'Me too. I want to remember this.';
+
+  @override
+  String get allReady => 'Both perspectives revealed';
+
+  @override
+  String get capsuleOpenedToast => 'Time capsule opened';
+
+  @override
+  String get visibility => 'Visibility';
+
+  @override
+  String get visibilityShared => 'Shared';
+
+  @override
+  String get visibilityPrivate => 'Only me';
+
+  @override
+  String get visibilitySealed => 'Sealed';
+
+  @override
+  String get visibilitySecret => 'Secret capsule';
+
+  @override
+  String get save => 'Save memory';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get addPhoto => 'Photographs';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String get addMilestone => 'Milestone';
+
+  @override
+  String get addTimeCapsule => 'Time capsule';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get capsuleMessage => 'Capsule message';
+
+  @override
+  String get milestoneTitle => 'Milestone title';
+
+  @override
+  String get revealDate => 'Reveal date';
+
+  @override
+  String get visibleToPartner => 'Partner can see that a capsule exists';
+
+  @override
+  String get photoOptional => 'Photo (optional)';
+
+  @override
+  String get notePlaceholder => 'Write a small memory...';
+
+  @override
+  String get keepDemoNote => 'Leave empty to keep the demo note';
+
+  @override
+  String get photoSaved =>
+      'A local photo is already saved (choose a file to replace).';
+
+  @override
+  String get photoSmall => 'Small demo photo saved locally.';
+
+  @override
+  String get savedLocally => 'Saved on this device';
+
+  @override
+  String get synced => 'Synced';
+
+  @override
+  String get saving => 'Saving...';
+
+  @override
+  String get quietDay => 'A quiet day';
+
+  @override
+  String get noMood => 'No mood yet';
+
+  @override
+  String get addPlace => 'Add a place';
+
+  @override
+  String get emptyDay =>
+      'Nothing here yet. Add a photograph, a sentence, or leave this day quiet.';
+
+  @override
+  String photoCount(int count) {
+    return '$count photos';
+  }
+
+  @override
+  String get memoriesTitle => 'On this day & memories';
+
+  @override
+  String get onThisDay => 'On this day · 1 year ago';
+
+  @override
+  String get onThisDayTitle => 'The walk that became a tradition';
+
+  @override
+  String get onThisDayBody =>
+      'You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.';
+
+  @override
+  String get openMemory => 'Open memory';
+
+  @override
+  String get datesTitle => 'Dates & milestones';
+
+  @override
+  String countdownDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get milestoneKind => 'Milestone';
+
+  @override
+  String get yearly => 'yearly';
+
+  @override
+  String get savedLocallyShort => 'saved locally';
+
+  @override
+  String get milestoneAnniversary => 'Our anniversary';
+
+  @override
+  String get milestoneTrip => 'Trip';
+
+  @override
+  String get milestoneFirstDate => 'First date';
+
+  @override
+  String get milestoneDateNight => 'Date night';
+
+  @override
+  String get settingsTitle => 'Us';
+
+  @override
+  String get settingsSubtitle => 'Private, calm, and just for two.';
+
+  @override
+  String get privacyTitle => 'Privacy';
+
+  @override
+  String get spaceTitle => 'Space';
+
+  @override
+  String get members => 'Members';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get light => 'Light';
+
+  @override
+  String get dark => 'Dark';
+
+  @override
+  String get exportMemories => 'Export memories';
+
+  @override
+  String get demoData => 'Demo data';
+
+  @override
+  String get exportDemo => 'Export demo JSON';
+
+  @override
+  String get resetDemo => 'Reset local demo';
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashSubtitle =>
+      'Deleted demo items stay here until you restore or empty them.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get deleteForever => 'Delete forever';
+
+  @override
+  String get emptyTrash => 'Empty trash';
+
+  @override
+  String get trashEmpty => 'Trash is empty.';
+
+  @override
+  String get exportDone => 'Demo export saved';
+
+  @override
+  String get resetDone => 'Demo data reset';
+
+  @override
+  String get savedMoment => 'A saved moment';
+
+  @override
+  String get yourPlace => 'Your place';
+
+  @override
+  String get photoOnly => 'Photo saved on this device.';
+
+  @override
+  String get demoMemory => 'Demo memory';
+
+  @override
+  String get milestoneBanner => 'Marked as a special day';
+
+  @override
+  String get nextUp => 'Next up';
+
+  @override
+  String get welcomeTitle => 'Private memory calendar for two.';
+
+  @override
+  String get welcomeBody =>
+      'Demo only: data stays in this device. Try adding a memory, opening the capsule, and switching to Discreet mode.';
+
+  @override
+  String get startExploring => 'Start exploring';
+
+  @override
+  String get deleteConfirm => 'Delete this memory? It will move to Trash.';
+
+  @override
+  String get nothingToDelete => 'No saved demo content to remove';
+
+  @override
+  String get noPhotos => 'No photos yet';
+
+  @override
+  String get capsuleHidden => 'Hidden until reveal date.';
+
+  @override
+  String capsuleHiddenWithDate(String date) {
+    return 'Hidden until $date.';
+  }
+
+  @override
+  String capsuleWaiting(String date) {
+    return 'A note is waiting for $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsule opened (demo).';
+
+  @override
+  String get capsuleRevealedPhoto => 'Capsule opened (demo). Photo revealed.';
+
+  @override
+  String get saveFailed => 'Could not save photo';
+
+  @override
+  String get photoTooLarge => 'Photo too large for demo storage';
+
+  @override
+  String get pickRevealDate => 'Pick a reveal date';
+
+  @override
+  String get enterMilestoneTitle => 'Add a milestone title';
+
+  @override
+  String get monthStart => 'Demo starts at December 2026';
+
+  @override
+  String get monthEnd => 'Demo ends at January 2027';
+
+  @override
+  String demoCapsuleTitle(String date) {
+    return 'Time capsule for $date';
+  }
+
+  @override
+  String get demoSharedNote =>
+      'We took the long way home and talked about everything.';
+
+  @override
+  String get moodCalm => 'Calm';
+
+  @override
+  String get locationBucharest => 'Bucharest';
+
+  @override
+  String get capsuleDefaultNote => 'Open this when winter feels long.';
+
+  @override
+  String get perspectiveHintShort => 'private until both ready';
+}

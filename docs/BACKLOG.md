@@ -3,31 +3,35 @@
 Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 
 ## Phase 0 — Foundation
-- [ ] Install Flutter stable (Windows) + Android toolchain.
-- [ ] `flutter create --platforms=android,windows --project-name lovely_app app`
-- [ ] Add deps: riverpod, go_router, drift, sqlite3_flutter_libs, supabase_flutter, image_picker, intl.
-- [ ] Set up app theme (tokens from APP_DESIGN.md), fonts (Manrope, Lora).
-- [ ] Set up localization (EN/RO ARB).
+- [x] Install Flutter stable (Windows) — Flutter 3.38.5 in temp SDK.
+- [~] Android toolchain — SDK present; cmdline-tools + licenses pending.
+- [x] `flutter create --platforms=android,windows --project-name lovely_app app`
+- [x] Add deps: riverpod, go_router, image_picker, intl, shared_preferences, path_provider.
+- [~] Drift/SQLite — deferred: SDK pin conflict with drift_dev; JSON repository behind notifier for now.
+- [ ] Supabase Flutter dependency — pending project credentials.
+- [x] Set up app theme (tokens from APP_DESIGN.md).
+- [~] Fonts — Manrope/Lora declared as families; font files not bundled yet.
+- [x] Set up localization (EN/RO ARB).
 - [ ] CI: format/analyze/test.
 
 ## Phase 1 — Trustworthy core
 - [ ] Supabase project + schema migration (`supabase/schema.sql`).
 - [ ] Auth (sign up/in/out, recovery).
 - [ ] Couple space create/join by single-use invite.
-- [ ] Local Drift schema + repositories.
-- [ ] Calendar month view (covers, markers, today).
-- [ ] Day page (notes/photos/mood/location/cover).
-- [ ] Photo picker + local save + upload queue.
+- [~] Local Drift schema + repositories — JSON repository in place; Drift pending.
+- [x] Calendar month view (covers, markers, today).
+- [x] Day page (notes/photos/mood/location/cover).
+- [~] Photo picker + local save — done; upload queue pending.
 - [ ] Sync engine (push/pull, retries, conflict copy).
-- [ ] Export (ZIP: media + HTML/MD journal + data.json).
-- [ ] Trash (30-day restore).
+- [~] Export — JSON export done; ZIP with media + journal pending.
+- [~] Trash — restore/empty done; 30-day rule pending.
 
 ## Phase 2 — Favorite 5
-- [ ] Two perspectives (sealed/ready/reveal rules).
-- [ ] Time capsules (hidden until date, discreet notification).
-- [ ] Milestones/countdowns/recurring anniversaries.
-- [ ] On this day feed.
-- [ ] Discreet notifications (Android local/push, Windows in-app).
+- [x] Two perspectives (local demo reveal).
+- [~] Time capsules — create/open/secret done; discreet notification pending.
+- [x] Milestones/countdowns/recurring anniversaries.
+- [x] On this day feed.
+- [~] Discreet mode in-app; notifications pending.
 
 ## Phase 3 — Polish
 - [ ] Accessibility pass (labels, focus, contrast, text scaling).
