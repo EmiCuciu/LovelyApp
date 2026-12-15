@@ -253,17 +253,36 @@
         </div>
         <button class="icon-btn" id="close-modal" aria-label="Close">×</button>
       </div>
-      <p class="muted">Demo save: note is stored on this device (localStorage).</p>
+      <p class="muted">Demo save: stored on this device (localStorage).</p>
       <label class="field-label" for="note-input">Note</label>
       <textarea id="note-input" class="note-input" rows="5" placeholder="Write a small memory..."></textarea>
+      <label class="field-label" for="photo-input">Photo (optional)</label>
+      <input id="photo-input" class="file-input" type="file" accept="image/*" />
+      <p class="muted small" id="photo-hint">Small demo photo saved locally.</p>
       <div class="modal-actions">
         <button class="btn ghost" id="cancel-modal">Cancel</button>
-        <button class="btn primary" id="save-note-btn">Save note</button>
+        <button class="btn primary" id="save-note-btn">Save memory</button>
       </div>
       <p class="save-feedback" id="save-feedback" aria-live="polite"></p>
     </div>
   </div>
 
+  <div class="modal" id="story-modal" aria-hidden="true">
+    <div class="modal-card story-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">On this day · 12 December 2025</p>
+          <h3>The walk that became a tradition</h3>
+        </div>
+        <button class="icon-btn" id="close-story" aria-label="Close">×</button>
+      </div>
+      <div class="story-photo" style="background-image:url('https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=1200&q=80&auto=format&fit=crop')"></div>
+      <p class="note" style="margin-top:16px;">You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.</p>
+      <p class="note-author">Saved memory · 1 year ago</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>

@@ -77,24 +77,40 @@ function loadNotes() {
 function saveNotes(notes) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
 }
+function normalizeSaved(v) {
+  if (!v) return { note: '', photo: '' };
+  if (typeof v === 'string') return { note: v, photo: '' };
+  return { note: v.note || '', photo: v.photo || '' };
+}
+function getSaved(day) {
+  return normalizeSaved(loadNotes()[String(day)]);
+}
 function getMemory(day) {
   const base = memories[day];
-  const notes = loadNotes();
-  const override = notes[String(day)];
-  if (!base && !override) return null;
-  if (!base && override) {
+  const saved = getSaved(day);
+  const override = saved.note;
+  const photo = saved.photo;
+  if (!base && !override && !photo) return null;
+  if (!base) {
     return {
       date: formatDate(day),
       title: 'A saved moment',
       mood: 'Yours',
       location: 'Your place',
-      note: override,
+      note: override || 'Photo saved on this device.',
       author: 'Saved on this device',
-      cover: '',
-      photos: []
+      cover: photo || '',
+      photos: photo ? [photo] : []
     };
   }
-  return { ...base, note: override || base.note, author: override ? 'Saved on this device (demo)' : base.author };
+  const photos = photo ? [photo, ...base.photos] : base.photos;
+  return {
+    ...base,
+    note: override || base.note,
+    author: (override || photo) ? 'Saved on this device (demo)' : base.author,
+    cover: photo || base.cover,
+    photos
+  };
 }
 
 function renderCalendar() {
@@ -111,10 +127,12 @@ function renderCalendar() {
     cell.dataset.day = String(d);
 
     const mem = memories[d];
-    if (mem) {
+    const saved = normalizeSaved(notes[String(d)]);
+    const cover = saved.photo || (mem && mem.cover);
+    if (cover) {
       cell.classList.add('has-photo');
-      cell.style.backgroundImage = `url('${mem.cover}')`;
-    } else if (notes[String(d)]) {
+      cell.style.backgroundImage = `url('${cover}')`;
+    } else if (saved.note) {
       cell.classList.add('has-note');
     }
     if (d === today) cell.classList.add('today');
@@ -127,7 +145,7 @@ function renderCalendar() {
 
     const markers = document.createElement('div');
     markers.className = 'day-markers';
-    if (mem || notes[String(d)]) {
+    if (mem || saved.note || saved.photo) {
       const p = document.createElement('span');
       p.className = 'pip photo';
       markers.appendChild(p);
@@ -273,6 +291,7 @@ function renderMemories() {
     const row = document.createElement('div');
     row.className = 'memory-row';
     const thumb = mem.cover || 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=600&q=80&auto=format&fit=crop';
+    const saved = normalizeSaved(notes[String(day)]);
     row.innerHTML = `
       <div class="memory-thumb" style="background-image:url('${thumb}')"></div>
       <div>
@@ -280,7 +299,7 @@ function renderMemories() {
         <h3>${mem.title}</h3>
         <p>${mem.note}</p>
       </div>
-      <div class="memory-badge">${notes[String(day)] ? 'Saved locally' : 'On this month'}</div>
+      <div class="memory-badge">${(saved.note || saved.photo) ? 'Saved locally' : 'On this month'}</div>
     `;
     row.addEventListener('click', () => {
       showView('calendar');
@@ -299,10 +318,20 @@ function showView(name) {
   document.getElementById('page-title').textContent = titles[name] || 'Lovely';
 }
 
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
 function openModal() {
   document.getElementById('modal-date').textContent = formatDate(selectedDay);
-  const notes = loadNotes();
-  document.getElementById('note-input').value = notes[String(selectedDay)] || (memories[selectedDay] ? memories[selectedDay].note : '');
+  const saved = getSaved(selectedDay);
+  document.getElementById('note-input').value = saved.note || (memories[selectedDay] ? memories[selectedDay].note : '');
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-hint').textContent = saved.photo ? 'A local photo is already saved for this day (choose file to replace).' : 'Small demo photo saved locally.';
   document.getElementById('save-feedback').textContent = '';
   document.getElementById('add-modal').classList.add('show');
   document.getElementById('note-input').focus();
@@ -322,18 +351,39 @@ document.getElementById('add-modal').addEventListener('click', (e) => {
   if (e.target.id === 'add-modal') closeModal();
 });
 
-document.getElementById('save-note-btn').addEventListener('click', () => {
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('save-note-btn').addEventListener('click', async () => {
   const value = document.getElementById('note-input').value.trim();
+  const file = document.getElementById('photo-input').files[0];
   const notes = loadNotes();
-  if (value) notes[String(selectedDay)] = value;
+  const existing = getSaved(selectedDay);
+  let photo = existing.photo;
+  if (file) {
+    try { photo = await readFileAsDataUrl(file); } catch { showToast('Could not read photo.'); return; }
+  }
+  if (value || photo) notes[String(selectedDay)] = { note: value, photo };
   else delete notes[String(selectedDay)];
-  saveNotes(notes);
+  try {
+    saveNotes(notes);
+  } catch {
+    showToast('Photo too large for demo storage.');
+    return;
+  }
   renderCalendar();
   renderMemories();
   selectDay(selectedDay);
   const fb = document.getElementById('save-feedback');
   fb.textContent = 'Saved on this device.';
   document.getElementById('sync-state').textContent = 'Saved on this device';
+  showToast('Memory saved');
   setTimeout(() => { fb.textContent = ''; document.getElementById('sync-state').textContent = 'Synced'; closeModal(); }, 700);
 });
 
@@ -353,26 +403,36 @@ document.getElementById('search').addEventListener('input', (e) => {
 document.getElementById('reveal-mia-btn').addEventListener('click', () => {
   perspectivesRevealed = true;
   renderPerspectives(selectedDay);
+  showToast('Both perspectives revealed');
 });
 
 document.getElementById('open-capsule-btn').addEventListener('click', () => {
   if (selectedDay === 24 || capsules[selectedDay]) {
     capsuleOpened = true;
     renderCapsule(selectedDay);
+    showToast('Time capsule opened');
   } else {
     const title = document.getElementById('capsule-title');
     const sub = document.getElementById('capsule-sub');
     title.textContent = 'Capsule composer (demo)';
     sub.textContent = 'In real app: pick reveal date, hide content, optional secret mode.';
+    showToast('Capsule composer demo');
   }
 });
 
+const storyModal = document.getElementById('story-modal');
 document.getElementById('open-on-this-day').addEventListener('click', () => {
-  alert('Demo: On this day would open 12 December 2025 memory.');
+  storyModal.classList.add('show');
+});
+document.getElementById('close-story').addEventListener('click', () => {
+  storyModal.classList.remove('show');
+});
+storyModal.addEventListener('click', (e) => {
+  if (e.target.id === 'story-modal') storyModal.classList.remove('show');
 });
 
-document.getElementById('prev-month').addEventListener('click', () => alert('Demo: month navigation comes in real app.'));
-document.getElementById('next-month').addEventListener('click', () => alert('Demo: month navigation comes in real app.'));
+document.getElementById('prev-month').addEventListener('click', () => showToast('Month navigation comes in real app'));
+document.getElementById('next-month').addEventListener('click', () => showToast('Month navigation comes in real app'));
 
 renderCalendar();
 renderMemories();

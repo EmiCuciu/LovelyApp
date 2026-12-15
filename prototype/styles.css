@@ -404,3 +404,20 @@ h1 {
   .on-this-day-card { grid-template-columns: 1fr; }
   .on-this-day-photo { min-height: 200px; }
 }
+
+.file-input {
+  width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 10px;
+  background: #FFFCFA; color: var(--muted); font-size: 13px;
+}
+.story-card { max-width: 680px; }
+.story-photo {
+  width: 100%; min-height: 300px; border-radius: 18px; margin-top: 14px;
+  background-size: cover; background-position: center;
+}
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(10px);
+  background: #2D2528; color: #fff; padding: 12px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  opacity: 0; pointer-events: none; transition: all .18s ease; z-index: 80;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
