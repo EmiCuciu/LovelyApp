@@ -1,19 +1,20 @@
 # Lovely Prototype (local)
 
-Open this file in a browser:
+Open in browser:
 
 - `D:\GithubRepositories\LovelyApp\prototype\index.html`
 
-## What to try
+## What works (demo)
 
-1. Click days in the calendar (2, 12, 19, 22, 24 have demo content).
-2. Press **+ Add memory** to save a note and optional photo (saved in browser `localStorage`).
-3. In day 12, press **Mark Mia ready (demo)** to reveal the sealed perspective.
-4. Open the **Time capsule** on day 24.
-5. Go to **Memories** and open the **On this day** story.
-6. Use **Reset local demo** in **Us** to clear saved demo data.
+1. **Calendar** — click days, switch month (Dec 2026 / Jan 2027), Today button.
+2. **Add memory** — save note + optional photo (browser `localStorage`), delete demo memory.
+3. **V1 moments** — Two perspectives reveal (day 12), Time capsule open/create (day 24), On this day story modal.
+4. **Memories** — search + list, click to open day.
+5. **Dates** — milestones/countdowns (includes saved local milestones).
+6. **Us** — Export demo JSON, Reset local demo.
+7. **Mobile** — bottom nav + responsive layout; photo tap opens lightbox.
 
 ## Notes
 
-- This is a visual/interaction prototype, not the real Flutter app.
+- Visual/interaction prototype only (no real backend/auth/sync).
 - Real app target: Flutter (Android + Windows) + Supabase, per `../APP_DESIGN.md`.
