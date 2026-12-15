@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lovely — Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <div class="mark">L</div>
+        <div>
+          <div class="brand-name">Lovely</div>
+          <div class="brand-tag">Our days, our story</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="calendar">
+          <span class="icon">▦</span><span>Calendar</span>
+        </button>
+        <button class="nav-item" data-view="memories">
+          <span class="icon">♡</span><span>Memories</span>
+        </button>
+        <button class="nav-item" data-view="dates">
+          <span class="icon">★</span><span>Dates</span>
+        </button>
+        <button class="nav-item" data-view="us">
+          <span class="icon">⚙</span><span>Us</span>
+        </button>
+      </nav>
+      <div class="rail-footer">
+        <div class="couple-pill">
+          <div class="avatars"><span>A</span><span>M</span></div>
+          <div class="couple-meta">
+            <div class="couple-name">Alex & Mia</div>
+            <div class="couple-sub">Private space · synced</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">December 2026</p>
+          <h1 id="page-title">Calendar</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="search">
+            <span class="search-icon">⌕</span>
+            <input id="search" type="text" placeholder="Search memories..." aria-label="Search memories" />
+          </div>
+          <button class="btn ghost" id="today-btn">Today</button>
+          <button class="btn primary" id="add-btn">+ Add memory</button>
+        </div>
+      </header>
+
+      <section class="content view active" id="view-calendar">
+        <div class="calendar-layout">
+          <div class="panel calendar-panel">
+            <div class="panel-header">
+              <div>
+                <h2>December 2026</h2>
+                <p class="muted">A quiet month, full of little things.</p>
+              </div>
+              <div class="month-nav">
+                <button class="icon-btn" aria-label="Previous month">‹</button>
+                <button class="icon-btn" aria-label="Next month">›</button>
+              </div>
+            </div>
+            <div class="weekday-row">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+            <div class="calendar-legend">
+              <span><i class="dot photo"></i>Photo memory</span>
+              <span><i class="dot milestone"></i>Milestone</span>
+              <span><i class="dot capsule"></i>Time capsule</span>
+            </div>
+          </div>
+
+          <div class="panel day-panel">
+            <div class="day-cover" id="day-cover">
+              <div class="day-cover-overlay">
+                <p class="eyebrow light" id="day-date-label">Saturday, 12 December</p>
+                <h2 id="day-title">A slow day together</h2>
+                <div class="day-meta">
+                  <span class="chip mood" id="day-mood">Calm</span>
+                  <span class="chip subtle" id="day-location">Bucharest</span>
+                </div>
+              </div>
+            </div>
+            <div class="day-body">
+              <div class="section-block">
+                <div class="section-head">
+                  <h3>Shared note</h3>
+                  <span class="sync">Synced</span>
+                </div>
+                <p class="note" id="day-note"></p>
+                <p class="note-author" id="day-author"></p>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3>Photos</h3>
+                  <span class="muted small" id="photo-count"></span>
+                </div>
+                <div class="photo-strip" id="photo-strip"></div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3>Our perspectives</h3>
+                  <span class="muted small">private until both ready</span>
+                </div>
+                <div class="perspectives">
+                  <div class="perspective-card">
+                    <div class="perspective-top">
+                      <span class="who">Alex</span>
+                      <span class="status ready">Ready</span>
+                    </div>
+                    <p>“I loved how easy today felt. No plans, just us.”</p>
+                  </div>
+                  <div class="perspective-card sealed-card">
+                    <div class="perspective-top">
+                      <span class="who">Mia</span>
+                      <span class="status sealed">Sealed</span>
+                    </div>
+                    <p class="sealed-msg">Waiting for Mia to mark ready…</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3>Time capsule</h3>
+                </div>
+                <div class="capsule">
+                  <div class="capsule-icon">⏳</div>
+                  <div>
+                    <div class="capsule-title">A note is waiting for 24 Dec 2026</div>
+                    <div class="muted small">Hidden until reveal date.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-memories">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2>On this day & memories</h2>
+              <p class="muted">Revisit moments you saved together.</p>
+            </div>
+          </div>
+          <div class="memory-list" id="memory-list"></div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-dates">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Dates & milestones</h2>
+              <p class="muted">The big days, and the sweet little ones.</p>
+            </div>
+          </div>
+          <div class="dates-grid">
+            <div class="date-card highlight">
+              <p class="eyebrow">Next up</p>
+              <h3>Our anniversary</h3>
+              <div class="countdown">18 days</div>
+              <p class="muted">30 December 2026 · yearly</p>
+            </div>
+            <div class="date-card">
+              <p class="eyebrow">Trip</p>
+              <h3>Vienna weekend</h3>
+              <p class="muted">14 Feb 2027</p>
+            </div>
+            <div class="date-card">
+              <p class="eyebrow">First date</p>
+              <h3>Where it started</h3>
+              <p class="muted">8 Apr 2024 · yearly</p>
+            </div>
+            <div class="date-card">
+              <p class="eyebrow">Date night</p>
+              <h3>Pizza place we love</h3>
+              <p class="muted">Every month</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-us">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Us</h2>
+              <p class="muted">Private, calm, and just for two.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="setting-card">
+              <h3>Privacy</h3>
+              <p class="muted">Discreet notifications, app lock, export, trash.</p>
+              <div class="setting-row"><span>Discreet notifications</span><span class="toggle on">On</span></div>
+              <div class="setting-row"><span>Hide previews in app switcher</span><span class="toggle on">On</span></div>
+              <div class="setting-row"><span>App lock</span><span class="toggle">Off</span></div>
+            </div>
+            <div class="setting-card">
+              <h3>Space</h3>
+              <p class="muted">Two people. One shared story.</p>
+              <div class="setting-row"><span>Members</span><span>Alex, Mia</span></div>
+              <div class="setting-row"><span>Language</span><span>English / Română</span></div>
+              <div class="setting-row"><span>Export memories</span><span class="linkish">Download ZIP</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="add-modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Add to this day</h3>
+        <button class="icon-btn" id="close-modal" aria-label="Close">×</button>
+      </div>
+      <p class="muted">Prototype action. In the real app this opens photo/note/milestone/capsule composer.</p>
+      <div class="add-options">
+        <button class="add-option"><span>📷</span>Photos</button>
+        <button class="add-option"><span>✎</span>Note</button>
+        <button class="add-option"><span>★</span>Milestone</button>
+        <button class="add-option"><span>⏳</span>Time capsule</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
