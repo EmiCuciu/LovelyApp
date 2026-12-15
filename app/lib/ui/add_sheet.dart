@@ -34,47 +34,51 @@ class AddSheet extends ConsumerStatefulWidget {
 
 class _AddSheetState extends ConsumerState<AddSheet> {
   EntryKind _kind = EntryKind.note;
-  Visibility _visibility = Visibility.shared;
-  final _body = TextEditingController();
+  final _bodies = {
+    for (final kind in EntryKind.values) kind: TextEditingController(),
+  };
   final _title = TextEditingController();
+  final _visibilities = {
+    for (final kind in EntryKind.values) kind: Visibility.shared,
+  };
+  final _photos = {for (final kind in EntryKind.values) kind: <String>[]};
   late String _revealDate;
   bool _visibleToPartner = true;
-  final List<String> _photos = [];
   bool _busy = false;
+
+  TextEditingController get _body => _bodies[_kind]!;
+  Visibility get _visibility => _visibilities[_kind]!;
+  set _visibility(Visibility value) => _visibilities[_kind] = value;
+  List<String> get _kindPhotos => _photos[_kind]!;
 
   @override
   void initState() {
     super.initState();
     _revealDate = widget.day;
     final existing = ref.read(dayEntriesProvider(widget.day));
-    for (final entry in existing) {
-      if (entry.kind == EntryKind.capsule) {
-        _kind = EntryKind.capsule;
-        _body.text = entry.body;
+    for (final kind in EntryKind.values) {
+      final entries = existing.where((entry) => entry.kind == kind).toList();
+      if (entries.isEmpty) continue;
+      final entry = entries.first;
+      _bodies[kind]!.text = entry.body;
+      _visibilities[kind] = entry.visibility == Visibility.secretCapsule
+          ? Visibility.shared
+          : entry.visibility;
+      _photos[kind]!.addAll(entry.photos);
+      if (kind == EntryKind.capsule) {
+        _kind = kind;
         _revealDate = entry.revealDate ?? widget.day;
         _visibleToPartner = entry.capsuleVisibleToPartner;
-        _visibility = entry.visibility;
-        _photos.addAll(entry.photos);
-        break;
       }
-      if (entry.kind == EntryKind.note) {
-        _body.text = entry.body;
-        _visibility = entry.visibility;
-        _photos.addAll(entry.photos);
-      }
-    }
-    final milestones = existing
-        .where((e) => e.kind == EntryKind.milestone)
-        .toList();
-    final milestone = milestones.isEmpty ? null : milestones.first;
-    if (milestone != null && _kind != EntryKind.capsule) {
-      _title.text = milestone.title;
+      if (kind == EntryKind.milestone) _title.text = entry.title;
     }
   }
 
   @override
   void dispose() {
-    _body.dispose();
+    for (final controller in _bodies.values) {
+      controller.dispose();
+    }
     _title.dispose();
     super.dispose();
   }
@@ -88,15 +92,14 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
+      if (!mounted) return;
       if (bytes.lengthInBytes > 1500000) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)),
+        );
         return;
       }
-      setState(() => _photos.add(base64Encode(bytes)));
+      setState(() => _kindPhotos.add(base64Encode(bytes)));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -126,7 +129,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     }
     if (_kind == EntryKind.note &&
         _body.text.trim().isEmpty &&
-        _photos.isEmpty) {
+        _kindPhotos.isEmpty) {
       ref
           .read(appDataProvider.notifier)
           .deleteEntry(_entryIdFor(EntryKind.note));
@@ -136,20 +139,25 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final visibility = _kind == EntryKind.capsule && !_visibleToPartner
         ? Visibility.secretCapsule
         : _visibility;
-    final entry = MemoryEntry(
-      id: _entryIdFor(_kind),
-      day: widget.day,
-      author: 'Alex',
-      kind: _kind,
-      visibility: visibility,
-      body: _body.text.trim(),
-      title: _title.text.trim(),
-      revealDate: _kind == EntryKind.capsule ? _revealDate : null,
-      capsuleVisibleToPartner: _visibleToPartner,
-      recurrence: _kind == EntryKind.milestone ? 'none' : 'none',
-      photos: List.unmodifiable(_photos),
-      createdAt: DateTime.now(),
-    );
+    final existing = _existingEntryFor(_kind);
+    final entry =
+        (existing ??
+                MemoryEntry(
+                  id: const Uuid().v4(),
+                  day: widget.day,
+                  kind: _kind,
+                  createdAt: DateTime.now(),
+                ))
+            .copyWith(
+              visibility: visibility,
+              body: _body.text.trim(),
+              title: _kind == EntryKind.milestone ? _title.text.trim() : null,
+              revealDate: _kind == EntryKind.capsule ? _revealDate : null,
+              capsuleVisibleToPartner: _kind == EntryKind.capsule
+                  ? _visibleToPartner
+                  : null,
+              photos: List.unmodifiable(_kindPhotos),
+            );
     ref.read(appDataProvider.notifier).addEntry(entry);
     Navigator.pop(context);
     ScaffoldMessenger.of(
@@ -157,13 +165,16 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     ).showSnackBar(SnackBar(content: Text(l10n.savedLocally)));
   }
 
-  String _entryIdFor(EntryKind kind) {
+  MemoryEntry? _existingEntryFor(EntryKind kind) {
     final existing = ref
         .read(dayEntriesProvider(widget.day))
-        .where((e) => e.kind == kind)
+        .where((entry) => entry.kind == kind)
         .toList();
-    return existing.isEmpty ? const Uuid().v4() : existing.first.id;
+    return existing.isEmpty ? null : existing.first;
   }
+
+  String _entryIdFor(EntryKind kind) =>
+      _existingEntryFor(kind)?.id ?? const Uuid().v4();
 
   @override
   Widget build(BuildContext context) {
@@ -262,10 +273,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
               height: 82,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _photos.length + 1,
+                itemCount: _kindPhotos.length + 1,
                 separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
-                  if (index == _photos.length) {
+                  if (index == _kindPhotos.length) {
                     return GestureDetector(
                       onTap: _busy
                           ? null
@@ -292,12 +303,17 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                   }
                   return Stack(
                     children: [
-                      MemoryPhoto(data: _photos[index], width: 82, height: 82),
+                      MemoryPhoto(
+                        data: _kindPhotos[index],
+                        width: 82,
+                        height: 82,
+                      ),
                       Positioned(
                         right: 2,
                         top: 2,
                         child: GestureDetector(
-                          onTap: () => setState(() => _photos.removeAt(index)),
+                          onTap: () =>
+                              setState(() => _kindPhotos.removeAt(index)),
                           child: CircleAvatar(
                             radius: 12,
                             backgroundColor: scheme.error,

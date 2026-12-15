@@ -1,0 +1,54 @@
+import '../data/models.dart';
+
+DateTime _dateOnly(DateTime date) =>
+    DateTime.utc(date.year, date.month, date.day);
+
+DateTime _dateInMonth(int year, int month, int day) {
+  final first = DateTime.utc(year, month, 1);
+  final lastDay = DateTime.utc(first.year, first.month + 1, 0).day;
+  return DateTime.utc(first.year, first.month, day < lastDay ? day : lastDay);
+}
+
+int daysUntilNext(MemoryEntry entry, DateTime today) {
+  final date = DateTime.parse(entry.day);
+  final current = _dateOnly(today);
+  var target = _dateInMonth(current.year, current.month, date.day);
+
+  if (entry.recurrence == 'none') {
+    target = _dateInMonth(date.year, date.month, date.day);
+  } else if (entry.recurrence == 'yearly') {
+    target = _dateInMonth(current.year, date.month, date.day);
+    if (target.isBefore(current)) {
+      target = _dateInMonth(current.year + 1, date.month, date.day);
+    }
+  } else if (entry.recurrence == 'monthly' && target.isBefore(current)) {
+    target = _dateInMonth(current.year, current.month + 1, date.day);
+  }
+
+  return target.difference(current).inDays;
+}
+
+List<MemoryEntry> memoriesOnThisDay(
+  Iterable<MemoryEntry> entries,
+  DateTime today,
+) {
+  final current = _dateOnly(today);
+  return entries.where((entry) {
+    final date = DateTime.tryParse(entry.day);
+    return date != null &&
+        date.year < current.year &&
+        date.month == current.month &&
+        date.day == current.day;
+  }).toList()..sort((a, b) => b.day.compareTo(a.day));
+}
+
+bool isCapsuleRevealed(
+  MemoryEntry entry,
+  Iterable<String> openedCapsuleIds,
+  DateTime today,
+) {
+  if (entry.kind != EntryKind.capsule) return true;
+  if (openedCapsuleIds.contains(entry.id)) return true;
+  final reveal = DateTime.tryParse(entry.revealDate ?? '');
+  return reveal != null && !_dateOnly(reveal).isAfter(_dateOnly(today));
+}

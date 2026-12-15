@@ -3,6 +3,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
@@ -42,6 +43,7 @@ class DayDetail extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final data = ref.watch(appDataProvider);
+    final today = ref.watch(todayProvider);
     final entries = ref.watch(dayEntriesProvider(day));
     final perspectives = ref.watch(perspectivesProvider(day));
     final capsule = ref.watch(dayCapsuleProvider(day));
@@ -50,7 +52,10 @@ class DayDetail extends ConsumerWidget {
         .where((e) => e.kind == EntryKind.milestone)
         .toList();
     final photos = <({String? data, String? url})>[];
-    for (final entry in entries) {
+    final revealedEntries = entries.where(
+      (entry) => isCapsuleRevealed(entry, data.openedCapsules, today),
+    );
+    for (final entry in revealedEntries) {
       for (final photo in entry.photos) {
         photos.add((data: photo, url: null));
       }
@@ -66,10 +71,7 @@ class DayDetail extends ConsumerWidget {
 
     final capsuleOpen =
         capsule != null &&
-        (data.openedCapsules.contains(day) ||
-            (capsule.revealDate != null &&
-                capsule.revealDate!.compareTo(dayKey(DateTime(2026, 12, 15))) <=
-                    0));
+        isCapsuleRevealed(capsule, data.openedCapsules, today);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,8 +104,6 @@ class DayDetail extends ConsumerWidget {
         Wrap(
           spacing: 8,
           children: [
-            Chip(label: Text(l10n.moodCalm)),
-            Chip(label: Text(l10n.locationBucharest)),
             if (milestone.isNotEmpty)
               Chip(
                 label: Text(l10n.milestoneBanner),
@@ -119,7 +119,7 @@ class DayDetail extends ConsumerWidget {
               SectionTitle(
                 l10n.sharedNote,
                 trailing: Text(
-                  data.discreet ? '' : l10n.synced,
+                  data.discreet ? '' : l10n.savedLocallyShort,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -205,7 +205,9 @@ class DayDetail extends ConsumerWidget {
                     ? l10n.waitingForPartner
                     : localizedEntryText(miaP.body, miaP.bodyKey, l10n),
                 ready: miaP?.ready ?? false,
-                visible: miaP?.ready ?? false,
+                visible:
+                    (miaP?.revealedEarly ?? false) ||
+                    ((alexP?.ready ?? false) && (miaP?.ready ?? false)),
                 onReveal: miaP?.ready == true
                     ? null
                     : () => ref
@@ -251,19 +253,23 @@ class DayDetail extends ConsumerWidget {
                         ),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                Text(
-                  l10n.capsuleWaiting(
-                    formatDay(capsule.revealDate ?? day, l10n.localeName),
+                if (capsule.revealDate != null)
+                  Text(
+                    l10n.capsuleWaiting(
+                      formatDay(capsule.revealDate!, l10n.localeName),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  )
+                else ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => ref
+                        .read(appDataProvider.notifier)
+                        .openCapsule(capsule.id),
+                    icon: const Icon(Icons.lock_open_outlined),
+                    label: Text(l10n.openCapsule),
                   ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      ref.read(appDataProvider.notifier).openCapsule(day),
-                  icon: const Icon(Icons.lock_open_outlined),
-                  label: Text(l10n.openCapsule),
-                ),
+                ],
               ],
             ],
           ),

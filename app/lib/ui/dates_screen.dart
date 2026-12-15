@@ -3,6 +3,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import 'widgets.dart';
 
@@ -14,12 +15,19 @@ class DatesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final milestones = ref.watch(milestoneProvider);
-    final today = DateTime(2026, 12, 15);
+    final today = ref.watch(todayProvider);
     final sorted =
         milestones
             .map((m) => (entry: m, days: daysUntilNext(m, today)))
             .toList()
-          ..sort((a, b) => a.days.compareTo(b.days));
+          ..sort((a, b) {
+            final aUpcoming = a.days >= 0;
+            final bUpcoming = b.days >= 0;
+            if (aUpcoming != bUpcoming) return aUpcoming ? -1 : 1;
+            return aUpcoming
+                ? a.days.compareTo(b.days)
+                : b.days.compareTo(a.days);
+          });
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
@@ -70,7 +78,11 @@ class DatesScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${formatDay(m.day, l10n.localeName)}${m.recurrence == 'yearly' ? ' · ${l10n.yearly}' : ''}',
+                                '${formatDay(m.day, l10n.localeName)}${m.recurrence == 'yearly'
+                                    ? ' · ${l10n.yearly}'
+                                    : m.recurrence == 'monthly'
+                                    ? ' · ${l10n.monthly}'
+                                    : ''}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],

@@ -22,3 +22,5 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build web --release --no-wasm-dry-run
+      - run: flutter build apk --debug
+      - run: flutter build windows

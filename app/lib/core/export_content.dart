@@ -1,0 +1,80 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+
+import '../data/models.dart';
+
+Uint8List buildExportArchive(String content, [AppData? data]) {
+  final archive = Archive()
+    ..addFile(ArchiveFile.bytes('data.json', utf8.encode(content)));
+
+  if (data != null) {
+    archive.addFile(
+      ArchiveFile.bytes('journal.md', utf8.encode(buildJournal(data))),
+    );
+
+    var photoIndex = 0;
+    for (final entry in data.entries) {
+      for (final photo in entry.photos) {
+        try {
+          archive.addFile(
+            ArchiveFile.bytes(
+              'media/${entry.day}-${entry.id}-${photoIndex++}.jpg',
+              base64Decode(photo),
+            ),
+          );
+        } on FormatException {
+          continue;
+        }
+      }
+    }
+  }
+
+  return ZipEncoder().encodeBytes(archive);
+}
+
+String buildJournal(AppData data) {
+  final buffer = StringBuffer()
+    ..writeln('# Lovely journal')
+    ..writeln()
+    ..writeln('Exported ${DateTime.now().toIso8601String()}.')
+    ..writeln();
+
+  final entries = [...data.entries]..sort((a, b) => a.day.compareTo(b.day));
+  for (final entry in entries) {
+    buffer
+      ..writeln('## ${entry.day}')
+      ..writeln()
+      ..writeln('- Kind: ${entry.kind.name}')
+      ..writeln('- Visibility: ${entry.visibility.name}')
+      ..writeln('- Author: ${entry.author}');
+    if (entry.title.isNotEmpty) buffer.writeln('- Title: ${entry.title}');
+    if (entry.revealDate != null) {
+      buffer.writeln('- Reveal: ${entry.revealDate}');
+    }
+    buffer.writeln();
+    if (entry.body.isNotEmpty) buffer.writeln(entry.body);
+    if (entry.bodyKey != null) buffer.writeln('(${entry.bodyKey})');
+    if (entry.photos.isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln(
+        'Photos: ${entry.photos.length} local file(s) in `media/`.',
+      );
+    }
+    buffer.writeln();
+  }
+
+  if (data.perspectives.isNotEmpty) {
+    buffer.writeln('## Perspectives');
+    buffer.writeln();
+    for (final p in data.perspectives) {
+      buffer.writeln('### ${p.day} · ${p.author} · ready=${p.ready}');
+      buffer.writeln();
+      buffer.writeln(p.body);
+      buffer.writeln();
+    }
+  }
+
+  return buffer.toString();
+}

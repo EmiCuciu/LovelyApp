@@ -13,7 +13,8 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [x] Set up app theme (tokens from APP_DESIGN.md).
 - [x] Fonts — Manrope/Lora bundled with their SIL Open Font License files.
 - [x] Set up localization (EN/RO ARB).
-- [x] CI: format/analyze/test plus release web build.
+- [x] CI: format/analyze/test plus Web, debug APK and Windows builds.
+- [x] Owner setup guide — GitHub, Supabase, security, notifications, signing and release (`docs/OWNER_SETUP.md`).
 
 ## Phase 1 — Trustworthy core
 - [ ] Supabase project + schema migration (`supabase/schema.sql`).
@@ -21,20 +22,21 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [ ] Couple space create/join by single-use invite.
 - [~] Local Drift schema + repositories — JSON repository in place; Drift pending.
 - [x] Calendar month view (covers, markers, today).
-- [x] Day page (notes/photos/mood/location/cover).
+- [~] Day page — notes/photos done; mood/location/cover editing pending.
 - [~] Photo picker + local save — done; upload queue pending.
 - [ ] Sync engine (push/pull, retries, conflict copy).
-- [x] Local export — ZIP with `data.json`, readable journal and local photo originals.
-- [~] Trash — restore/empty done; 30-day rule pending.
+- [~] Export — native/web ZIP with `data.json`, journal and local photos; cloud originals pending.
+- [x] Trash — restore, confirmed permanent deletion and automatic 30-day expiry.
 
 ## Phase 2 — Favorite 5
 - [x] Two perspectives (local demo reveal).
 - [~] Time capsules — create/open/secret done; discreet notification pending.
 - [x] Milestones/countdowns/recurring anniversaries.
 - [x] On this day feed.
-- [~] Discreet mode in-app; notifications pending.
+- [~] Discreet mode — text/photo previews hidden in-app; notifications pending.
 
 ## Phase 3 — Polish
+- [x] Local regression tests — editor preservation, recurrence, capsules, perspectives, trash and export.
 - [ ] Accessibility pass (labels, focus, contrast, text scaling).
 - [ ] Offline/conflict tests.
 - [ ] Permission/RLS tests (2-account).

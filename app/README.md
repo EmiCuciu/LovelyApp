@@ -1,6 +1,6 @@
 # Lovely — Flutter app
 
-Local-first Flutter app for Android and Windows (plus a web target used for smoke tests).
+Local-first Flutter app for Android and Windows, plus a web target used for smoke tests and browser export.
 
 ## Run
 
@@ -15,19 +15,21 @@ flutter run -d chrome    # visual smoke target
 
 ## What works now (local demo)
 
-- Month calendar (Dec 2026 / Jan 2027) with photo, milestone and capsule markers; Today button.
-- Day detail: cover, shared note, photos, two perspectives with reveal, time capsule, add sheet.
-- Add note / photo / milestone / time capsule with Shared / Only me / Sealed visibility.
-- Trash with restore, delete forever, empty.
-- Memories with search, On this day card; Dates with countdowns.
-- EN/RO interface (ARB in `lib/l10n`), light/dark themes, discreet mode.
-- JSON export to documents folder on native platforms.
-- Responsive shell: navigation rail on desktop, bottom nav on mobile.
+- Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.
+- Day detail with a cover from available photos, shared notes, photos, two perspectives, and time capsules.
+- Editors for notes, photos, milestones, and capsules that preserve existing entry metadata and per-kind state.
+- Trash with restore, permanent-deletion confirmation, and automatic expiry after 30 days.
+- Memories search, live On this day results, and Dates with one-off/monthly/yearly countdowns.
+- EN/RO interface (ARB in `lib/l10n`), light/dark themes, and discreet text/photo previews.
+- ZIP export with `data.json`, a readable journal, and local photos on native platforms and in the browser.
+- Responsive shell with navigation rail on desktop and bottom navigation on mobile.
 
 ## Architecture
 
-- `lib/data/models.dart` — entries, perspectives, app state (JSON serializable).
-- `lib/data/app_state.dart` — Riverpod notifier + SharedPreferences persistence.
+- `lib/data/models.dart` — entries, perspectives, and app state with JSON serialization.
+- `lib/data/app_state.dart` — Riverpod notifier, SharedPreferences persistence, and trash retention.
+- `lib/core/date_logic.dart` — tested recurrence, On this day, and capsule reveal rules.
+- `lib/core/export_content.dart` — shared ZIP content for native and web exports.
 - `lib/core/router.dart` — go_router routes behind a responsive shell.
 - `lib/core/theme.dart` — design tokens from `../APP_DESIGN.md`.
 - `lib/l10n` — ARB sources and generated localizations.
@@ -35,8 +37,9 @@ flutter run -d chrome    # visual smoke target
 
 ## Not wired yet
 
-- Supabase auth, couple space, sync queue, RLS.
-- Drift/SQLite (prototype uses a JSON repository behind `AppDataNotifier`).
-- Push notifications, gallery upload, E2EE.
+- Supabase auth, couple spaces, sync queue, and production-safe RLS.
+- Drift/SQLite; the local demo uses JSON persistence behind `AppDataNotifier`.
+- Cloud photo upload/originals, push notifications, mood/location/cover editing, and E2EE.
+- Real partner privacy enforcement: current visibility filtering is local demo behavior, not a server security boundary.
 
-See `../docs/BACKLOG.md` for the remaining V1 work.
+See `../docs/BACKLOG.md` for remaining V1 work and `../docs/OWNER_SETUP.md` for owner-only configuration.

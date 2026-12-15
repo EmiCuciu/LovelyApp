@@ -234,6 +234,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get yearly => 'anual';
 
   @override
+  String get monthly => 'lunar';
+
+  @override
   String get savedLocallyShort => 'salvat local';
 
   @override
@@ -288,11 +291,18 @@ class AppLocalizationsRo extends AppLocalizations {
   String get resetDemo => 'Resetează demo';
 
   @override
+  String get resetConfirm =>
+      'Înlocuiești toate modificările locale cu datele demo inițiale? Exportă întâi dacă vrei să le păstrezi.';
+
+  @override
+  String get exportFailed => 'Exportul nu a putut fi salvat';
+
+  @override
   String get trashTitle => 'Coș';
 
   @override
   String get trashSubtitle =>
-      'Elementele șterse rămân aici până le restaurezi sau le golești.';
+      'Elementele șterse pot fi restaurate 30 de zile, apoi sunt eliminate definitiv.';
 
   @override
   String get restore => 'Restaurează';
@@ -301,7 +311,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get deleteForever => 'Șterge definitiv';
 
   @override
+  String get deleteForeverConfirm =>
+      'Ștergi definitiv acest element? Acțiunea nu poate fi anulată.';
+
+  @override
   String get emptyTrash => 'Golește coșul';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Ștergi definitiv toate elementele din Coș? Acțiunea nu poate fi anulată.';
 
   @override
   String get trashEmpty => 'Coșul este gol.';

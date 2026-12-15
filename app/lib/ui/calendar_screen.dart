@@ -3,6 +3,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'day_screen.dart';
@@ -25,8 +26,11 @@ class CalendarScreen extends ConsumerWidget {
     final first = DateTime(data.viewYear, data.viewMonth, 1);
     final daysInMonth = DateTime(data.viewYear, data.viewMonth + 1, 0).day;
     final offset = first.weekday - 1;
-    final today = DateTime(2026, 12, 15);
+    final today = ref.watch(todayProvider);
     final todayKey = dayKey(today);
+    final photoEntries = entries
+        .where((entry) => isCapsuleRevealed(entry, data.openedCapsules, today))
+        .toList();
 
     final upcoming =
         milestones
@@ -38,23 +42,10 @@ class CalendarScreen extends ConsumerWidget {
     final monthName = _monthName(data.viewMonth, l10n);
 
     void changeMonth(int delta) {
-      var year = data.viewYear;
-      var month = data.viewMonth + delta;
-      if (month < 1) {
-        month = 12;
-        year--;
-      }
-      if (month > 12) {
-        month = 1;
-        year++;
-      }
-      if (year < 2026 || year > 2027) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(delta < 0 ? l10n.monthStart : l10n.monthEnd)),
-        );
-        return;
-      }
-      ref.read(appDataProvider.notifier).setViewMonth(year, month);
+      final target = DateTime(data.viewYear, data.viewMonth + delta, 1);
+      ref
+          .read(appDataProvider.notifier)
+          .setViewMonth(target.year, target.month);
       ref.read(appDataProvider.notifier).setSelectedDay(1);
     }
 
@@ -73,9 +64,7 @@ class CalendarScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    data.viewMonth == 12
-                        ? l10n.monthHintDec
-                        : l10n.monthHintJan,
+                    data.viewMonth == 1 ? l10n.monthHintJan : l10n.monthHintDec,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -93,8 +82,10 @@ class CalendarScreen extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () {
-                ref.read(appDataProvider.notifier).setViewMonth(2026, 12);
-                ref.read(appDataProvider.notifier).setSelectedDay(15);
+                ref
+                    .read(appDataProvider.notifier)
+                    .setViewMonth(today.year, today.month);
+                ref.read(appDataProvider.notifier).setSelectedDay(today.day);
               },
               child: Text(l10n.today),
             ),
@@ -133,6 +124,7 @@ class CalendarScreen extends ConsumerWidget {
                     dayKey(DateTime(data.viewYear, data.viewMonth, day)) ==
                     todayKey,
                 entries: entries,
+                photoEntries: photoEntries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
                   if (MediaQuery.sizeOf(context).width < 900) {
@@ -256,6 +248,7 @@ class _DayCell extends StatelessWidget {
   final bool selected;
   final bool isToday;
   final List<MemoryEntry> entries;
+  final List<MemoryEntry> photoEntries;
   final VoidCallback onTap;
 
   const _DayCell({
@@ -264,6 +257,7 @@ class _DayCell extends StatelessWidget {
     required this.selected,
     required this.isToday,
     required this.entries,
+    required this.photoEntries,
     required this.onTap,
   });
 
@@ -271,8 +265,9 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dayEntries = entries.where((e) => e.day == keyString).toList();
-    final hasPhoto = dayEntries.any(
-      (e) => e.photos.isNotEmpty || e.photoUrls.isNotEmpty,
+    final hasPhoto = photoEntries.any(
+      (e) =>
+          e.day == keyString && (e.photos.isNotEmpty || e.photoUrls.isNotEmpty),
     );
     final hasMilestone = dayEntries.any((e) => e.kind == EntryKind.milestone);
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);

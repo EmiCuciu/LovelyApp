@@ -1,4 +1,3 @@
-/// Web/other platforms have no direct filesystem path in this demo.
-/// The caller still shows the export message; no file is written.
+/// Unsupported platforms have no direct filesystem or browser download here.
 Future<String> saveExportFile(String content, [dynamic data]) async =>
-    'browser download not wired in demo';
+    'Export is not supported on this platform';

@@ -17,7 +17,8 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final path = GoRouterState.of(context).uri.path;
+    final route = GoRouterState.of(context);
+    final path = route.uri.path;
     var index = _paths.indexOf(path);
     if (path.startsWith('/day/')) index = 0;
     if (path == '/trash') index = 3;
@@ -45,14 +46,18 @@ class MainShell extends ConsumerWidget {
 
     void go(int target) => context.go(_paths[target]);
 
-    final fab = FloatingActionButton.extended(
-      onPressed: () => showAddSheet(
-        context,
-        dayKey(DateTime(data.viewYear, data.viewMonth, data.selectedDay)),
-      ),
-      icon: const Icon(Icons.add),
-      label: Text(l10n.addMemory),
-    );
+    final targetDay = path == '/'
+        ? dayKey(DateTime(data.viewYear, data.viewMonth, data.selectedDay))
+        : path.startsWith('/day/')
+        ? route.pathParameters['date']
+        : null;
+    final fab = targetDay == null
+        ? null
+        : FloatingActionButton.extended(
+            onPressed: () => showAddSheet(context, targetDay),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.addMemory),
+          );
 
     return Stack(
       children: [

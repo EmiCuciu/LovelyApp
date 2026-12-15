@@ -24,18 +24,6 @@ String formatLongDay(String day, String locale) {
   return DateFormat('EEEE, d MMMM', locale).format(date);
 }
 
-int daysUntilNext(MemoryEntry entry, DateTime today) {
-  final parts = entry.day.split('-');
-  final month = int.parse(parts[1]);
-  final day = int.parse(parts[2]);
-  final startOfToday = DateTime(today.year, today.month, today.day);
-  var target = DateTime(today.year, month, day);
-  if (entry.recurrence == 'yearly' && target.isBefore(startOfToday)) {
-    target = DateTime(today.year + 1, month, day);
-  }
-  return target.difference(startOfToday).inDays;
-}
-
 String visibilityLabel(Visibility value, AppLocalizations l10n) =>
     switch (value) {
       Visibility.shared => l10n.visibilityShared,
@@ -140,7 +128,7 @@ class SensitiveText extends ConsumerWidget {
   }
 }
 
-class MemoryPhoto extends StatelessWidget {
+class MemoryPhoto extends ConsumerWidget {
   final String? data;
   final String? url;
   final double? width;
@@ -159,7 +147,19 @@ class MemoryPhoto extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(appDataProvider).discreet) {
+      return ClipRRect(
+        borderRadius: borderRadius,
+        child: Container(
+          width: width,
+          height: height,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Icon(Icons.hide_image_outlined),
+        ),
+      );
+    }
+
     Widget child;
     if (data?.isNotEmpty ?? false) {
       child = Image.memory(

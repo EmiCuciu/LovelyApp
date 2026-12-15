@@ -1,5 +1,8 @@
 -- Lovely - draft Supabase/Postgres schema (V1)
--- Apply in Supabase SQL editor / migration. Review before production.
+-- WARNING: not production-safe. Sealed bodies, media visibility, invites and
+-- membership limits need further server-side enforcement. Do not apply to real
+-- data before the RLS design and two-account tests are complete.
+-- See docs/OWNER_SETUP.md for the required rollout steps.
 
 create extension if not exists pgcrypto;
 

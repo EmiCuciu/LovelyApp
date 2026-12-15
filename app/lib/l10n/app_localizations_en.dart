@@ -233,6 +233,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yearly => 'yearly';
 
   @override
+  String get monthly => 'monthly';
+
+  @override
   String get savedLocallyShort => 'saved locally';
 
   @override
@@ -287,11 +290,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetDemo => 'Reset local demo';
 
   @override
+  String get resetConfirm =>
+      'Replace all local demo changes with the original seed data? Export first if you want to keep them.';
+
+  @override
+  String get exportFailed => 'Could not save export';
+
+  @override
   String get trashTitle => 'Trash';
 
   @override
   String get trashSubtitle =>
-      'Deleted demo items stay here until you restore or empty them.';
+      'Deleted items can be restored for 30 days, then are permanently removed.';
 
   @override
   String get restore => 'Restore';
@@ -300,7 +310,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteForever => 'Delete forever';
 
   @override
+  String get deleteForeverConfirm =>
+      'Permanently delete this item? This cannot be undone.';
+
+  @override
   String get emptyTrash => 'Empty trash';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Permanently delete every item in Trash? This cannot be undone.';
 
   @override
   String get trashEmpty => 'Trash is empty.';

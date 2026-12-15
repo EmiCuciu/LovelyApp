@@ -5,6 +5,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
 
 const storageKey = 'lovely_app_state_v1';
+const trashRetention = Duration(days: 30);
+
+AppData purgeExpiredTrash(AppData data, DateTime now) {
+  final cutoff = now.subtract(trashRetention);
+  final entries = data.entries
+      .where(
+        (entry) => entry.deletedAt == null || entry.deletedAt!.isAfter(cutoff),
+      )
+      .toList();
+  return entries.length == data.entries.length
+      ? data
+      : data.copyWith(entries: entries);
+}
 
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError(),
@@ -53,6 +66,7 @@ final perspectivesProvider = Provider.family<List<Perspective>, String>(
       .toList(),
 );
 
+final todayProvider = Provider<DateTime>((ref) => DateTime.now());
 final localeProvider = Provider<Locale>(
   (ref) => Locale(ref.watch(appDataProvider).locale),
 );
@@ -71,7 +85,10 @@ class AppDataNotifier extends Notifier<AppData> {
       _persist(seed);
       return seed;
     }
-    return AppData.decode(raw);
+    final data = AppData.decode(raw);
+    final purged = purgeExpiredTrash(data, DateTime.now());
+    if (purged.entries.length != data.entries.length) _persist(purged);
+    return purged;
   }
 
   void _persist(AppData data) =>
@@ -142,9 +159,9 @@ class AppDataNotifier extends Notifier<AppData> {
     _set(state.copyWith(perspectives: list));
   }
 
-  void openCapsule(String day) {
-    if (state.openedCapsules.contains(day)) return;
-    _set(state.copyWith(openedCapsules: [...state.openedCapsules, day]));
+  void openCapsule(String id) {
+    if (state.openedCapsules.contains(id)) return;
+    _set(state.copyWith(openedCapsules: [...state.openedCapsules, id]));
   }
 
   void setLocale(String locale) => _set(state.copyWith(locale: locale));

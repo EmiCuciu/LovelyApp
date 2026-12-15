@@ -16,12 +16,45 @@ class SettingsScreen extends ConsumerWidget {
     final data = ref.watch(appDataProvider);
 
     Future<void> exportArchive() async {
-      final path = await saveExportFile(data.encode(), data);
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${l10n.exportDone}: $path')));
+      try {
+        final path = await saveExportFile(data.encode(), data);
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('${l10n.exportDone}: $path')));
+        }
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
+        }
       }
+    }
+
+    Future<void> confirmReset() async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.resetDemo),
+          content: Text(l10n.resetConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.resetDemo),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      ref.read(appDataProvider.notifier).reset();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.resetDone)));
     }
 
     return SingleChildScrollView(
@@ -129,12 +162,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: () {
-                    ref.read(appDataProvider.notifier).reset();
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(l10n.resetDone)));
-                  },
+                  onPressed: confirmReset,
                   icon: const Icon(Icons.restart_alt),
                   label: Text(l10n.resetDemo),
                 ),

@@ -530,6 +530,12 @@ abstract class AppLocalizations {
   /// **'yearly'**
   String get yearly;
 
+  /// No description provided for @monthly.
+  ///
+  /// In en, this message translates to:
+  /// **'monthly'**
+  String get monthly;
+
   /// No description provided for @savedLocallyShort.
   ///
   /// In en, this message translates to:
@@ -638,6 +644,18 @@ abstract class AppLocalizations {
   /// **'Reset local demo'**
   String get resetDemo;
 
+  /// No description provided for @resetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all local demo changes with the original seed data? Export first if you want to keep them.'**
+  String get resetConfirm;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save export'**
+  String get exportFailed;
+
   /// No description provided for @trashTitle.
   ///
   /// In en, this message translates to:
@@ -647,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @trashSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Deleted demo items stay here until you restore or empty them.'**
+  /// **'Deleted items can be restored for 30 days, then are permanently removed.'**
   String get trashSubtitle;
 
   /// No description provided for @restore.
@@ -662,11 +680,23 @@ abstract class AppLocalizations {
   /// **'Delete forever'**
   String get deleteForever;
 
+  /// No description provided for @deleteForeverConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete this item? This cannot be undone.'**
+  String get deleteForeverConfirm;
+
   /// No description provided for @emptyTrash.
   ///
   /// In en, this message translates to:
   /// **'Empty trash'**
   String get emptyTrash;
+
+  /// No description provided for @emptyTrashConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete every item in Trash? This cannot be undone.'**
+  String get emptyTrashConfirm;
 
   /// No description provided for @trashEmpty.
   ///

@@ -3,6 +3,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
@@ -26,10 +27,21 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final data = ref.watch(appDataProvider);
+    final today = ref.watch(todayProvider);
     final entries = ref.watch(liveEntriesProvider);
+    final revealedIds = entries
+        .where((entry) => isCapsuleRevealed(entry, data.openedCapsules, today))
+        .map((entry) => entry.id)
+        .toSet();
+    final onThisDay = memoriesOnThisDay(
+      entries.where((entry) => revealedIds.contains(entry.id)),
+      today,
+    );
     final query = _search.text.trim().toLowerCase();
     final filtered = entries.where((e) {
       if (query.isEmpty) return true;
+      if (!revealedIds.contains(e.id)) return e.day.contains(query);
       return e.body.toLowerCase().contains(query) ||
           e.title.toLowerCase().contains(query) ||
           localizedEntryText(
@@ -64,41 +76,52 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 18),
-          SoftCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Chip(
-                  label: Text(l10n.onThisDay),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(height: 10),
-                MemoryPhoto(
-                  url:
-                      'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=900&q=80&auto=format&fit=crop',
-                  height: 150,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  formatDay('2025-12-12', l10n.localeName),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.onThisDayTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 6),
-                SensitiveText(l10n.onThisDayBody),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: () => context.go('/day/2026-12-12'),
-                  child: Text(l10n.openMemory),
-                ),
-              ],
+          if (onThisDay.isNotEmpty) ...[
+            SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Chip(
+                    label: Text(l10n.onThisDay),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (onThisDay.first.photos.isNotEmpty ||
+                      onThisDay.first.photoUrls.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    MemoryPhoto(
+                      data: onThisDay.first.photos.firstOrNull,
+                      url: onThisDay.first.photoUrls.firstOrNull,
+                      height: 150,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    formatDay(onThisDay.first.day, l10n.localeName),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _entryTitle(onThisDay.first, l10n),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  SensitiveText(
+                    localizedEntryText(
+                      onThisDay.first.body,
+                      onThisDay.first.bodyKey,
+                      l10n,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () => context.go('/day/${onThisDay.first.day}'),
+                    child: Text(l10n.openMemory),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
+            const SizedBox(height: 18),
+          ],
           Text(l10n.navMemories, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 10),
           if (filtered.isEmpty)
@@ -107,6 +130,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
             ...filtered.map(
               (entry) => _MemoryRow(
                 entry: entry,
+                revealed: revealedIds.contains(entry.id),
                 onTap: () => context.go('/day/${entry.day}'),
               ),
             ),
@@ -116,19 +140,29 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
   }
 }
 
+String _entryTitle(MemoryEntry entry, AppLocalizations l10n) {
+  if (entry.kind == EntryKind.milestone) {
+    return localizedTitle(entry.title, entry.titleKey, l10n);
+  }
+  return entry.kind == EntryKind.capsule ? l10n.capsule : l10n.savedMoment;
+}
+
 class _MemoryRow extends StatelessWidget {
   final MemoryEntry entry;
+  final bool revealed;
   final VoidCallback onTap;
 
-  const _MemoryRow({required this.entry, required this.onTap});
+  const _MemoryRow({
+    required this.entry,
+    required this.revealed,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final title = entry.kind == EntryKind.milestone
-        ? localizedTitle(entry.title, entry.titleKey, l10n)
-        : (entry.kind == EntryKind.capsule ? l10n.capsule : l10n.savedMoment);
+    final title = _entryTitle(entry, l10n);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
@@ -143,9 +177,9 @@ class _MemoryRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              entry.photos.isNotEmpty
+              revealed && entry.photos.isNotEmpty
                   ? MemoryPhoto(data: entry.photos.first, width: 56, height: 56)
-                  : (entry.photoUrls.isNotEmpty
+                  : (revealed && entry.photoUrls.isNotEmpty
                         ? MemoryPhoto(
                             url: entry.photoUrls.first,
                             width: 56,
@@ -173,7 +207,9 @@ class _MemoryRow extends StatelessWidget {
                     Text(title, style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 4),
                     SensitiveText(
-                      localizedEntryText(entry.body, entry.bodyKey, l10n),
+                      revealed
+                          ? localizedEntryText(entry.body, entry.bodyKey, l10n)
+                          : l10n.capsuleHidden,
                       maxLines: 1,
                     ),
                     const SizedBox(height: 4),

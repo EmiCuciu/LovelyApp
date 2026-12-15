@@ -16,6 +16,36 @@ class TrashScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final trash = ref.watch(trashEntriesProvider);
 
+    Future<void> confirmPermanentDelete([MemoryEntry? entry]) async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(entry == null ? l10n.emptyTrash : l10n.deleteForever),
+          content: Text(
+            entry == null ? l10n.emptyTrashConfirm : l10n.deleteForeverConfirm,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.deleteForever),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      final notifier = ref.read(appDataProvider.notifier);
+      if (entry == null) {
+        notifier.emptyTrash();
+      } else {
+        notifier.deleteForever(entry.id);
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -83,9 +113,7 @@ class TrashScreen extends ConsumerWidget {
                         ),
                         IconButton(
                           tooltip: l10n.deleteForever,
-                          onPressed: () => ref
-                              .read(appDataProvider.notifier)
-                              .deleteForever(entry.id),
+                          onPressed: () => confirmPermanentDelete(entry),
                           icon: Icon(
                             Icons.delete_forever_outlined,
                             color: scheme.error,
@@ -101,8 +129,7 @@ class TrashScreen extends ConsumerWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonalIcon(
-                  onPressed: () =>
-                      ref.read(appDataProvider.notifier).emptyTrash(),
+                  onPressed: () => confirmPermanentDelete(),
                   icon: const Icon(Icons.delete_sweep_outlined),
                   label: Text(l10n.emptyTrash),
                 ),

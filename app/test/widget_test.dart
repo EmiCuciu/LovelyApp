@@ -47,6 +47,35 @@ void main() {
     expect(restored.perspectives.length, 2);
   });
 
+  test('Trash restores recent items and purges expired items', () async {
+    final now = DateTime.now();
+    MemoryEntry deleted(String id, int days) => MemoryEntry(
+      id: id,
+      day: '2026-12-12',
+      createdAt: now,
+      deletedAt: now.subtract(Duration(days: days)),
+    );
+    final data = AppData(
+      entries: [
+        deleted('recent', 1),
+        deleted('boundary', 30),
+        deleted('expired', 31),
+      ],
+    );
+    SharedPreferences.setMockInitialValues({storageKey: data.encode()});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+
+    final initial = container.read(appDataProvider);
+    expect(initial.entries.map((entry) => entry.id), ['recent']);
+
+    container.read(appDataProvider.notifier).restoreEntry('recent');
+    expect(container.read(appDataProvider).entries.single.isDeleted, isFalse);
+  });
+
   test('Export ZIP contains data, journal and photos', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-export-test');
     final originalProvider = PathProviderPlatform.instance;
