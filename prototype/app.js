@@ -368,6 +368,49 @@ function formatIsoDate(iso) {
   return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+function renderDates() {
+  const container = document.getElementById('dates-grid');
+  const items = [
+    { kind: 'Next up', title: 'Our anniversary', date: '2026-12-30', note: 'yearly', highlight: true },
+    { kind: 'Trip', title: 'Vienna weekend', date: '2027-02-14', note: '', highlight: false },
+    { kind: 'First date', title: 'Where it started', date: '2024-04-08', note: 'yearly', highlight: false },
+    { kind: 'Date night', title: 'Pizza place we love', date: '2026-12-08', note: 'every month', highlight: false }
+  ];
+  // add saved milestones
+  const store = getStore();
+  Object.keys(store.milestones || {}).forEach(k => {
+    const [y,m,d] = k.split('-');
+    items.push({ kind: 'Milestone', title: store.milestones[k].title, date: `${y}-${m}-${d}`, note: 'saved locally', highlight: false });
+  });
+  // dedupe by title+date
+  const seen = new Set();
+  const uniq = items.filter(it => { const id = it.title+'|'+it.date; if (seen.has(id)) return false; seen.add(id); return true; });
+  uniq.sort((a,b) => a.date.localeCompare(b.date));
+
+  container.innerHTML = '';
+  uniq.forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'date-card' + (it.highlight ? ' highlight' : '');
+    const dt = formatIsoDate(it.date);
+    const days = daysUntil(it.date);
+    const countdown = (days >= 0 && days <= 120) ? `<div class="countdown">${days} day${days === 1 ? '' : 's'}</div>` : '';
+    card.innerHTML = `
+      <p class="eyebrow">${escapeHtml(it.kind)}</p>
+      <h3>${escapeHtml(it.title)}</h3>
+      ${countdown}
+      <p class="muted">${dt}${it.note ? ' · ' + escapeHtml(it.note) : ''}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function daysUntil(iso) {
+  const [y,m,d] = iso.split('-').map(Number);
+  const target = new Date(y, m-1, d);
+  const now = new Date(2026, 11, 15); // prototype "today"
+  return Math.round((target - now) / (1000*60*60*24));
+}
+
 function renderMemories() {
   memoryList.innerHTML = '';
   const store = getStore();
@@ -524,6 +567,7 @@ async function saveMemory() {
   try { saveStore(store); } catch { showToast('Photo too large for demo storage.'); return; }
   renderCalendar();
   renderMemories();
+  renderDates();
   selectDay(state.selectedDay);
   document.getElementById('save-feedback').textContent = 'Saved on this device.';
   document.getElementById('sync-state').textContent = 'Saved on this device';
@@ -538,6 +582,7 @@ function deleteMemory() {
   saveStore(store);
   renderCalendar();
   renderMemories();
+  renderDates();
   selectDay(state.selectedDay);
   closeModal();
   showToast('Demo memory removed');
@@ -608,7 +653,7 @@ function wire() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(OLD_KEY);
     state.capsuleOpened = {}; state.perspectivesRevealed = {}; state.monthIndex = 0; state.selectedDay = 12;
-    renderCalendar(); renderMemories(); selectDay(12); showToast('Demo data reset');
+    renderCalendar(); renderMemories(); renderDates(); selectDay(12); showToast('Demo data reset');
   });
 
   document.getElementById('export-demo-btn').addEventListener('click', () => {
@@ -630,4 +675,5 @@ function wire() {
 wire();
 renderCalendar();
 renderMemories();
+renderDates();
 selectDay(12);
