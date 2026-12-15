@@ -474,3 +474,32 @@ h1 {
   .modal-actions-right { width:100%; }
   .modal-actions-right .btn, .modal-actions .danger { width:100%; }
 }
+
+/* final polish */
+#discreet-btn[aria-pressed="true"] { background: #F4ECEF; color: var(--primary); border-color: #EBCDD4; }
+body.discreet .photo-thumb,
+body.discreet .memory-thumb,
+body.discreet .day-cover,
+body.discreet .on-this-day-photo,
+body.discreet .story-photo,
+body.discreet .day-cell.has-photo {
+  filter: blur(10px) saturate(0.6);
+}
+body.discreet .note,
+body.discreet .memory-row p,
+body.discreet #alex-note,
+body.discreet #mia-note,
+body.discreet .on-this-day-body .muted {
+  color: transparent !important;
+  text-shadow: 0 0 10px rgba(104,90,96,0.55);
+}
+.welcome {
+  position: fixed; inset: 0; background: rgba(45,35,38,0.22);
+  display: none; align-items: center; justify-content: center; padding: 24px; z-index: 90;
+}
+.welcome.show { display:flex; }
+.welcome-card {
+  width:min(560px,100%); background:#fff; border:1px solid var(--line); border-radius:24px;
+  padding:28px; box-shadow: 0 20px 60px rgba(0,0,0,0.16);
+}
+.welcome-card h3 { margin:6px 0 10px; font-family:'Lora',serif; font-size:34px; line-height:1.2; }

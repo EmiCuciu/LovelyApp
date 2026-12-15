@@ -55,6 +55,7 @@
             <span class="search-icon">⌕</span>
             <input id="search" type="text" placeholder="Search memories..." aria-label="Search memories" />
           </div>
+          <button class="btn ghost" id="discreet-btn" aria-pressed="false" title="Hide previews">Discreet</button>
           <button class="btn ghost" id="today-btn">Today</button>
           <button class="btn primary" id="add-btn">+ Add memory</button>
         </div>
@@ -296,6 +297,17 @@
     <button class="mobile-nav-item" data-view="dates"><span>★</span><small>Dates</small></button>
     <button class="mobile-nav-item" data-view="us"><span>⚙</span><small>Us</small></button>
   </nav>
+
+  <div class="welcome" id="welcome">
+    <div class="welcome-card">
+      <p class="eyebrow">Lovely prototype</p>
+      <h3>Private memory calendar for two.</h3>
+      <p class="muted">Demo only: data stays in this browser. Try adding a memory, opening the capsule, and switching to Discreet mode.</p>
+      <div class="modal-actions-right" style="margin-top:16px;">
+        <button class="btn primary" id="welcome-close">Start exploring</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" aria-live="polite"></div>
   <script src="app.js"></script>

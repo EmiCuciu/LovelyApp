@@ -652,6 +652,7 @@ function wire() {
   document.getElementById('reset-demo-btn').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(OLD_KEY);
+    localStorage.removeItem('lovely_proto_welcome_seen');
     state.capsuleOpened = {}; state.perspectivesRevealed = {}; state.monthIndex = 0; state.selectedDay = 12;
     renderCalendar(); renderMemories(); renderDates(); selectDay(12); showToast('Demo data reset');
   });
@@ -668,8 +669,23 @@ function wire() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal(); closeLightbox(); document.getElementById('story-modal').classList.remove('show'); }
+    if (e.key === 'Escape') { closeModal(); closeLightbox(); document.getElementById('story-modal').classList.remove('show'); document.getElementById('welcome').classList.remove('show'); }
   });
+
+  const discreetBtn = document.getElementById('discreet-btn');
+  discreetBtn.addEventListener('click', () => {
+    const on = !document.body.classList.contains('discreet');
+    document.body.classList.toggle('discreet', on);
+    discreetBtn.setAttribute('aria-pressed', String(on));
+    discreetBtn.textContent = on ? 'Discreet on' : 'Discreet';
+    showToast(on ? 'Discreet mode on' : 'Discreet mode off');
+  });
+
+  const welcome = document.getElementById('welcome');
+  const welcomeClose = document.getElementById('welcome-close');
+  if (!localStorage.getItem('lovely_proto_welcome_seen')) welcome.classList.add('show');
+  welcomeClose.addEventListener('click', () => { localStorage.setItem('lovely_proto_welcome_seen', '1'); welcome.classList.remove('show'); });
+  welcome.addEventListener('click', (e) => { if (e.target.id === 'welcome') { localStorage.setItem('lovely_proto_welcome_seen', '1'); welcome.classList.remove('show'); } });
 }
 
 wire();
