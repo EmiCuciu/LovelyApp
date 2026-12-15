@@ -14,6 +14,11 @@ Open in browser:
 6. **Us** — Export demo JSON, Reset local demo.
 7. **Mobile** — bottom nav + responsive layout; photo tap opens lightbox.
 
+## Checks
+
+- `node --check app.js`
+- `node check-dom.js`
+
 ## Notes
 
 - Visual/interaction prototype only (no real backend/auth/sync).

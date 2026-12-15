@@ -375,6 +375,11 @@ h1 {
 .mini-btn:hover { background: var(--bg-warm); color: var(--text); }
 .mini-btn:disabled { opacity: 0.6; cursor: default; }
 .capsule-copy { flex: 1; }
+.capsule-photo {
+  display: none; width: 72px; height: 72px; border-radius: 12px;
+  background-size: cover; background-position: center; flex: 0 0 auto;
+  border: 1px solid var(--line);
+}
 .capsule.opened { background: #F6FAF7; border-color: #D7E8DF; }
 .capsule.opened .capsule-icon { background: #E6F2EC; }
 
@@ -482,6 +487,8 @@ body.discreet .memory-thumb,
 body.discreet .day-cover,
 body.discreet .on-this-day-photo,
 body.discreet .story-photo,
+body.discreet .capsule-photo,
+body.discreet .lightbox-img,
 body.discreet .day-cell.has-photo {
   filter: blur(10px) saturate(0.6);
 }

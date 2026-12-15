@@ -198,7 +198,6 @@ function renderCalendar() {
     cell.className = 'day-cell empty';
     grid.appendChild(cell);
   }
-  const store = getStore();
   for (let d = 1; d <= m.days; d++) {
     const cell = document.createElement('button');
     cell.className = 'day-cell';
@@ -335,11 +334,21 @@ function renderCapsule(day) {
   const card = document.getElementById('capsule-card');
   const capsule = getCapsule(day);
 
+  let photo = card.querySelector('.capsule-photo');
+  if (!photo) {
+    photo = document.createElement('div');
+    photo.className = 'capsule-photo';
+    card.insertBefore(photo, card.querySelector('.capsule-copy'));
+  }
+  photo.style.display = 'none';
+
   if (capsule) {
     const opened = !!state.capsuleOpened[keyFor(day)];
     if (opened) {
       title.textContent = capsule.note ? `“${capsule.note}”` : '“Open this when winter feels long.”';
-      sub.textContent = 'Capsule opened (demo).';
+      sub.textContent = capsule.photo ? 'Capsule opened (demo). Photo revealed.' : 'Capsule opened (demo).';
+      if (capsule.photo) photo.style.backgroundImage = `url('${escapeAttr(capsule.photo)}')`;
+      if (capsule.photo) photo.style.display = 'block';
       btn.textContent = 'Opened';
       btn.disabled = true;
       card.classList.add('opened');
@@ -554,7 +563,6 @@ async function saveMemory() {
     const revealDate = document.getElementById('reveal-date').value;
     if (!revealDate) { showToast('Pick a reveal date'); return; }
     store.capsules[k] = { note: value, photo, revealDate, title: `Time capsule for ${formatIsoDate(revealDate)}` };
-    if (value || photo) store.notes[k] = { note: value || 'Time capsule saved.', photo };
     showToast('Time capsule saved');
   } else if (type === 'milestone') {
     const title = document.getElementById('milestone-title').value.trim();
