@@ -444,6 +444,21 @@ document.getElementById('reset-demo-btn').addEventListener('click', () => {
   showToast('Demo data reset');
 });
 
+document.getElementById('export-demo-btn').addEventListener('click', () => {
+  const data = {
+    exported_at: new Date().toISOString(),
+    app: 'Lovely prototype demo',
+    notes: loadNotes()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lovely-demo-export.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Demo export downloaded');
+});
+
 renderCalendar();
 renderMemories();
 selectDay(12);
