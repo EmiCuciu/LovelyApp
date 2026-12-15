@@ -434,6 +434,16 @@ storyModal.addEventListener('click', (e) => {
 document.getElementById('prev-month').addEventListener('click', () => showToast('Month navigation comes in real app'));
 document.getElementById('next-month').addEventListener('click', () => showToast('Month navigation comes in real app'));
 
+document.getElementById('reset-demo-btn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  capsuleOpened = false;
+  perspectivesRevealed = false;
+  renderCalendar();
+  renderMemories();
+  selectDay(12);
+  showToast('Demo data reset');
+});
+
 renderCalendar();
 renderMemories();
 selectDay(12);
