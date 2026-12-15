@@ -18,7 +18,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/',
-            pageBuilder: (context, state) => const NoTransitionPage(child: CalendarScreen()),
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: CalendarScreen()),
           ),
           GoRoute(
             path: '/day/:date',
@@ -28,19 +29,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/memories',
-            pageBuilder: (context, state) => const NoTransitionPage(child: MemoriesScreen()),
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: MemoriesScreen()),
           ),
           GoRoute(
             path: '/dates',
-            pageBuilder: (context, state) => const NoTransitionPage(child: DatesScreen()),
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: DatesScreen()),
           ),
           GoRoute(
             path: '/us',
-            pageBuilder: (context, state) => const NoTransitionPage(child: SettingsScreen()),
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: SettingsScreen()),
           ),
           GoRoute(
             path: '/trash',
-            pageBuilder: (context, state) => const NoTransitionPage(child: TrashScreen()),
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: TrashScreen()),
           ),
         ],
       ),

@@ -29,7 +29,7 @@ Private memory calendar for two people (Android + Windows).
 
 - Design: done (`APP_DESIGN.md`).
 - Prototype: finished at `prototype/index.html` (EN/RO, themes, visibility, trash, capsules).
-- Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, export.
+- Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, bundled fonts, and ZIP export with journal and local photos.
 - Checks: `flutter analyze` clean, `flutter test` passing, web/APK/Windows builds passing, headless Chrome render with no JS errors.
 - Toolchain: Flutter 3.38.5, JDK 17, Android SDK 36 + licenses, Visual Studio 2022 C++ workload — all installed and green in `flutter doctor`.
 - Backend: Supabase schema drafted, not connected. Local demo uses SharedPreferences.

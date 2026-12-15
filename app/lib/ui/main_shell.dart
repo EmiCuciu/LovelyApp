@@ -23,9 +23,24 @@ class MainShell extends ConsumerWidget {
     if (path == '/trash') index = 3;
     if (index < 0) index = 0;
 
-    final labels = [l10n.navCalendar, l10n.navMemories, l10n.navDates, l10n.navUs];
-    final icons = [Icons.calendar_month_outlined, Icons.favorite_border, Icons.star_border, Icons.people_outline];
-    final activeIcons = [Icons.calendar_month, Icons.favorite, Icons.star, Icons.people];
+    final labels = [
+      l10n.navCalendar,
+      l10n.navMemories,
+      l10n.navDates,
+      l10n.navUs,
+    ];
+    final icons = [
+      Icons.calendar_month_outlined,
+      Icons.favorite_border,
+      Icons.star_border,
+      Icons.people_outline,
+    ];
+    final activeIcons = [
+      Icons.calendar_month,
+      Icons.favorite,
+      Icons.star,
+      Icons.people,
+    ];
     final data = ref.watch(appDataProvider);
 
     void go(int target) => context.go(_paths[target]);
@@ -41,52 +56,68 @@ class MainShell extends ConsumerWidget {
 
     return Stack(
       children: [
-      Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) {
-            return Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: index,
-                  onDestinationSelected: go,
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.only(top: 18, bottom: 24),
-                    child: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      child: const Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        Scaffold(
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 900) {
+                return Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: index,
+                      onDestinationSelected: go,
+                      labelType: NavigationRailLabelType.all,
+                      leading: Padding(
+                        padding: const EdgeInsets.only(top: 18, bottom: 24),
+                        child: CircleAvatar(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          child: const Text(
+                            'L',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      destinations: [
+                        for (var i = 0; i < 4; i++)
+                          NavigationRailDestination(
+                            icon: Icon(icons[i]),
+                            selectedIcon: Icon(activeIcons[i]),
+                            label: Text(labels[i]),
+                          ),
+                      ],
                     ),
-                  ),
-                  destinations: [
-                    for (var i = 0; i < 4; i++)
-                      NavigationRailDestination(icon: Icon(icons[i]), selectedIcon: Icon(activeIcons[i]), label: Text(labels[i])),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: child),
                   ],
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: child),
-              ],
-            );
-          }
-          return child;
-        },
-      ),
-      floatingActionButton: fab,
-      bottomNavigationBar: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) return const SizedBox.shrink();
-          return NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: go,
-            destinations: [
-              for (var i = 0; i < 4; i++)
-                NavigationDestination(icon: Icon(icons[i]), selectedIcon: Icon(activeIcons[i]), label: labels[i]),
-            ],
-          );
-        },
-      ),
-      ),
-      if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
+                );
+              }
+              return child;
+            },
+          ),
+          floatingActionButton: fab,
+          bottomNavigationBar: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 900) return const SizedBox.shrink();
+              return NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: go,
+                destinations: [
+                  for (var i = 0; i < 4; i++)
+                    NavigationDestination(
+                      icon: Icon(icons[i]),
+                      selectedIcon: Icon(activeIcons[i]),
+                      label: labels[i],
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
       ],
     );
   }

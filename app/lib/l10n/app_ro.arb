@@ -90,7 +90,7 @@
   "dark": "Întunecat",
   "exportMemories": "Exportă amintirile",
   "demoData": "Date demo",
-  "exportDemo": "Exportă JSON demo",
+  "exportDemo": "Exportă ZIP demo",
   "resetDemo": "Resetează demo",
   "trashTitle": "Coș",
   "trashSubtitle": "Elementele șterse rămân aici până le restaurezi sau le golești.",

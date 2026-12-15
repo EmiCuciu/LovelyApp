@@ -629,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportDemo.
   ///
   /// In en, this message translates to:
-  /// **'Export demo JSON'**
+  /// **'Export demo ZIP'**
   String get exportDemo;
 
   /// No description provided for @resetDemo.

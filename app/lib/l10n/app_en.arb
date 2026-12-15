@@ -90,7 +90,7 @@
   "dark": "Dark",
   "exportMemories": "Export memories",
   "demoData": "Demo data",
-  "exportDemo": "Export demo JSON",
+  "exportDemo": "Export demo ZIP",
   "resetDemo": "Reset local demo",
   "trashTitle": "Trash",
   "trashSubtitle": "Deleted demo items stay here until you restore or empty them.",

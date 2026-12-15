@@ -10,12 +10,15 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
-Future<void> showAddSheet(BuildContext context, String day) => showModalBottomSheet<void>(
+Future<void> showAddSheet(BuildContext context, String day) =>
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: AddSheet(day: day),
       ),
     );
@@ -60,7 +63,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         _photos.addAll(entry.photos);
       }
     }
-    final milestones = existing.where((e) => e.kind == EntryKind.milestone).toList();
+    final milestones = existing
+        .where((e) => e.kind == EntryKind.milestone)
+        .toList();
     final milestone = milestones.isEmpty ? null : milestones.first;
     if (milestone != null && _kind != EntryKind.capsule) {
       _title.text = milestone.title;
@@ -76,16 +81,28 @@ class _AddSheetState extends ConsumerState<AddSheet> {
 
   Future<void> _pickPhoto() async {
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 1600);
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 1600,
+      );
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (bytes.lengthInBytes > 1500000) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)),
+          );
+        }
         return;
       }
       setState(() => _photos.add(base64Encode(bytes)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).saveFailed)));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).saveFailed)),
+        );
+      }
     }
   }
 
@@ -102,15 +119,23 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   void _save() {
     final l10n = AppLocalizations.of(context);
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.enterMilestoneTitle)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.enterMilestoneTitle)));
       return;
     }
-    if (_kind == EntryKind.note && _body.text.trim().isEmpty && _photos.isEmpty) {
-      ref.read(appDataProvider.notifier).deleteEntry(_entryIdFor(EntryKind.note));
+    if (_kind == EntryKind.note &&
+        _body.text.trim().isEmpty &&
+        _photos.isEmpty) {
+      ref
+          .read(appDataProvider.notifier)
+          .deleteEntry(_entryIdFor(EntryKind.note));
       Navigator.pop(context);
       return;
     }
-    final visibility = _kind == EntryKind.capsule && !_visibleToPartner ? Visibility.secretCapsule : _visibility;
+    final visibility = _kind == EntryKind.capsule && !_visibleToPartner
+        ? Visibility.secretCapsule
+        : _visibility;
     final entry = MemoryEntry(
       id: _entryIdFor(_kind),
       day: widget.day,
@@ -127,11 +152,16 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     );
     ref.read(appDataProvider.notifier).addEntry(entry);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.savedLocally)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.savedLocally)));
   }
 
   String _entryIdFor(EntryKind kind) {
-    final existing = ref.read(dayEntriesProvider(widget.day)).where((e) => e.kind == kind).toList();
+    final existing = ref
+        .read(dayEntriesProvider(widget.day))
+        .where((e) => e.kind == kind)
+        .toList();
     return existing.isEmpty ? const Uuid().v4() : existing.first.id;
   }
 
@@ -147,9 +177,15 @@ class _AddSheetState extends ConsumerState<AddSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(formatDay(widget.day, l10n.localeName), style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              formatDay(widget.day, l10n.localeName),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 6),
-            Text(l10n.savedLocally, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              l10n.savedLocally,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
@@ -168,14 +204,19 @@ class _AddSheetState extends ConsumerState<AddSheet> {
             ),
             const SizedBox(height: 16),
             if (_kind == EntryKind.milestone) ...[
-              TextField(controller: _title, decoration: InputDecoration(labelText: l10n.milestoneTitle)),
+              TextField(
+                controller: _title,
+                decoration: InputDecoration(labelText: l10n.milestoneTitle),
+              ),
               const SizedBox(height: 12),
             ],
             TextField(
               controller: _body,
               maxLines: 4,
               decoration: InputDecoration(
-                labelText: _kind == EntryKind.capsule ? l10n.capsuleMessage : l10n.noteLabel,
+                labelText: _kind == EntryKind.capsule
+                    ? l10n.capsuleMessage
+                    : l10n.noteLabel,
                 hintText: l10n.notePlaceholder,
               ),
             ),
@@ -184,11 +225,14 @@ class _AddSheetState extends ConsumerState<AddSheet> {
               OutlinedButton.icon(
                 onPressed: _pickRevealDate,
                 icon: const Icon(Icons.event_available_outlined),
-                label: Text('${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}'),
+                label: Text(
+                  '${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}',
+                ),
               ),
               CheckboxListTile(
                 value: _visibleToPartner,
-                onChanged: (value) => setState(() => _visibleToPartner = value ?? true),
+                onChanged: (value) =>
+                    setState(() => _visibleToPartner = value ?? true),
                 title: Text(l10n.visibleToPartner),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
@@ -197,16 +241,22 @@ class _AddSheetState extends ConsumerState<AddSheet> {
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
-              children: Visibility.values.where((v) => v != Visibility.secretCapsule).map((v) {
-                return ChoiceChip(
-                  label: Text(visibilityLabel(v, l10n)),
-                  selected: _visibility == v,
-                  onSelected: (_) => setState(() => _visibility = v),
-                );
-              }).toList(),
+              children: Visibility.values
+                  .where((v) => v != Visibility.secretCapsule)
+                  .map((v) {
+                    return ChoiceChip(
+                      label: Text(visibilityLabel(v, l10n)),
+                      selected: _visibility == v,
+                      onSelected: (_) => setState(() => _visibility = v),
+                    );
+                  })
+                  .toList(),
             ),
             const SizedBox(height: 14),
-            Text(l10n.photoOptional, style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              l10n.photoOptional,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             SizedBox(
               height: 82,
@@ -217,11 +267,13 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 itemBuilder: (context, index) {
                   if (index == _photos.length) {
                     return GestureDetector(
-                      onTap: _busy ? null : () async {
-                        setState(() => _busy = true);
-                        await _pickPhoto();
-                        if (mounted) setState(() => _busy = false);
-                      },
+                      onTap: _busy
+                          ? null
+                          : () async {
+                              setState(() => _busy = true);
+                              await _pickPhoto();
+                              if (mounted) setState(() => _busy = false);
+                            },
                       child: Container(
                         width: 82,
                         decoration: BoxDecoration(
@@ -229,7 +281,12 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: scheme.outline),
                         ),
-                        child: Icon(_busy ? Icons.hourglass_top : Icons.add_a_photo_outlined, color: scheme.primary),
+                        child: Icon(
+                          _busy
+                              ? Icons.hourglass_top
+                              : Icons.add_a_photo_outlined,
+                          color: scheme.primary,
+                        ),
                       ),
                     );
                   }
@@ -241,7 +298,15 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                         top: 2,
                         child: GestureDetector(
                           onTap: () => setState(() => _photos.removeAt(index)),
-                          child: CircleAvatar(radius: 12, backgroundColor: scheme.error, child: const Icon(Icons.close, size: 14, color: Colors.white)),
+                          child: CircleAvatar(
+                            radius: 12,
+                            backgroundColor: scheme.error,
+                            child: const Icon(
+                              Icons.close,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -253,7 +318,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancel),
+                ),
                 const SizedBox(width: 8),
                 FilledButton(onPressed: _save, child: Text(l10n.save)),
               ],

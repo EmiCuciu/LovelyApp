@@ -1,9 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/export_io.dart';
 import 'package:lovely_app/app.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -34,7 +40,65 @@ void main() {
     final restored = AppData.decode(data.encode());
     expect(restored.entries.length, data.entries.length);
     expect(restored.entries.any((e) => e.kind == EntryKind.capsule), isTrue);
-    expect(restored.entries.any((e) => e.visibility == Visibility.shared), isTrue);
+    expect(
+      restored.entries.any((e) => e.visibility == Visibility.shared),
+      isTrue,
+    );
     expect(restored.perspectives.length, 2);
   });
+
+  test('Export ZIP contains data, journal and photos', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-export-test');
+    final originalProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _ExportPathProvider(temp.path);
+    addTearDown(() {
+      PathProviderPlatform.instance = originalProvider;
+      temp.deleteSync(recursive: true);
+    });
+
+    final data = AppData(
+      entries: [
+        MemoryEntry(
+          id: 'memory',
+          day: '2026-12-12',
+          body: 'A day to remember.',
+          photos: [
+            base64Encode(const [1, 2, 3]),
+          ],
+          createdAt: DateTime.utc(2026, 12, 12),
+        ),
+      ],
+      perspectives: const [
+        Perspective(day: '2026-12-12', author: 'Alex', body: 'My perspective.'),
+      ],
+    );
+
+    final path = await saveExportFile(data.encode(), data);
+    final archive = ZipDecoder().decodeBytes(File(path).readAsBytesSync());
+    final files = {for (final file in archive.files) file.name: file};
+
+    expect(
+      files.keys,
+      containsAll(['data.json', 'journal.md', 'media/2026-12-12-memory-0.jpg']),
+    );
+    expect(utf8.decode(files['data.json']!.content), data.encode());
+    expect(
+      utf8.decode(files['journal.md']!.content),
+      contains('A day to remember.'),
+    );
+    expect(
+      utf8.decode(files['journal.md']!.content),
+      contains('My perspective.'),
+    );
+    expect(files['media/2026-12-12-memory-0.jpg']!.content, [1, 2, 3]);
+  });
+}
+
+class _ExportPathProvider extends PathProviderPlatform {
+  _ExportPathProvider(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
 }

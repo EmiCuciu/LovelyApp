@@ -18,7 +18,9 @@ class CalendarScreen extends ConsumerWidget {
     final data = ref.watch(appDataProvider);
     final entries = ref.watch(liveEntriesProvider);
     final milestones = ref.watch(milestoneProvider);
-    final selectedDayKey = dayKey(DateTime(data.viewYear, data.viewMonth, data.selectedDay));
+    final selectedDayKey = dayKey(
+      DateTime(data.viewYear, data.viewMonth, data.selectedDay),
+    );
 
     final first = DateTime(data.viewYear, data.viewMonth, 1);
     final daysInMonth = DateTime(data.viewYear, data.viewMonth + 1, 0).day;
@@ -26,21 +28,30 @@ class CalendarScreen extends ConsumerWidget {
     final today = DateTime(2026, 12, 15);
     final todayKey = dayKey(today);
 
-    final upcoming = milestones
-        .map((m) => (entry: m, days: daysUntilNext(m, today)))
-        .where((x) => x.days >= 0)
-        .toList()
-      ..sort((a, b) => a.days.compareTo(b.days));
+    final upcoming =
+        milestones
+            .map((m) => (entry: m, days: daysUntilNext(m, today)))
+            .where((x) => x.days >= 0)
+            .toList()
+          ..sort((a, b) => a.days.compareTo(b.days));
 
     final monthName = _monthName(data.viewMonth, l10n);
 
     void changeMonth(int delta) {
       var year = data.viewYear;
       var month = data.viewMonth + delta;
-      if (month < 1) { month = 12; year--; }
-      if (month > 12) { month = 1; year++; }
+      if (month < 1) {
+        month = 12;
+        year--;
+      }
+      if (month > 12) {
+        month = 1;
+        year++;
+      }
       if (year < 2026 || year > 2027) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(delta < 0 ? l10n.monthStart : l10n.monthEnd)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(delta < 0 ? l10n.monthStart : l10n.monthEnd)),
+        );
         return;
       }
       ref.read(appDataProvider.notifier).setViewMonth(year, month);
@@ -56,14 +67,30 @@ class CalendarScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$monthName ${data.viewYear}', style: Theme.of(context).textTheme.headlineMedium),
+                  Text(
+                    '$monthName ${data.viewYear}',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: 4),
-                  Text(data.viewMonth == 12 ? l10n.monthHintDec : l10n.monthHintJan, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    data.viewMonth == 12
+                        ? l10n.monthHintDec
+                        : l10n.monthHintJan,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
-            IconButton(tooltip: l10n.prevMonth, onPressed: () => changeMonth(-1), icon: const Icon(Icons.chevron_left)),
-            IconButton(tooltip: l10n.nextMonth, onPressed: () => changeMonth(1), icon: const Icon(Icons.chevron_right)),
+            IconButton(
+              tooltip: l10n.prevMonth,
+              onPressed: () => changeMonth(-1),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            IconButton(
+              tooltip: l10n.nextMonth,
+              onPressed: () => changeMonth(1),
+              icon: const Icon(Icons.chevron_right),
+            ),
             TextButton(
               onPressed: () {
                 ref.read(appDataProvider.notifier).setViewMonth(2026, 12);
@@ -76,7 +103,16 @@ class CalendarScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         Row(
           children: [1, 2, 3, 4, 5, 6, 7]
-              .map((w) => Expanded(child: Center(child: Text(_weekday(w, l10n), style: Theme.of(context).textTheme.bodySmall))))
+              .map(
+                (w) => Expanded(
+                  child: Center(
+                    child: Text(
+                      _weekday(w, l10n),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+              )
               .toList(),
         ),
         const SizedBox(height: 6),
@@ -93,12 +129,16 @@ class CalendarScreen extends ConsumerWidget {
                 day: day,
                 keyString: dayKey(DateTime(data.viewYear, data.viewMonth, day)),
                 selected: day == data.selectedDay,
-                isToday: dayKey(DateTime(data.viewYear, data.viewMonth, day)) == todayKey,
+                isToday:
+                    dayKey(DateTime(data.viewYear, data.viewMonth, day)) ==
+                    todayKey,
                 entries: entries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
                   if (MediaQuery.sizeOf(context).width < 900) {
-                    context.go('/day/${dayKey(DateTime(data.viewYear, data.viewMonth, day))}');
+                    context.go(
+                      '/day/${dayKey(DateTime(data.viewYear, data.viewMonth, day))}',
+                    );
                   }
                 },
               ),
@@ -117,13 +157,25 @@ class CalendarScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(l10n.nextUp, style: Theme.of(context).textTheme.bodySmall),
-                      Text(localizedTitle(upcoming.first.entry.title, upcoming.first.entry.titleKey, l10n),
-                          style: Theme.of(context).textTheme.titleSmall),
+                      Text(
+                        l10n.nextUp,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        localizedTitle(
+                          upcoming.first.entry.title,
+                          upcoming.first.entry.titleKey,
+                          l10n,
+                        ),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                     ],
                   ),
                 ),
-                Text(l10n.countdownDays(upcoming.first.days), style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  l10n.countdownDays(upcoming.first.days),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ],
             ),
           ),
@@ -145,7 +197,10 @@ class CalendarScreen extends ConsumerWidget {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-                child: DayDetail(key: ValueKey(selectedDayKey), day: selectedDayKey),
+                child: DayDetail(
+                  key: ValueKey(selectedDayKey),
+                  day: selectedDayKey,
+                ),
               ),
             ),
           ],
@@ -156,8 +211,36 @@ class CalendarScreen extends ConsumerWidget {
 }
 
 String _monthName(int month, AppLocalizations l10n) {
-  final namesEn = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  final namesRo = ['', 'Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'];
+  final namesEn = [
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final namesRo = [
+    '',
+    'Ianuarie',
+    'Februarie',
+    'Martie',
+    'Aprilie',
+    'Mai',
+    'Iunie',
+    'Iulie',
+    'August',
+    'Septembrie',
+    'Octombrie',
+    'Noiembrie',
+    'Decembrie',
+  ];
   return (l10n.localeName.startsWith('ro') ? namesRo : namesEn)[month];
 }
 
@@ -188,7 +271,9 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dayEntries = entries.where((e) => e.day == keyString).toList();
-    final hasPhoto = dayEntries.any((e) => e.photos.isNotEmpty || e.photoUrls.isNotEmpty);
+    final hasPhoto = dayEntries.any(
+      (e) => e.photos.isNotEmpty || e.photoUrls.isNotEmpty,
+    );
     final hasMilestone = dayEntries.any((e) => e.kind == EntryKind.milestone);
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);
 
@@ -198,11 +283,21 @@ class _DayCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? scheme.primaryContainer : scheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isToday ? scheme.primary : scheme.outline, width: isToday ? 2 : 1),
+          border: Border.all(
+            color: isToday ? scheme.primary : scheme.outline,
+            width: isToday ? 2 : 1,
+          ),
         ),
         child: Stack(
           children: [
-            Center(child: Text('$day', style: TextStyle(fontWeight: selected ? FontWeight.w800 : FontWeight.w600))),
+            Center(
+              child: Text(
+                '$day',
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ),
             Positioned(
               bottom: 7,
               left: 0,
@@ -210,9 +305,16 @@ class _DayCell extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (hasPhoto) Icon(Icons.photo, size: 10, color: scheme.primary),
-                  if (hasMilestone) Icon(Icons.star, size: 10, color: scheme.secondary),
-                  if (hasCapsule) Icon(Icons.hourglass_top, size: 10, color: scheme.secondary),
+                  if (hasPhoto)
+                    Icon(Icons.photo, size: 10, color: scheme.primary),
+                  if (hasMilestone)
+                    Icon(Icons.star, size: 10, color: scheme.secondary),
+                  if (hasCapsule)
+                    Icon(
+                      Icons.hourglass_top,
+                      size: 10,
+                      color: scheme.secondary,
+                    ),
                 ],
               ),
             ),

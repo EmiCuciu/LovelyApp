@@ -15,19 +15,29 @@ class DatesScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final milestones = ref.watch(milestoneProvider);
     final today = DateTime(2026, 12, 15);
-    final sorted = milestones.map((m) => (entry: m, days: daysUntilNext(m, today))).toList()
-      ..sort((a, b) => a.days.compareTo(b.days));
+    final sorted =
+        milestones
+            .map((m) => (entry: m, days: daysUntilNext(m, today)))
+            .toList()
+          ..sort((a, b) => a.days.compareTo(b.days));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.datesTitle, style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            l10n.datesTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           const SizedBox(height: 4),
-          Text(l10n.settingsSubtitle, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            l10n.settingsSubtitle,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 18),
-          if (sorted.isEmpty) EmptyState(l10n.enterMilestoneTitle)
+          if (sorted.isEmpty)
+            EmptyState(l10n.enterMilestoneTitle)
           else
             ...sorted.map((item) {
               final m = item.entry;
@@ -36,19 +46,28 @@ class DatesScreen extends ConsumerWidget {
                 child: InkWell(
                   onTap: () => context.go('/day/${m.day}'),
                   child: SoftCard(
-                    color: m.recurrence == 'yearly' ? scheme.secondaryContainer : null,
+                    color: m.recurrence == 'yearly'
+                        ? scheme.secondaryContainer
+                        : null,
                     child: Row(
                       children: [
                         CircleAvatar(
                           backgroundColor: scheme.primaryContainer,
-                          child: Icon(Icons.star, color: scheme.primary, size: 18),
+                          child: Icon(
+                            Icons.star,
+                            color: scheme.primary,
+                            size: 18,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(localizedTitle(m.title, m.titleKey, l10n), style: Theme.of(context).textTheme.titleMedium),
+                              Text(
+                                localizedTitle(m.title, m.titleKey, l10n),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 '${formatDay(m.day, l10n.localeName)}${m.recurrence == 'yearly' ? ' · ${l10n.yearly}' : ''}',
@@ -58,7 +77,10 @@ class DatesScreen extends ConsumerWidget {
                           ),
                         ),
                         if (item.days >= 0 && item.days <= 120)
-                          Chip(label: Text(l10n.countdownDays(item.days)), backgroundColor: scheme.primaryContainer),
+                          Chip(
+                            label: Text(l10n.countdownDays(item.days)),
+                            backgroundColor: scheme.primaryContainer,
+                          ),
                       ],
                     ),
                   ),

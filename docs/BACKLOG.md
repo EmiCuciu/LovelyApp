@@ -11,9 +11,9 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [~] Drift/SQLite — deferred: SDK pin conflict with drift_dev; JSON repository behind notifier for now.
 - [ ] Supabase Flutter dependency — pending project credentials.
 - [x] Set up app theme (tokens from APP_DESIGN.md).
-- [~] Fonts — Manrope/Lora declared as families; font files not bundled yet.
+- [x] Fonts — Manrope/Lora bundled with their SIL Open Font License files.
 - [x] Set up localization (EN/RO ARB).
-- [ ] CI: format/analyze/test.
+- [x] CI: format/analyze/test plus release web build.
 
 ## Phase 1 — Trustworthy core
 - [ ] Supabase project + schema migration (`supabase/schema.sql`).
@@ -24,7 +24,7 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [x] Day page (notes/photos/mood/location/cover).
 - [~] Photo picker + local save — done; upload queue pending.
 - [ ] Sync engine (push/pull, retries, conflict copy).
-- [~] Export — JSON export done; ZIP with media + journal pending.
+- [x] Local export — ZIP with `data.json`, readable journal and local photo originals.
 - [~] Trash — restore/empty done; 30-day rule pending.
 
 ## Phase 2 — Favorite 5

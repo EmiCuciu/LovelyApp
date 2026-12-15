@@ -11,7 +11,8 @@ import '../data/models.dart';
 String dayKey(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-DateTime parseDay(String day) => DateTime.tryParse(day) ?? DateTime(2026, 12, 12);
+DateTime parseDay(String day) =>
+    DateTime.tryParse(day) ?? DateTime(2026, 12, 12);
 
 String formatDay(String day, String locale) {
   final date = parseDay(day);
@@ -35,7 +36,8 @@ int daysUntilNext(MemoryEntry entry, DateTime today) {
   return target.difference(startOfToday).inDays;
 }
 
-String visibilityLabel(Visibility value, AppLocalizations l10n) => switch (value) {
+String visibilityLabel(Visibility value, AppLocalizations l10n) =>
+    switch (value) {
       Visibility.shared => l10n.visibilityShared,
       Visibility.private => l10n.visibilityPrivate,
       Visibility.sealed => l10n.visibilitySealed,
@@ -69,7 +71,12 @@ class SoftCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color? color;
 
-  const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.color});
+  const SoftCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +104,9 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
         ?trailing,
       ],
     );
@@ -115,9 +124,19 @@ class SensitiveText extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final discreet = ref.watch(appDataProvider).discreet;
     if (discreet && text.trim().isNotEmpty) {
-      return Text('•••••••• •••••••• ••••••••', style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+      return Text(
+        '•••••••• •••••••• ••••••••',
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
     }
-    return Text(text, style: style, maxLines: maxLines, overflow: TextOverflow.ellipsis);
+    return Text(
+      text,
+      style: style,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 }
 
@@ -143,9 +162,21 @@ class MemoryPhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget child;
     if (data?.isNotEmpty ?? false) {
-      child = Image.memory(base64Decode(data!), fit: fit, width: width, height: height, errorBuilder: (context, error, stack) => _placeholder());
+      child = Image.memory(
+        base64Decode(data!),
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (context, error, stack) => _placeholder(),
+      );
     } else if (url?.isNotEmpty ?? false) {
-      child = Image.network(url!, fit: fit, width: width, height: height, errorBuilder: (context, error, stack) => _placeholder());
+      child = Image.network(
+        url!,
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (context, error, stack) => _placeholder(),
+      );
     } else {
       child = _placeholder();
     }
@@ -153,19 +184,27 @@ class MemoryPhoto extends StatelessWidget {
   }
 
   Widget _placeholder() => Container(
-        width: width,
-        height: height,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFFD8C4C8), Color(0xFFA88990)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-      );
+    width: width,
+    height: height,
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFFD8C4C8), Color(0xFFA88990)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
   final String text;
   final IconData icon;
 
-  const EmptyState(this.text, {super.key, this.icon = Icons.auto_stories_outlined});
+  const EmptyState(
+    this.text, {
+    super.key,
+    this.icon = Icons.auto_stories_outlined,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +215,11 @@ class EmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: 34, color: scheme.outline),
           const SizedBox(height: 10),
-          Text(text, style: TextStyle(color: scheme.onSurfaceVariant), textAlign: TextAlign.center),
+          Text(
+            text,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -201,16 +244,30 @@ class WelcomeOverlay extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.tagline.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)),
+                Text(
+                  l10n.tagline.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(l10n.welcomeTitle, style: Theme.of(context).textTheme.headlineMedium),
+                Text(
+                  l10n.welcomeTitle,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
                 const SizedBox(height: 12),
-                Text(l10n.welcomeBody, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  l10n.welcomeBody,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 22),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(
-                    onPressed: () => ref.read(appDataProvider.notifier).setWelcomeSeen(),
+                    onPressed: () =>
+                        ref.read(appDataProvider.notifier).setWelcomeSeen(),
                     child: Text(l10n.startExploring),
                   ),
                 ),

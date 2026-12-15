@@ -18,7 +18,10 @@ class DayScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/')),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/'),
+        ),
         title: Text(formatDay(day, l10n.localeName)),
       ),
       body: SingleChildScrollView(
@@ -43,7 +46,9 @@ class DayDetail extends ConsumerWidget {
     final perspectives = ref.watch(perspectivesProvider(day));
     final capsule = ref.watch(dayCapsuleProvider(day));
     final note = entries.where((e) => e.kind == EntryKind.note).toList();
-    final milestone = entries.where((e) => e.kind == EntryKind.milestone).toList();
+    final milestone = entries
+        .where((e) => e.kind == EntryKind.milestone)
+        .toList();
     final photos = <({String? data, String? url})>[];
     for (final entry in entries) {
       for (final photo in entry.photos) {
@@ -59,9 +64,12 @@ class DayDetail extends ConsumerWidget {
     final alexP = alex.isEmpty ? null : alex.first;
     final miaP = mia.isEmpty ? null : mia.first;
 
-    final capsuleOpen = capsule != null &&
+    final capsuleOpen =
+        capsule != null &&
         (data.openedCapsules.contains(day) ||
-            (capsule.revealDate != null && capsule.revealDate!.compareTo(dayKey(DateTime(2026, 12, 15))) <= 0));
+            (capsule.revealDate != null &&
+                capsule.revealDate!.compareTo(dayKey(DateTime(2026, 12, 15))) <=
+                    0));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,20 +80,35 @@ class DayDetail extends ConsumerWidget {
               ? Container(
                   height: 170,
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(colors: [Color(0xFFD8C4C8), Color(0xFFA88990)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFD8C4C8), Color(0xFFA88990)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                   ),
                 )
-              : MemoryPhoto(data: photos.first.data, url: photos.first.url, height: 170),
+              : MemoryPhoto(
+                  data: photos.first.data,
+                  url: photos.first.url,
+                  height: 170,
+                ),
         ),
         const SizedBox(height: 18),
-        Text(formatLongDay(day, l10n.localeName), style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          formatLongDay(day, l10n.localeName),
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           children: [
             Chip(label: Text(l10n.moodCalm)),
             Chip(label: Text(l10n.locationBucharest)),
-            if (milestone.isNotEmpty) Chip(label: Text(l10n.milestoneBanner), backgroundColor: scheme.secondaryContainer),
+            if (milestone.isNotEmpty)
+              Chip(
+                label: Text(l10n.milestoneBanner),
+                backgroundColor: scheme.secondaryContainer,
+              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -93,15 +116,29 @@ class DayDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(l10n.sharedNote, trailing: Text(data.discreet ? '' : l10n.synced, style: Theme.of(context).textTheme.bodySmall)),
+              SectionTitle(
+                l10n.sharedNote,
+                trailing: Text(
+                  data.discreet ? '' : l10n.synced,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
               const SizedBox(height: 10),
               if (note.isEmpty)
-                Text(l10n.emptyDay, style: Theme.of(context).textTheme.bodyMedium)
+                Text(
+                  l10n.emptyDay,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                )
               else
                 for (final entry in note) ...[
-                  SensitiveText(localizedEntryText(entry.body, entry.bodyKey, l10n)),
+                  SensitiveText(
+                    localizedEntryText(entry.body, entry.bodyKey, l10n),
+                  ),
                   const SizedBox(height: 6),
-                  Text('${entry.author} · ${visibilityLabel(entry.visibility, l10n)}', style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    '${entry.author} · ${visibilityLabel(entry.visibility, l10n)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 10),
                 ],
             ],
@@ -112,7 +149,13 @@ class DayDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(l10n.photos, trailing: Text(l10n.photoCount(photos.length), style: Theme.of(context).textTheme.bodySmall)),
+              SectionTitle(
+                l10n.photos,
+                trailing: Text(
+                  l10n.photoCount(photos.length),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
               const SizedBox(height: 12),
               if (photos.isEmpty)
                 EmptyState(l10n.noPhotos, icon: Icons.photo_outlined)
@@ -120,7 +163,16 @@ class DayDetail extends ConsumerWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: photos.map((p) => MemoryPhoto(data: p.data, url: p.url, width: 90, height: 90)).toList(),
+                  children: photos
+                      .map(
+                        (p) => MemoryPhoto(
+                          data: p.data,
+                          url: p.url,
+                          width: 90,
+                          height: 90,
+                        ),
+                      )
+                      .toList(),
                 ),
             ],
           ),
@@ -130,23 +182,35 @@ class DayDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(l10n.perspectives, trailing: Text(l10n.perspectivesHint, style: Theme.of(context).textTheme.bodySmall)),
+              SectionTitle(
+                l10n.perspectives,
+                trailing: Text(
+                  l10n.perspectivesHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
               const SizedBox(height: 12),
               _PerspectiveCard(
                 author: 'Alex',
-                text: alexP == null ? l10n.emptyDay : localizedEntryText(alexP.body, alexP.bodyKey, l10n),
+                text: alexP == null
+                    ? l10n.emptyDay
+                    : localizedEntryText(alexP.body, alexP.bodyKey, l10n),
                 ready: alexP?.ready ?? false,
                 visible: true,
               ),
               const SizedBox(height: 10),
               _PerspectiveCard(
                 author: 'Mia',
-                text: miaP == null ? l10n.waitingForPartner : localizedEntryText(miaP.body, miaP.bodyKey, l10n),
+                text: miaP == null
+                    ? l10n.waitingForPartner
+                    : localizedEntryText(miaP.body, miaP.bodyKey, l10n),
                 ready: miaP?.ready ?? false,
                 visible: miaP?.ready ?? false,
                 onReveal: miaP?.ready == true
                     ? null
-                    : () => ref.read(appDataProvider.notifier).markPerspectiveReady(day, 'Mia'),
+                    : () => ref
+                          .read(appDataProvider.notifier)
+                          .markPerspectiveReady(day, 'Mia'),
                 revealLabel: l10n.markReady,
               ),
             ],
@@ -161,22 +225,42 @@ class DayDetail extends ConsumerWidget {
               SectionTitle(l10n.capsule),
               const SizedBox(height: 10),
               if (capsule == null)
-                Text(l10n.noCapsuleSub, style: Theme.of(context).textTheme.bodyMedium)
+                Text(
+                  l10n.noCapsuleSub,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                )
               else if (capsuleOpen) ...[
-                SensitiveText(localizedEntryText(capsule.body, capsule.bodyKey, l10n)),
+                SensitiveText(
+                  localizedEntryText(capsule.body, capsule.bodyKey, l10n),
+                ),
                 if (capsule.photos.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   MemoryPhoto(data: capsule.photos.first, height: 120),
                 ],
                 const SizedBox(height: 8),
-                Text(l10n.capsuleRevealed, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  l10n.capsuleRevealed,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ] else ...[
-                Text(capsule.revealDate == null ? l10n.capsuleHidden : l10n.capsuleHiddenWithDate(formatDay(capsule.revealDate!, l10n.localeName)),
-                    style: Theme.of(context).textTheme.bodyMedium),
-                Text(l10n.capsuleWaiting(formatDay(capsule.revealDate ?? day, l10n.localeName)), style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  capsule.revealDate == null
+                      ? l10n.capsuleHidden
+                      : l10n.capsuleHiddenWithDate(
+                          formatDay(capsule.revealDate!, l10n.localeName),
+                        ),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                Text(
+                  l10n.capsuleWaiting(
+                    formatDay(capsule.revealDate ?? day, l10n.localeName),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  onPressed: () => ref.read(appDataProvider.notifier).openCapsule(day),
+                  onPressed: () =>
+                      ref.read(appDataProvider.notifier).openCapsule(day),
                   icon: const Icon(Icons.lock_open_outlined),
                   label: Text(l10n.openCapsule),
                 ),
@@ -221,7 +305,10 @@ class _PerspectiveCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -231,8 +318,13 @@ class _PerspectiveCard extends StatelessWidget {
               const SizedBox(width: 10),
               Chip(
                 label: Text(ready ? l10n.ready : l10n.sealed),
-                backgroundColor: ready ? scheme.primaryContainer : scheme.surface,
-                labelStyle: TextStyle(fontSize: 11, color: ready ? scheme.primary : scheme.onSurfaceVariant),
+                backgroundColor: ready
+                    ? scheme.primaryContainer
+                    : scheme.surface,
+                labelStyle: TextStyle(
+                  fontSize: 11,
+                  color: ready ? scheme.primary : scheme.onSurfaceVariant,
+                ),
                 visualDensity: VisualDensity.compact,
               ),
             ],

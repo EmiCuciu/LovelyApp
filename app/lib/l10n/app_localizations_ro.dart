@@ -282,7 +282,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get demoData => 'Date demo';
 
   @override
-  String get exportDemo => 'Exportă JSON demo';
+  String get exportDemo => 'Exportă ZIP demo';
 
   @override
   String get resetDemo => 'Resetează demo';
