@@ -5,24 +5,19 @@ import 'package:archive/archive.dart';
 
 import '../data/models.dart';
 
-Uint8List buildExportArchive(String content, [AppData? data]) {
-  final archive = Archive()
-    ..addFile(ArchiveFile.bytes('data.json', utf8.encode(content)));
+Iterable<ArchiveFile> buildExportFiles(String content, [AppData? data]) sync* {
+  yield ArchiveFile.bytes('data.json', utf8.encode(content));
 
   if (data != null) {
-    archive.addFile(
-      ArchiveFile.bytes('journal.md', utf8.encode(buildJournal(data))),
-    );
+    yield ArchiveFile.bytes('journal.md', utf8.encode(buildJournal(data)));
 
     var photoIndex = 0;
     for (final entry in data.entries) {
       for (final photo in entry.photos) {
         try {
-          archive.addFile(
-            ArchiveFile.bytes(
-              'media/${entry.day}-${entry.id}-${photoIndex++}.jpg',
-              base64Decode(photo),
-            ),
+          yield ArchiveFile.bytes(
+            'media/${entry.day}-${entry.id}-${photoIndex++}.jpg',
+            base64Decode(photo),
           );
         } on FormatException {
           continue;
@@ -30,7 +25,13 @@ Uint8List buildExportArchive(String content, [AppData? data]) {
       }
     }
   }
+}
 
+Uint8List buildExportArchive(String content, [AppData? data]) {
+  final archive = Archive();
+  for (final file in buildExportFiles(content, data)) {
+    archive.addFile(file);
+  }
   return ZipEncoder().encodeBytes(archive);
 }
 

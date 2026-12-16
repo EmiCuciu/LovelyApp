@@ -76,6 +76,44 @@ void main() {
     expect(container.read(appDataProvider).entries.single.isDeleted, isFalse);
   });
 
+  test(
+    'Date refresh advances the day and expires trash without restart',
+    () async {
+      var now = DateTime(2026, 12, 15, 23, 59);
+      final data = AppData(
+        entries: [
+          MemoryEntry(
+            id: 'expiring',
+            day: '2026-12-12',
+            createdAt: now,
+            deletedAt: now
+                .subtract(trashRetention)
+                .add(const Duration(minutes: 2)),
+          ),
+        ],
+      );
+      SharedPreferences.setMockInitialValues({storageKey: data.encode()});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(appDataProvider).entries, hasLength(1));
+      expect(container.read(todayProvider).day, 15);
+
+      now = now.add(const Duration(minutes: 3));
+      container.read(todayProvider.notifier).refresh();
+
+      expect(container.read(todayProvider).day, 16);
+      expect(container.read(appDataProvider).entries, isEmpty);
+      expect(AppData.decode(prefs.getString(storageKey)!).entries, isEmpty);
+    },
+  );
+
   test('Export ZIP contains data, journal and photos', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-export-test');
     final originalProvider = PathProviderPlatform.instance;

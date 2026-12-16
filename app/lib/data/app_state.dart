@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +9,7 @@ import 'models.dart';
 const storageKey = 'lovely_app_state_v1';
 const trashRetention = Duration(days: 30);
 
-AppData purgeExpiredTrash(AppData data, DateTime now) {
+AppData purgeExpiredTrashForDate(AppData data, DateTime now) {
   final cutoff = now.subtract(trashRetention);
   final entries = data.entries
       .where(
@@ -66,7 +68,43 @@ final perspectivesProvider = Provider.family<List<Perspective>, String>(
       .toList(),
 );
 
-final todayProvider = Provider<DateTime>((ref) => DateTime.now());
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+final todayProvider = NotifierProvider<TodayNotifier, DateTime>(
+  TodayNotifier.new,
+);
+
+class TodayNotifier extends Notifier<DateTime> {
+  Timer? _timer;
+
+  @override
+  DateTime build() {
+    ref.onDispose(() => _timer?.cancel());
+    final now = ref.read(clockProvider)();
+    _scheduleRefresh(now);
+    return now;
+  }
+
+  void refresh() {
+    final now = ref.read(clockProvider)();
+    ref.read(appDataProvider.notifier).purgeExpiredTrash(now);
+    if (state.year != now.year ||
+        state.month != now.month ||
+        state.day != now.day) {
+      state = now;
+    }
+    _scheduleRefresh(now);
+  }
+
+  void _scheduleRefresh(DateTime now) {
+    _timer?.cancel();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    _timer = Timer(
+      tomorrow.difference(now) + const Duration(milliseconds: 1),
+      refresh,
+    );
+  }
+}
+
 final localeProvider = Provider<Locale>(
   (ref) => Locale(ref.watch(appDataProvider).locale),
 );
@@ -86,7 +124,7 @@ class AppDataNotifier extends Notifier<AppData> {
       return seed;
     }
     final data = AppData.decode(raw);
-    final purged = purgeExpiredTrash(data, DateTime.now());
+    final purged = purgeExpiredTrashForDate(data, ref.read(clockProvider)());
     if (purged.entries.length != data.entries.length) _persist(purged);
     return purged;
   }
@@ -96,6 +134,11 @@ class AppDataNotifier extends Notifier<AppData> {
   void _set(AppData data) {
     state = data;
     _persist(data);
+  }
+
+  void purgeExpiredTrash(DateTime now) {
+    final purged = purgeExpiredTrashForDate(state, now);
+    if (purged.entries.length != state.entries.length) _set(purged);
   }
 
   void addEntry(MemoryEntry entry) {

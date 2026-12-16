@@ -156,6 +156,118 @@ void main() {
     expect(saved.visibility, Visibility.shared);
   });
 
+  testWidgets('remote-only photo note is not deleted on save', (tester) async {
+    final container = await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'remote-note',
+            day: _day,
+            photoUrls: const ['https://example.com/memory.jpg'],
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    final saved = container.read(appDataProvider).entries.single;
+    expect(saved.isDeleted, isFalse);
+    expect(saved.photoUrls, ['https://example.com/memory.jpg']);
+  });
+
+  testWidgets('unchanged note preserves its localization key', (tester) async {
+    final container = await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'localized-note',
+            day: _day,
+            body: 'Localized note',
+            bodyKey: 'demoSharedNote',
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    final saved = container.read(appDataProvider).entries.single;
+    expect(saved.body, 'Localized note');
+    expect(saved.bodyKey, 'demoSharedNote');
+  });
+
+  testWidgets('unchanged milestone preserves its localization key', (
+    tester,
+  ) async {
+    final container = await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'localized-milestone',
+            day: _day,
+            kind: EntryKind.milestone,
+            title: 'Anniversary',
+            titleKey: 'milestoneAnniversary',
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    final saved = container.read(appDataProvider).entries.single;
+    expect(saved.title, 'Anniversary');
+    expect(saved.titleKey, 'milestoneAnniversary');
+  });
+
+  for (final day in ['2023-01-10', '2036-01-10']) {
+    testWidgets('reveal date picker supports $day', (tester) async {
+      await _pumpEditor(
+        tester,
+        AppData(
+          entries: [
+            MemoryEntry(
+              id: 'capsule',
+              day: day,
+              kind: EntryKind.capsule,
+              revealDate: day,
+              createdAt: DateTime.parse(day),
+            ),
+          ],
+        ),
+        day: day,
+      );
+
+      await tester.tap(find.byIcon(Icons.event_available_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+  }
+
   testWidgets('FAB uses the open day and is hidden outside calendar routes', (
     tester,
   ) async {
@@ -210,7 +322,11 @@ void main() {
   });
 }
 
-Future<ProviderContainer> _pumpEditor(WidgetTester tester, AppData data) async {
+Future<ProviderContainer> _pumpEditor(
+  WidgetTester tester,
+  AppData data, {
+  String day = _day,
+}) async {
   final container = await _containerFor(data);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -221,7 +337,7 @@ Future<ProviderContainer> _pumpEditor(WidgetTester tester, AppData data) async {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showAddSheet(context, _day),
+              onPressed: () => showAddSheet(context, day),
               child: const Text('Open editor'),
             ),
           ),

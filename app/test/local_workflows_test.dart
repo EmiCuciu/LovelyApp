@@ -18,7 +18,7 @@ Future<SharedPreferences> mockData(AppData data) async {
 Widget testApp(SharedPreferences prefs, Widget home) => ProviderScope(
   overrides: [
     sharedPreferencesProvider.overrideWithValue(prefs),
-    todayProvider.overrideWithValue(DateTime(2026, 12, 15)),
+    todayProvider.overrideWith(() => _FixedTodayNotifier()),
   ],
   child: MaterialApp(
     locale: const Locale('en'),
@@ -137,4 +137,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trash is empty.'), findsOneWidget);
   });
+}
+
+class _FixedTodayNotifier extends TodayNotifier {
+  @override
+  DateTime build() => DateTime(2026, 12, 15);
+
+  @override
+  void refresh() {}
 }

@@ -6,11 +6,36 @@ import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
 
-class LovelyApp extends ConsumerWidget {
+class LovelyApp extends ConsumerStatefulWidget {
   const LovelyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LovelyApp> createState() => _LovelyAppState();
+}
+
+class _LovelyAppState extends ConsumerState<LovelyApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(todayProvider.notifier).refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);

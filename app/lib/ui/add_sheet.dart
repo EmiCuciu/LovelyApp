@@ -110,17 +110,21 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   Future<void> _pickRevealDate() async {
+    final initialDate = parseDay(_revealDate);
     final picked = await showDatePicker(
       context: context,
-      initialDate: parseDay(_revealDate),
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2035),
+      initialDate: initialDate,
+      firstDate: DateTime(initialDate.year - 100),
+      lastDate: DateTime(initialDate.year + 100, 12, 31),
     );
-    if (picked != null) setState(() => _revealDate = dayKey(picked));
+    if (picked != null && mounted) {
+      setState(() => _revealDate = dayKey(picked));
+    }
   }
 
   void _save() {
     final l10n = AppLocalizations.of(context);
+    final existing = _existingEntryFor(_kind);
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -129,17 +133,19 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     }
     if (_kind == EntryKind.note &&
         _body.text.trim().isEmpty &&
-        _kindPhotos.isEmpty) {
-      ref
-          .read(appDataProvider.notifier)
-          .deleteEntry(_entryIdFor(EntryKind.note));
+        _kindPhotos.isEmpty &&
+        (existing?.photoUrls.isEmpty ?? true)) {
+      if (existing != null) {
+        ref.read(appDataProvider.notifier).deleteEntry(existing.id);
+      }
       Navigator.pop(context);
       return;
     }
     final visibility = _kind == EntryKind.capsule && !_visibleToPartner
         ? Visibility.secretCapsule
         : _visibility;
-    final existing = _existingEntryFor(_kind);
+    final body = _body.text.trim();
+    final title = _title.text.trim();
     final entry =
         (existing ??
                 MemoryEntry(
@@ -150,8 +156,12 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 ))
             .copyWith(
               visibility: visibility,
-              body: _body.text.trim(),
-              title: _kind == EntryKind.milestone ? _title.text.trim() : null,
+              body: existing == null || body != existing.body ? body : null,
+              title:
+                  _kind == EntryKind.milestone &&
+                      (existing == null || title != existing.title)
+                  ? title
+                  : null,
               revealDate: _kind == EntryKind.capsule ? _revealDate : null,
               capsuleVisibleToPartner: _kind == EntryKind.capsule
                   ? _visibleToPartner
@@ -172,9 +182,6 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         .toList();
     return existing.isEmpty ? null : existing.first;
   }
-
-  String _entryIdFor(EntryKind kind) =>
-      _existingEntryFor(kind)?.id ?? const Uuid().v4();
 
   @override
   Widget build(BuildContext context) {
