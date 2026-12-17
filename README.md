@@ -20,10 +20,16 @@ Private memory calendar for two people (Android + Windows).
 
 ## Tech decision
 
-- **App:** Flutter (single codebase: Android + Windows).
-- **Backend:** Supabase (Auth, Postgres, Storage, Realtime).
-- **Local/offline:** Drift (SQLite) + sync queue.
+- **App:** Flutter (single codebase: Android + Windows, optional web).
+- **Backend:** Supabase Free (Auth, Postgres, Storage, Realtime).
+- **Local/offline:** Drift (SQLite) + sync queue; local data is the source of truth.
+- **Web hosting:** Cloudflare Pages Free for the optional static Flutter Web build.
+- **CI/distribution:** GitHub Actions + GitHub Releases; direct APK/Windows downloads.
+- **Auth email:** Resend Free as custom SMTP.
+- **Notifications:** local first; FCM for Android later. No Windows FCM.
 - **State:** Riverpod. **Routing:** go_router.
+
+V1 has no mandatory recurring infrastructure cost. Supabase Free includes 500 MB database, 1 GB Storage and 50 MB/file, and pauses after 7 days of low activity; it is not an SLA. Google Play's US$25 one-time fee and optional code-signing certificates are outside the free stack. No E2EE is claimed. See `docs/DECISIONS.md` for limits, risks and review triggers.
 
 ## Current status
 
@@ -32,7 +38,8 @@ Private memory calendar for two people (Android + Windows).
 - Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, bundled fonts, and ZIP export with journal and local photos.
 - Checks: `flutter analyze` clean, `flutter test` passing, web/APK/Windows builds passing, headless Chrome render with no JS errors.
 - Toolchain: Flutter 3.38.5, JDK 17, Android SDK 36 + licenses, Visual Studio 2022 C++ workload — all installed and green in `flutter doctor`.
-- Backend: Supabase schema is an unsafe draft pending model/RLS hardening; it is not connected and must not be applied to production data. Local demo uses SharedPreferences.
+- Backend: Supabase Free is the chosen V1 backend, but it is not connected yet. The schema is an unsafe draft pending model/RLS hardening and must not be applied to production data. Local demo uses SharedPreferences.
+- Free-tier guardrails: Supabase Free can pause after 7 days of low activity; exports and restore tests are mandatory. Cloudflare Pages is only for the optional web build.
 - Windows build note: on this machine Dart 3.10.4 cannot create symlinks on the D: drive. Workaround: plugin folders in `app/windows/flutter/ephemeral/.plugin_symlinks` are copied, and the local Flutter tool was patched to accept real directories there. No repo files depend on this patch.
 
 ## Build commands

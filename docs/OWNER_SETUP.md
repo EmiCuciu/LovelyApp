@@ -2,6 +2,8 @@
 
 Acest document conține doar acțiunile care necesită conturi, credențiale, decizii de produs sau acces la servicii externe. Pașii sunt separați în „acum” și „mai târziu”, ca să nu configurezi servicii înainte ca aplicația să fie pregătită pentru ele.
 
+Stack-ul V1 este ales să nu aibă costuri recurente obligatorii: Flutter + Drift/SQLite + Supabase Free, cu Cloudflare Pages Free pentru buildul web opțional. GitHub Actions/Releases, emailul tranzacțional free și notificările locale completează fluxul. Costurile one-time și limitele gratuite sunt marcate explicit mai jos.
+
 ## Reguli pentru secrete
 
 - Nu publica parole, chei private, `service_role`, parole de keystore sau certificate în chat, Git, capturi de ecran sau tickete.
@@ -10,54 +12,61 @@ Acest document conține doar acțiunile care necesită conturi, credențiale, de
 - Fișierele `.env`, `key.properties`, `*.jks` și `*.keystore` sunt deja ignorate de Git. Verifică totuși `git status` înainte de fiecare commit.
 - Nu presupunem criptare end-to-end în V1. Comunicarea va folosi TLS, acces controlat prin RLS și storage privat.
 
-## 1. GitHub — necesar acum pentru push
+## 1. GitHub — remote configurat, verifică autentificarea
 
-Checkout-ul local nu are un remote Git configurat, iar GitHub CLI nu este autentificat. Commiturile locale funcționează, dar pushul este blocat până la finalizarea acestor pași.
+Remote-ul local este deja configurat:
 
-### 1.1 Creează repository-ul
-
-1. Deschide GitHub și creează un repository **privat**, de exemplu `LovelyApp`.
-2. Nu inițializa repository-ul cu README, `.gitignore` sau licență; repository-ul local are deja istoric.
-3. Copiază URL-ul HTTPS sau SSH al repository-ului.
-
-### 1.2 Autentifică-te și configurează remote-ul
-
-Pentru HTTPS + GitHub CLI, rulează:
-
-```powershell
-gh auth login
+```text
+origin  git@github.com:EmiCuciu/LovelyApp.git
 ```
 
-Din directorul `D:\GithubRepositories\LovelyApp`, adaugă remote-ul cu URL-ul real:
+Branch-ul `chore/app-design` urmărește `origin/chore/app-design`. Dacă pushul eșuează, autentifică GitHub CLI sau cheia SSH, apoi rulează din nou comanda de publicare.
+
+### 1.1 Verifică repository-ul și remote-ul
+
+1. Confirmă că repository-ul `EmiCuciu/LovelyApp` este cel dorit.
+2. Rulează:
+
+```powershell
+git remote -v
+git status
+```
+
+3. Dacă remote-ul lipsește, adaugă-l cu URL-ul real:
 
 ```powershell
 git remote add origin https://github.com/<OWNER>/<REPO>.git
-git remote -v
 ```
 
-Pentru SSH, folosește în schimb URL-ul `git@github.com:<OWNER>/<REPO>.git` și cheia SSH asociată contului tău.
+Pentru SSH, folosește `git@github.com:<OWNER>/<REPO>.git` și cheia asociată contului.
 
-### 1.3 Publică branch-ul curent
+### 1.2 Autentificare și publicare
+
+Pentru HTTPS + GitHub CLI:
 
 ```powershell
+gh auth login
 git push -u origin chore/app-design
 ```
 
 După review, branch-ul poate fi integrat în `main` printr-un pull request. Nu forța push peste istoricul altcuiva.
 
+Repository-ul privat consumă din minutele GitHub Free pentru Actions. Un repository public are runneri standard gratuit, dar expune codul; nu îl face public doar pentru a economisi minute și nu pune niciodată secrete în cod sau în buildul web.
+
 ## 2. Decizii de produs — necesare înainte de integrarea backend
 
 Notează răspunsurile în `docs/DECISIONS.md` sau transmite-le pentru implementare:
 
-- [ ] Numele final al aplicației; acum este titlul de lucru **Lovely**.
+- [ ] Numele afișat final; decizia curentă este **Varvara & Emi**, iar identificatorii tehnici rămân `Lovely`/`lovely_app` până la release.
 - [ ] Metoda de autentificare: recomandat inițial email + parolă; opțional magic link/OTP ulterior.
 - [ ] Regiunea Supabase, apropiată de cei doi utilizatori principali.
-- [ ] Planul Supabase: free este suficient pentru dezvoltare; billing poate fi necesar pentru limite și producție.
+- [ ] Confirmarea planului **Supabase Free** pentru V1; nu se activează billing doar pentru a intra în producție.
+- [ ] Acceptarea limitelor free: proiectul se pauzează după 7 zile de activitate redusă, nu există SLA și stocarea este limitată.
 - [ ] Application ID Android unic, de exemplu `app.lovely.android`; valoarea generată `com.example.lovely_app` nu trebuie folosită pentru publicare.
 - [ ] Domeniu, URL de suport și adresă de email pentru paginile de confidențialitate și suport.
 - [ ] Icon și identitate vizuală finale.
 
-## 3. Supabase — creează proiectul acum, nu aplica schema draft
+## 3. Supabase Free — creează proiectul, nu aplica schema draft
 
 ### 3.1 Creează proiectul
 
@@ -77,7 +86,13 @@ Din setările API ale proiectului, notează în password manager sau în configu
 
 Aplicația nu consumă încă acești parametri. Configurarea runtime va fi adăugată împreună cu integrarea Supabase; nu crea un fișier de configurare public presupunând că backend-ul deja funcționează.
 
-### 3.3 Nu executa încă `supabase/schema.sql`
+### 3.3 Limitele Free care contează pentru V1
+
+Planul Free include 500 MB bază de date, 1 GB Storage, 50 MB per fișier, 50k MAU, 200 conexiuni Realtime concurente și 2M mesaje Realtime/lună. Nu este documentată o cerință de card pentru Free; verifică totuși dashboardul înainte de lansare.
+
+Proiectele Free se pot pauza după 7 zile de activitate redusă și pot fi restaurate timp de până la 1 an. Pentru doi utilizatori activi riscul este mic, dar nu trata planul ca pe un SLA. Păstrează exportul ZIP la zi și testează restaurarea.
+
+### 3.4 Nu executa încă `supabase/schema.sql`
 
 Fișierul actual este un **draft**, nu o migrație pregătită pentru producție. Înainte de aplicare trebuie finalizate modelul canonic, politicile pentru capsule sigilate, vizibilitatea media, invitațiile și limita de exact doi membri.
 
@@ -92,12 +107,14 @@ Nu aplica schema actuală peste un proiect cu date reale. Când migrația este f
 
 1. În Supabase, deschide **Authentication → Providers** și activează metoda aleasă.
 2. Pentru dezvoltare, folosește două adrese de email la care ai acces: una pentru fiecare partener.
-3. Pentru producție, lasă confirmarea emailului activată și configurează un SMTP propriu; serviciul email implicit are limite și nu este suficient pentru lansare.
-4. Configurează **Site URL** numai după alegerea domeniului.
-5. Adaugă redirect URL-urile aplicației numai după implementarea deep-link-ului Android/Windows. Schema propusă trebuie decisă și înregistrată în platforme înainte de configurarea dashboardului.
-6. Testează crearea contului, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
+3. Pentru producție, lasă confirmarea emailului activată și configurează un SMTP propriu. Serverul SMTP implicit trimite doar 2 emailuri/oră către adresele echipei și nu este potrivit pentru utilizatori reali.
+4. Folosește un furnizor free cu SMTP, de exemplu Resend Free: 3.000 emailuri/lună, 100/zi și 3 domenii. Brevo este o alternativă, dar verifică în cont cota numerică actuală înainte de a promite o limită.
+5. După configurarea SMTP custom, Supabase permite până la 30 emailuri/oră din dashboard. Verifică domeniul de trimitere, SPF/DKIM și livrarea către ambii parteneri.
+6. Configurează **Site URL** numai după alegerea domeniului.
+7. Adaugă redirect URL-urile aplicației numai după implementarea deep-link-ului Android/Windows. Schema propusă trebuie decisă și înregistrată în platforme înainte de configurarea dashboardului.
+8. Testează crearea contului, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
 
-Nu dezactiva confirmarea emailului în producție doar pentru a scurta testarea.
+Nu dezactiva confirmarea emailului în producție doar pentru a scurta testarea. Emailul free este best-effort; nu promite livrare garantată.
 
 ## 5. Couple space și teste de securitate — necesare înainte de date reale
 
@@ -124,25 +141,34 @@ Filtrarea din interfață nu înlocuiește aceste verificări la nivel de server
 4. Folosește URL-uri semnate cu durată scurtă pentru citire.
 5. Testează accesul cu ambele conturi ale cuplului și respingerea celui de-al treilea cont.
 6. Definește limite pentru dimensiune, tip MIME și ștergerea obiectelor orfane.
+7. Respectă limita Free de 1 GB Storage și 50 MB per fișier. Compress fotografii înainte de upload, păstrează originalele doar local când este nevoie și nu activa video în V1.
 
 Exportul actual include doar fotografiile locale demo. Descărcarea originalelor cloud va fi adăugată după Storage și sync.
 
-## 7. Notificări — necesar numai pentru notificări remote
+## 7. Notificări — locale acum, remote mai târziu
 
-Notificările locale programate și notificările trimise de un server sunt etape diferite. Firebase Cloud Messaging nu este configurat în aplicație acum.
+Notificările locale programate și notificările trimise de un server sunt etape diferite. V1 folosește notificări locale; Firebase Cloud Messaging nu este configurat în aplicație acum.
 
-Dacă alegi notificări remote:
+Dacă alegi notificări remote pentru Android:
 
 1. Creează un proiect Firebase și înregistrează aplicația Android cu application ID-ul final.
 2. Descarcă `google-services.json` după ce integrarea Firebase este adăugată; nu folosi un fișier din alt proiect.
-3. Configurează cheile/serverul necesar pentru trimitere; cheile administrative nu ajung în aplicație.
-4. Decide textul discret implicit: „Something is waiting for you in Lovely”, fără nume, fotografii sau conținut al notelor.
-5. Alege fusul orar, orele de liniște și comportamentul la repornirea dispozitivului.
-6. Testează pe dispozitive Android reale permisiunea, bateria optimizată, fusul orar și redeschiderea capsulelor.
+3. FCM este no-cost pe Spark și nu cere metodă de plată; nu există o cotă numerică documentată, deci nu promite volum.
+4. Configurează cheile/serverul necesar pentru trimitere; cheile administrative nu ajung în aplicație.
+5. Decide textul discret implicit: „Something is waiting for you in Lovely”, fără nume, fotografii sau conținut al notelor.
+6. Alege fusul orar, orele de liniște și comportamentul la repornirea dispozitivului.
+7. Testează pe dispozitive Android reale permisiunea, bateria optimizată, fusul orar și redeschiderea capsulelor.
+
+FlutterFire FCM nu suportă Windows. Pe Windows folosește notificări locale toast; notificările repetitive nu sunt suportate și identitatea MSIX este recomandată.
 
 ## 8. Android release — necesar înainte de publicare
 
-### 8.1 Creează și protejează cheia de upload
+### 8.1 Alege canalul de distribuție
+
+- **GitHub Releases/direct APK:** fără cost recurent. Utilizatorii trebuie să permită instalarea din surse necunoscute și să actualizeze manual; publică suma de control și instrucțiuni clare.
+- **Google Play:** cost one-time de US$25 și card. Conturile personale noi au nevoie de 12 testeri timp de 14 zile consecutive înainte de producție. Play oferă actualizări și vizibilitate, dar nu face parte din stack-ul gratuit.
+
+### 8.2 Creează și protejează cheia de upload
 
 Fă acest pas numai când buildul release este configurat. Păstrează keystore-ul în afara repository-ului și creează un backup securizat; pierderea sau compromiterea lui blochează administrarea sigură a aplicației.
 
@@ -161,9 +187,9 @@ keyAlias=lovely-upload
 keyPassword=<PAROLA_CHEIE>
 ```
 
-Nu publica acest fișier. Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console.
+Nu publica acest fișier. Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console sau de primul APK distribuit direct.
 
-### 8.2 Play Console
+### 8.3 Play Console, dacă este ales
 
 1. Creează acces de dezvoltator și aplicația în Play Console.
 2. Completează fișa magazinului, politica de confidențialitate, Data safety și chestionarele cerute.
@@ -173,18 +199,34 @@ Nu publica acest fișier. Verifică că aplicația folosește application ID-ul 
 
 ## 9. Windows release — necesar înainte de distribuție
 
-1. Decide distribuția: Microsoft Store/MSIX sau installer descărcabil.
-2. Obține certificatul de semnare potrivit; nu folosi un certificat personal partajat.
-3. Configurează numele final, publisher-ul, iconul și versiunea.
-4. Semnează pachetul în procesul release, fără a comite certificatul sau parola.
-5. Testează instalarea pe un Windows curat, exportul ZIP, actualizarea și dezinstalarea.
+1. Decide distribuția: Microsoft Store/MSIX sau installer descărcabil din GitHub Releases.
+2. Pentru Store, verifică programul curent: la 2026-12-17, Microsoft nu percepe taxa de înregistrare Individual/Company și semnează pachetele MSIX. Confirmă condițiile în Partner Center înainte de lansare.
+3. Pentru installer direct, un certificat de semnare cumpărat separat are cost. Fără semnătură, Windows SmartScreen va afișa avertismente; nu ascunde acest lucru în instrucțiuni.
+4. Configurează numele final, publisher-ul, iconul și versiunea.
+5. Semnează pachetul în procesul release, fără a comite certificatul sau parola.
+6. Testează instalarea pe un Windows curat, exportul ZIP, actualizarea și dezinstalarea.
 
-## 10. Verificarea finală înainte de lansare
+## 10. Cloudflare Pages — hosting web opțional, nu backend
+
+Cloudflare Pages găzduiește doar buildul static Flutter Web. Nu înlocuiește Supabase Auth, Postgres, Storage sau Realtime.
+
+1. Creează un proiect Pages și conectează repository-ul sau încarcă un build preconstruit.
+2. Free include 500 builduri/lună, limită de 20 minute per build, 100 proiecte/cont, 20.000 fișiere/deployment și 25 MiB/fișier. Nu este documentată o limită de bandwidth static; signup-ul fără card nu este confirmat explicit.
+3. Recomandat: construiește `app/build/web` în GitHub Actions și publică artifactul cu Wrangler, ca să nu depinzi de instalarea Flutter în mediul Pages și să rămâi sub limita de 20 minute.
+4. Configurează domeniul și HTTPS după ce buildul funcționează.
+5. Nu pune `service_role` sau alte secrete în buildul web. Cheia publică Supabase poate fi inclusă numai după RLS testat.
+6. Webul este opțional; Android și Windows rămân platformele V1.
+
+## 11. Verificarea finală înainte de lansare
 
 - [ ] Toate secretele sunt în afara Git și a buildurilor publice.
 - [ ] CI trece pentru teste, Web, Android și Windows.
 - [ ] Backup, export și restaurare sunt verificate cu date reale de test.
 - [ ] RLS și Storage trec testele cu trei conturi.
+- [ ] Proiectul Supabase Free nu este aproape de limitele de DB/Storage/Realtime și nu a fost pausat neintenționat.
+- [ ] SMTP custom, confirmarea emailului și resetarea parolei funcționează pentru ambii parteneri.
+- [ ] Cloudflare Pages publică buildul web în mai puțin de 20 de minute, dacă webul este inclus.
 - [ ] Politica de confidențialitate și suportul sunt publicate pe domeniul ales.
 - [ ] Iconul, numele, application ID-ul și versiunile sunt finale.
 - [ ] APK/AAB și pachetul Windows sunt semnate și testate pe dispozitive curate.
+- [ ] Nu s-a activat niciun plan plătit fără o decizie explicită în `docs/DECISIONS.md`.

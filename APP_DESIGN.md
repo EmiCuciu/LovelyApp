@@ -310,8 +310,9 @@ Changing private content to shared requires an explicit action and a clear confi
 | State management | Riverpod | Explicit, testable state and dependency injection |
 | Navigation | go_router | Shared routes, deep links, and responsive navigation shells |
 | Local storage | Drift on SQLite | Typed offline data, queries, migrations, and synchronization state |
-| Backend | Supabase | Authentication, PostgreSQL, file storage, and realtime updates |
-| Android notifications | Firebase Cloud Messaging plus local notifications | Remote prompts and scheduled local reminders |
+| Backend | Supabase Free | Authentication, PostgreSQL, file storage, and realtime updates |
+| Web hosting | Cloudflare Pages Free | Optional static Flutter Web build, not the backend |
+| Android notifications | Local notifications first; Firebase Cloud Messaging later | Scheduled local reminders in V1 and remote prompts after Android-only FCM integration |
 | Server jobs | Supabase scheduled functions where needed | Invitation cleanup and non-sensitive notification dispatch |
 
 Keep backend access behind repository interfaces. The interface should depend on application models, not Supabase response objects, so synchronization and security behavior can be tested independently.
@@ -517,4 +518,4 @@ Android widgets arrive after V1 and use the same discreet-content rules. Windows
 
 ## 19. Final product decision
 
-Build **V1 as a private, offline-first memory calendar with the original five favorite features**. Use Flutter for Android and Windows, Supabase for the private backend, and a warm journal-inspired interface. Spend the first implementation effort on saving, synchronization, permissions, and export; those details make the app trustworthy, while the calendar and memory pages make it lovely to use.
+Build **V1 as a private, offline-first memory calendar with the original five favorite features**. Use Flutter for Android and Windows, Supabase Free for the private backend, Cloudflare Pages Free only for the optional web build, and a warm journal-inspired interface. Spend the first implementation effort on saving, synchronization, permissions, and export; those details make the app trustworthy, while the calendar and memory pages make it lovely to use.
