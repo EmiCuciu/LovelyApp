@@ -97,21 +97,20 @@ Production stays empty: no tables, no bucket, no photos. The hardened migration 
 
 ## 2026-12-19 — Owner product decisions
 
-Recorded from issue #1 (owner checkmarks) and from the zero-cost V1 stack decision above. Items without an owner answer remain in *Open decisions* below.
+Recorded from the owner's answers on 2026-12-19 (owner's reply during the issue #1 run), together with the matching issue #1 items and the zero-cost V1 stack decision above. Where the owner delegated the choice ("just to work", "what is free"), the free default is recorded and marked as delegated.
 
 | Decision | Answer | Date and source |
 |---|---|---|
-| Auth method | Email + password with email confirmation. Magic link and OTP are deferred to a later version. | 2026-12-19, owner checkmark in issue #1 |
-| Display name | **Varvara & Emi** is final. Technical names (`Lovely`, `lovely_app`) stay until the release/identity work (#42, #43). | 2026-12-19, owner checkmark in issue #1; product name first set 2026-12-15 |
-| App icon | The prototype brand mark (the existing prototype asset; no separate icon file was supplied): white Lora **L** on a plum gradient rounded tile (`#A04562` → `#8A3450`; `prototype/index.html` `.mark`, `prototype/styles.css` lines 45–51). Platform adaptive/ICO/PNG exports belong to #42. | 2026-12-19, owner checkmark in issue #1 |
-| Android distribution | GitHub Releases/direct APK for V1 (manual updates, checksum in release notes). Google Play is not chosen for V1: it costs US$25 once and new personal accounts need 12 testers for 14 consecutive days if it is ever adopted. | 2026-12-17 zero-cost V1 stack (GitHub Releases/direct downloads; stores optional); issue #1 item recorded 2026-12-19 |
-| Windows distribution | Direct installer downloaded from GitHub Releases for V1. Microsoft Store/MSIX stays optional (no Individual/Company registration fee at 2026-12-17 and the Store signs packages; verify terms before release). An unsigned direct installer triggers SmartScreen warnings. | 2026-12-17 zero-cost V1 stack; issue #1 item recorded 2026-12-19 |
-| Video | Stays out of V1 (1 GB Free Storage, 50 MB per file). Any V1.2/V2 video needs its own storage-cost decision first (#60). | 2026-12-17 zero-cost V1 stack; issue #1 item recorded 2026-12-19 |
-
-Still open without an owner answer: Android application ID, domain and support email, and repository visibility.
+| Auth method | Email + password with email confirmation, plus **Google sign-in** through Supabase Auth (Google OAuth provider). Magic link and OTP are deferred to a later version. | 2026-12-19, owner; email + password also checked in issue #1 |
+| Display name | **Varvara & Emi** is final. Technical names (`Lovely`, `lovely_app`) stay until the release/identity work (#42, #43). | 2026-12-19, owner; product name first set 2026-12-15 |
+| App icon | A **heart** mark with a pink gradient. Replaces the prototype plum `L` monogram (`prototype/index.html` `.mark`). The pink-gradient heart asset and its exports belong to the identity/release work: Android icons in #43 and web icons in #48. | 2026-12-19, owner |
+| Android application ID | Final for V1: keep the current `com.lovely.lovely_app` (`app/android/app/build.gradle.kts`). No package move is needed. An installed app's ID can never change without reinstalling. | 2026-12-19, owner delegated ("just to work"); developer keeps the existing value |
+| Android distribution | GitHub Releases/direct APK for V1 (manual updates, checksum in release notes). Google Play is not chosen for V1: it costs US$25 once and new personal accounts need 12 testers for 14 consecutive days if it is ever adopted. | 2026-12-19, owner; 2026-12-17 zero-cost V1 stack |
+| Windows distribution | Direct installer downloaded from GitHub Releases for V1. Microsoft Store/MSIX stays optional (no Individual/Company registration fee at 2026-12-17 and the Store signs packages; verify terms before release). An unsigned direct installer triggers SmartScreen warnings. | 2026-12-19, owner; 2026-12-17 zero-cost V1 stack |
+| Video | Stays out of V1 (1 GB Free Storage, 50 MB per file). Any V1.2/V2 video needs its own storage-cost decision first (#60). | 2026-12-19, owner delegated ("just to work"); 2026-12-17 zero-cost V1 stack |
+| Domain and support email | No paid domain for V1: the privacy/support page is served from the free web-host URL and support uses a free mailbox. The exact free hostname and mailbox address are chosen and entered at setup time (#14, #46, #48) and are not committed. Email delivery caveat: free Resend only sends to arbitrary users from a verified sending domain, so #14 must pick a free SMTP path (or the owner later accepts a domain cost). | 2026-12-19, owner delegated ("what is free") |
+| Repository visibility | Stays **public**, for free standard GitHub Actions runners and GitHub Releases. Never commit secrets or put them in the web build. | 2026-12-19, owner |
 
 ## Open decisions (need owner choice later)
 
-- **Android application ID** — final value not chosen. The current code uses `com.lovely.lovely_app` in `app/android/app/build.gradle.kts`. It must be final before the first APK leaves the owner's machine (#42): an installed app's ID can never change without reinstalling.
-- **Domain and support email** — not chosen. Needed for the privacy/support page (#46), Auth emails through Resend with a verified sending domain (#14), and Auth redirect URLs.
-- **Repository visibility** — the repository is currently **public**; the owner must choose public or private (#2).
+None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.

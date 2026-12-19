@@ -55,19 +55,19 @@ Repository-ul privat consumă din minutele GitHub Free pentru Actions. Un reposi
 
 ## 2. Decizii de produs — necesare înainte de integrarea backend
 
-Răspunsurile și datele lor sunt în `docs/DECISIONS.md` → *2026-12-19 — Owner product decisions*; mai jos rămân doar deciziile încă nedecise:
+Răspunsurile și datele lor sunt în `docs/DECISIONS.md` → *2026-12-19 — Owner product decisions*; nu mai există decizii de produs deschise pentru V1:
 
 - [x] Numele afișat final: **Varvara & Emi**; identificatorii tehnici rămân `Lovely`/`lovely_app` până la release (`docs/DECISIONS.md`, 2026-12-19).
-- [x] Iconul aplicației: marca din prototip (monograma Lora `L` pe tile rotunjit cu gradient plum `#A04562` → `#8A3450`, `prototype/index.html` → `.mark`); exportul pentru Android/Windows/web se face în #42 (`docs/DECISIONS.md`, 2026-12-19).
-- [x] Metoda de autentificare: email + parolă cu confirmarea emailului activată; magic link/OTP amânate (`docs/DECISIONS.md`, 2026-12-19).
-- [x] Regiunea Supabase: `eu-west-1` pentru producție (`lovely`) și `eu-central-1` pentru test (`TEST-LovelyApp`) (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Iconul aplicației: o inimă cu gradient roz, care înlocuiește monograma `L` din prototip; assetul și exporturile (Android, Windows, web) se fac în #43 și #48 (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Metoda de autentificare: email + parolă cu confirmarea emailului activată, plus autentificare cu **Google** prin Supabase Auth; magic link/OTP amânate (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Regiunea Supabase de producție: `eu-west-1` (`lovely`), decizia ownerului. Proiectul de test `TEST-LovelyApp` este în `eu-central-1` doar pentru că a fost creat după cel de producție; regiunea lui nu este o decizie de produs (`docs/DECISIONS.md`, 2026-12-19).
 - [x] Planul **Supabase Free** pentru V1, fără billing, și limitele free acceptate: 500 MB DB, 1 GB Storage, 50 MB per fișier, pauză după 7 zile de activitate redusă, fără SLA (`docs/DECISIONS.md`, 2026-12-17 și 2026-12-19).
-- [x] Distribuția Android pentru V1: GitHub Releases/direct APK; Google Play rămâne opțional (`docs/DECISIONS.md`, 2026-12-17).
-- [x] Distribuția Windows pentru V1: installer descărcabil din GitHub Releases; Microsoft Store/MSIX rămâne opțional (`docs/DECISIONS.md`, 2026-12-17).
-- [x] Video: rămâne în afara V1; orice video în V1.2+ necesită întâi o decizie de cost/stocare (#60) (`docs/DECISIONS.md`, 2026-12-17).
-- [ ] Application ID Android unic și final. Codul folosește acum `com.lovely.lovely_app` în `app/android/app/build.gradle.kts`; nu publica primul APK până nu alegi valoarea finală în `docs/DECISIONS.md` (#1, #42).
-- [ ] Domeniu, URL de suport și adresă de email pentru paginile de confidențialitate și suport, emailurile Auth (Resend necesită domeniu verificat) și redirect URL-urile — încă deschis în `docs/DECISIONS.md` (#14, #46).
-- [ ] Vizibilitatea repository-ului: acum este **public**; alege public sau privat în `docs/DECISIONS.md` (#2).
+- [x] Distribuția Android pentru V1: GitHub Releases/direct APK; Google Play rămâne opțional (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Distribuția Windows pentru V1: installer descărcabil din GitHub Releases; Microsoft Store/MSIX rămâne opțional (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Video: rămâne în afara V1; orice video în V1.2+ necesită întâi o decizie de cost/stocare (#60) (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Application ID Android final pentru V1: `com.lovely.lovely_app`, valoarea deja folosită în `app/android/app/build.gradle.kts`; nu e nevoie de redenumire (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Domeniu și email de suport: fără domeniu plătit în V1; pagina de confidențialitate/suport stă pe URL-ul gratuit al hostului web, iar suportul folosește o căsuță gratuită. Valorile exacte se aleg la configurare (#14, #46) (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Vizibilitatea repository-ului: rămâne **public**, pentru runneri GitHub Actions gratuiți și GitHub Releases (`docs/DECISIONS.md`, 2026-12-19).
 
 ## 3. Supabase Free — creează proiectul, nu aplica schema draft
 
@@ -108,14 +108,15 @@ Nu aplica schema actuală peste un proiect cu date reale. Când migrația este f
 
 ## 4. Autentificare și email — configurează când începe integrarea Auth
 
-1. În Supabase, deschide **Authentication → Providers** și activează metoda aleasă: **Email + parolă** cu confirmarea emailului activată (`docs/DECISIONS.md`, 2026-12-19). Magic link/OTP nu se activează în V1.
-2. Pentru dezvoltare, folosește două adrese de email la care ai acces: una pentru fiecare partener.
-3. Pentru producție, lasă confirmarea emailului activată și configurează un SMTP propriu. Serverul SMTP implicit trimite doar 2 emailuri/oră către adresele echipei și nu este potrivit pentru utilizatori reali.
-4. Folosește un furnizor free cu SMTP, de exemplu Resend Free: 3.000 emailuri/lună, 100/zi și 3 domenii. Brevo este o alternativă, dar verifică în cont cota numerică actuală înainte de a promite o limită.
-5. După configurarea SMTP custom, Supabase permite până la 30 emailuri/oră din dashboard. Verifică domeniul de trimitere, SPF/DKIM și livrarea către ambii parteneri.
-6. Configurează **Site URL** numai după alegerea domeniului.
-7. Adaugă redirect URL-urile aplicației numai după implementarea deep-link-ului Android/Windows. Schema propusă trebuie decisă și înregistrată în platforme înainte de configurarea dashboardului.
-8. Testează crearea contului, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
+1. În Supabase, deschide **Authentication → Providers** și activează metodele alese (`docs/DECISIONS.md`, 2026-12-19): **Email + parolă** cu confirmarea emailului activată, plus **Google**. Magic link/OTP nu se activează în V1.
+2. Pentru **Google**, creează un proiect în Google Cloud Console și un OAuth Client ID de tip „Web application” (gratuit), apoi copiază Client ID/Secret în providerul Google din Supabase. Adaugă în Google Cloud redirect URL-ul Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`) și în Supabase **Site URL**/redirect URL-urile aplicației. Contul Google al ownerului este cel care creează acest client.
+3. Pentru dezvoltare, folosește două adrese de email la care ai acces: una pentru fiecare partener.
+4. Pentru producție, lasă confirmarea emailului activată și configurează un SMTP propriu. Serverul SMTP implicit trimite doar 2 emailuri/oră către adresele echipei și nu este potrivit pentru utilizatori reali.
+5. Folosește un furnizor free cu SMTP, de exemplu Resend Free: 3.000 emailuri/lună, 100/zi și 3 domenii. Resend free trimite către destinatari arbitrari numai de pe un domeniu verificat, deci fără domeniu plătit rămâne doar un cont SMTP gratuit (de exemplu un mailbox existent) sau adresa de test Resend. Brevo este o alternativă, dar verifică în cont cota numerică actuală înainte de a promite o limită.
+6. După configurarea SMTP custom, Supabase permite până la 30 emailuri/oră din dashboard. Verifică domeniul de trimitere, SPF/DKIM și livrarea către ambii parteneri.
+7. Configurează **Site URL** cu URL-ul gratuit al hostului web (fără domeniu plătit în V1); schimbă-l doar dacă ownerul cumpără ulterior un domeniu.
+8. Adaugă redirect URL-urile aplicației numai după implementarea deep-link-ului Android/Windows. Schema propusă trebuie decisă și înregistrată în platforme înainte de configurarea dashboardului.
+9. Testează crearea contului cu email + parolă, login-ul cu Google, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
 
 Nu dezactiva confirmarea emailului în producție doar pentru a scurta testarea. Emailul free este best-effort; nu promite livrare garantată.
 
@@ -168,7 +169,7 @@ FlutterFire FCM nu suportă Windows. Pe Windows folosește notificări locale to
 
 ### 8.1 Alege canalul de distribuție
 
-**Ales pentru V1 (2026-12-17, `docs/DECISIONS.md`):** GitHub Releases/direct APK. Google Play rămâne opțional, nu face parte din stack-ul gratuit.
+**Ales pentru V1 (2026-12-19, `docs/DECISIONS.md`):** GitHub Releases/direct APK. Google Play rămâne opțional, nu face parte din stack-ul gratuit.
 
 - **GitHub Releases/direct APK:** fără cost recurent. Utilizatorii trebuie să permită instalarea din surse necunoscute și să actualizeze manual; publică suma de control și instrucțiuni clare.
 - **Google Play:** cost one-time de US$25 și card. Conturile personale noi au nevoie de 12 testeri timp de 14 zile consecutive înainte de producție. Play oferă actualizări și vizibilitate, dar nu face parte din stack-ul gratuit.
@@ -204,7 +205,7 @@ Nu publica acest fișier. Verifică că aplicația folosește application ID-ul 
 
 ## 9. Windows release — necesar înainte de distribuție
 
-1. Distribuția V1 este decisă (2026-12-17, `docs/DECISIONS.md`): installer descărcabil din GitHub Releases. Microsoft Store/MSIX rămâne opțional; pașii de mai jos păstrează ambele variante.
+1. Distribuția V1 este decisă (2026-12-19, `docs/DECISIONS.md`): installer descărcabil din GitHub Releases. Microsoft Store/MSIX rămâne opțional; pașii de mai jos păstrează ambele variante.
 2. Pentru Store, verifică programul curent: la 2026-12-17, Microsoft nu percepe taxa de înregistrare Individual/Company și semnează pachetele MSIX. Confirmă condițiile în Partner Center înainte de lansare.
 3. Pentru installer direct, un certificat de semnare cumpărat separat are cost. Fără semnătură, Windows SmartScreen va afișa avertismente; nu ascunde acest lucru în instrucțiuni.
 4. Configurează numele final, publisher-ul, iconul și versiunea.
