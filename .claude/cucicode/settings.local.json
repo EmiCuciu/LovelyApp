@@ -1,7 +1,0 @@
-{
-  "chatProvider": {
-    "provider": "opencode",
-    "model": "nvidia/moonshotai/kimi-k3.1-pro"
-  },
-  "version": 1
-}

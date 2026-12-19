@@ -19,7 +19,9 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [ ] Free-tier guardrails — dashboard quota check, export/restore test and recovery plan for Supabase inactivity pause.
 
 ## Phase 1 — Trustworthy core
-- [ ] Supabase Free project + schema migration (`supabase/schema.sql`).
+- [x] Supabase Free projects created — production (`eu-west-1`) and test (`eu-central-1`); schema not applied to production yet.
+- [~] Schema migration hardened (`supabase/migrations/0001_core.sql`) — body split, two-member limit, invite RPCs, storage policies; pending test-project run.
+- [ ] RLS tests on the test project — three accounts, `supabase/tests/README.md`.
 - [ ] Auth (sign up/in/out, recovery) with Resend Free custom SMTP.
 - [ ] Couple space create/join by single-use invite.
 - [~] Local Drift schema + repositories — JSON repository in place; Drift pending.

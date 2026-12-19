@@ -45,7 +45,7 @@
 - **Email delivery:** free SMTP is best-effort and has daily/hourly limits. Verify the sending domain and test confirmation/recovery before release. Do not disable email confirmation just to avoid SMTP setup.
 - **Build and CI limits:** Cloudflare Pages builds and private GitHub Actions minutes are finite. Build web artifacts once and reuse them; do not create a deployment per commit unless needed.
 - **No production SLA:** free tiers do not guarantee availability, backups or support. V1 must keep the mandatory local export and must not claim E2EE or production-grade durability.
-- **Security boundary:** RLS, private Storage and short-lived signed URLs are required before real data. UI filtering is not a security boundary. The current `supabase/schema.sql` remains an unsafe draft until the model, invites, sealed capsules and media policies are hardened and tested with three accounts.
+- **Security boundary:** RLS, private Storage and short-lived signed URLs are required before real data. UI filtering is not a security boundary. The original draft `supabase/schema.sql` was unsafe and has been replaced by `supabase/migrations/0001_core.sql`, which must pass the three-account tests before real data.
 
 ### Review triggers
 
@@ -81,6 +81,19 @@ Checked 2026-12-17:
 - Microsoft Store developer accounts: https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account
 - Google Play registration fee: https://support.google.com/googleplay/android-developer/answer/6112435
 - F-Droid inclusion policy: https://f-droid.org/docs/Inclusion_Policy
+
+## 2026-12-19 — Supabase projects
+
+**Decision:** two Supabase Free projects in the same organisation.
+
+| Project | Purpose | Region | Project ID |
+|---|---|---|---|
+| `lovely` | production, stays empty until the schema passes tests | `eu-west-1` (West EU, Ireland) | `pndqmsyhufjlzrvooiq` |
+| `TEST-LovelyApp` | schema and RLS testing with three accounts | `eu-central-1` (Central EU, Frankfurt) | `fbdylywkzbpfbosrppfz` |
+
+The regions differ because the test project was created after the production one. It has no effect on correctness; the production project keeps `eu-west-1`, which is the region recorded as the owner decision. Credentials are stored in the owner's password manager and are not committed.
+
+Production stays empty: no tables, no bucket, no photos. The hardened migration `supabase/migrations/0001_core.sql` is applied to the test project first, verified with `supabase/tests/README.md`, and only then applied to production.
 
 ## Open decisions (need owner choice later)
 

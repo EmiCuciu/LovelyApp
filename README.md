@@ -6,7 +6,7 @@ Private memory calendar for two people (Android + Windows).
 
 - `APP_DESIGN.md` — full product design (features, UX, data model, security, roadmap).
 - `docs/` — implementation decisions and backlog.
-- `supabase/schema.sql` — draft database schema (Supabase/Postgres, RLS-first).
+- `supabase/migrations/` — versioned database migrations (Supabase/Postgres, RLS-first); `supabase/tests/` — RLS test guide.
 - `prototype/` — local visual prototype (open in browser).
 - `app/` — Flutter app (Android/Windows/web), local-first demo.
 
