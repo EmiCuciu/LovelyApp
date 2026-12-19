@@ -95,10 +95,22 @@ The regions differ because the test project was created after the production one
 
 Production stays empty: no tables, no bucket, no photos. The hardened migration `supabase/migrations/0001_core.sql` is applied to the test project first, verified with `supabase/tests/README.md`, and only then applied to production.
 
+## 2026-12-19 — Owner product decisions
+
+Recorded from the owner's answers on 2026-12-19 (owner's reply during the issue #1 run), together with the matching issue #1 items and the zero-cost V1 stack decision above. Where the owner delegated the choice ("just to work", "what is free"), the free default is recorded and marked as delegated.
+
+| Decision | Answer | Date and source |
+|---|---|---|
+| Auth method | Email + password with email confirmation, plus **Google sign-in** through Supabase Auth (Google OAuth provider). Magic link and OTP are deferred to a later version. | 2026-12-19, owner; email + password also checked in issue #1 |
+| Display name | **Varvara & Emi** is final. Technical names (`Lovely`, `lovely_app`) stay until the release/identity work (#42, #43). | 2026-12-19, owner; product name first set 2026-12-15 |
+| App icon | A **heart** mark with a pink gradient. Replaces the prototype plum `L` monogram (`prototype/index.html` `.mark`). The pink-gradient heart asset and its exports belong to the identity/release work: Android icons in #43 and web icons in #48. | 2026-12-19, owner |
+| Android application ID | Final for V1: keep the current `com.lovely.lovely_app` (`app/android/app/build.gradle.kts`). No package move is needed. An installed app's ID can never change without reinstalling. | 2026-12-19, owner delegated ("just to work"); developer keeps the existing value |
+| Android distribution | GitHub Releases/direct APK for V1 (manual updates, checksum in release notes). Google Play is not chosen for V1: it costs US$25 once and new personal accounts need 12 testers for 14 consecutive days if it is ever adopted. | 2026-12-19, owner; 2026-12-17 zero-cost V1 stack |
+| Windows distribution | Direct installer downloaded from GitHub Releases for V1. Microsoft Store/MSIX stays optional (no Individual/Company registration fee at 2026-12-17 and the Store signs packages; verify terms before release). An unsigned direct installer triggers SmartScreen warnings. | 2026-12-19, owner; 2026-12-17 zero-cost V1 stack |
+| Video | Stays out of V1 (1 GB Free Storage, 50 MB per file). Any V1.2/V2 video needs its own storage-cost decision first (#60). | 2026-12-19, owner delegated ("just to work"); 2026-12-17 zero-cost V1 stack |
+| Domain and support email | No paid domain for V1: the privacy/support page is served from the free web-host URL and support uses a free mailbox. The exact free hostname and mailbox address are chosen and entered at setup time (#14, #46, #48) and are not committed. Email delivery caveat: free Resend only sends to arbitrary users from a verified sending domain, so #14 must pick a free SMTP path (or the owner later accepts a domain cost). | 2026-12-19, owner delegated ("what is free") |
+| Repository visibility | Stays **public**, for free standard GitHub Actions runners and GitHub Releases. Never commit secrets or put them in the web build. | 2026-12-19, owner |
+
 ## Open decisions (need owner choice later)
 
-- Supabase project name and region. **Plan: Free for V1**; upgrade only when a review trigger is reached.
-- Auth method: email+password only vs also magic link / OTP.
-- Whether to allow video in V1.2 or V2 (storage cost and free-tier quota).
-- Whether to publish through Google Play (one-time fee) or direct GitHub Releases only.
-- Exact app icon/name before release.
+None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
