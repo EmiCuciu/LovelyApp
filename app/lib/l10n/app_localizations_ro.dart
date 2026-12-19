@@ -435,7 +435,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get startupConfigMissingHint =>
-      'Copiază env/example.json în env/test.json, completează valorile proiectului TEST, apoi pornește aplicația cu:';
+      'Creează env/test.json cu valorile proiectului TEST, apoi pornește aplicația cu:';
 
   @override
   String get startupConfigMissingCommand =>

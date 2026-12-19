@@ -139,7 +139,7 @@
   "perspectiveHintShort": "private until both ready",
   "startupConfigMissingTitle": "Backend configuration is missing",
   "startupConfigMissingBody": "Lovely needs a Supabase URL and anon key to start. Nothing is bundled in the app, so the build has to inject them.",
-  "startupConfigMissingHint": "Copy env/example.json to env/test.json, fill in the TEST project values, then start the app with:",
+  "startupConfigMissingHint": "Create env/test.json with the TEST project values, then start the app with:",
   "startupConfigMissingCommand": "flutter run --dart-define-from-file=env/test.json",
   "aboutTitle": "About",
   "aboutEnvironment": "Environment",

@@ -905,7 +905,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupConfigMissingHint.
   ///
   /// In en, this message translates to:
-  /// **'Copy env/example.json to env/test.json, fill in the TEST project values, then start the app with:'**
+  /// **'Create env/test.json with the TEST project values, then start the app with:'**
   String get startupConfigMissingHint;
 
   /// No description provided for @startupConfigMissingCommand.

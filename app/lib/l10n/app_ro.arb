@@ -139,7 +139,7 @@
   "perspectiveHintShort": "private până când ambele sunt gata",
   "startupConfigMissingTitle": "Lipsește configurarea backendului",
   "startupConfigMissingBody": "Lovely are nevoie de URL-ul Supabase și de cheia anon pentru a porni. Nimic nu este inclus în aplicație, așa că buildul trebuie să le injecteze.",
-  "startupConfigMissingHint": "Copiază env/example.json în env/test.json, completează valorile proiectului TEST, apoi pornește aplicația cu:",
+  "startupConfigMissingHint": "Creează env/test.json cu valorile proiectului TEST, apoi pornește aplicația cu:",
   "startupConfigMissingCommand": "flutter run --dart-define-from-file=env/test.json",
   "aboutTitle": "Despre",
   "aboutEnvironment": "Mediu",

@@ -433,7 +433,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupConfigMissingHint =>
-      'Copy env/example.json to env/test.json, fill in the TEST project values, then start the app with:';
+      'Create env/test.json with the TEST project values, then start the app with:';
 
   @override
   String get startupConfigMissingCommand =>

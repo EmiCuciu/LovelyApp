@@ -34,9 +34,8 @@ key.properties
 *.pem
 google-services.json
 
-# Local Supabase dart-define files (copy app/env/example.json)
-app/env/*.json
-!app/env/example.json
+# Local Supabase dart-define files (template in app/README.md)
+app/env/
 
 # OS
 .DS_Store

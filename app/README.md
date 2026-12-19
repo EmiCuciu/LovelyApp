@@ -17,9 +17,17 @@ flutter run -d chrome    # visual smoke target
 
 The Supabase URL and anon key are injected at build time; nothing is hard-coded.
 
-1. Copy `env/example.json` to `env/test.json` and fill in the `TEST-LovelyApp`
-   project values. `env/*.json` is git-ignored, only `env/example.json` is
-   committed.
+1. Create `env/test.json` with the `TEST-LovelyApp` project values. The whole
+   `env/` directory is git-ignored, so no real values are ever committed:
+
+```json
+{
+  "SUPABASE_URL": "https://<project-ref>.supabase.co",
+  "SUPABASE_ANON_KEY": "<anon-key>",
+  "APP_ENV": "test"
+}
+```
+
 2. Run against TEST with:
 
 ```powershell
