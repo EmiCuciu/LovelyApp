@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Values injected at build time with `--dart-define-from-file=env/<name>.json`.
@@ -64,18 +66,41 @@ class AppEnvironment {
 
   bool get isProduction => mode == AppEnvMode.production;
 
+  /// Only HTTPS is accepted: the app sends auth tokens over this origin.
   static bool _isUsableUrl(String value) {
     if (value.isEmpty || value.contains('<') || value.contains('>')) {
       return false;
     }
     final uri = Uri.tryParse(value);
-    return uri != null &&
-        (uri.scheme == 'https' || uri.scheme == 'http') &&
-        uri.host.isNotEmpty;
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
   }
 
-  static bool _isUsableKey(String value) =>
-      value.isNotEmpty && !value.contains('<') && !value.contains('>');
+  /// Accepts publishable keys and legacy `anon` JWTs, rejects secret keys.
+  static bool _isUsableKey(String value) {
+    if (value.isEmpty || value.contains('<') || value.contains('>')) {
+      return false;
+    }
+    final lower = value.toLowerCase();
+    if (lower.startsWith('sb_secret_')) {
+      return false;
+    }
+    if (lower.startsWith('sb_publishable_')) {
+      return value.length > 'sb_publishable_'.length;
+    }
+    final parts = value.split('.');
+    if (parts.length == 3) {
+      try {
+        final payload = utf8.decode(
+          base64Url.decode(base64Url.normalize(parts[1])),
+        );
+        final decoded = jsonDecode(payload);
+        return decoded is Map && decoded['role'] == 'anon';
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
 
 /// Reads the configuration compiled into this build.

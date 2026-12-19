@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Visibility;
@@ -17,6 +18,12 @@ const _prodKey = 'prod-anon-key';
 
 AppEnvironment _env(String url, String key, {String appEnv = 'test'}) =>
     AppEnvironment.fromDefines(url: url, anonKey: key, appEnv: appEnv);
+
+String _jwt(String role) {
+  String part(Map<String, Object?> value) =>
+      base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+  return '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({'role': role})}.sig';
+}
 
 Future<SharedPreferences> _mockPrefs() async {
   SharedPreferences.setMockInitialValues({});
@@ -77,6 +84,34 @@ void main() {
       );
       expect(_env(_testUrl, '   ').mode, AppEnvMode.missing);
       expect(_env(_testUrl, '<anon-key>').mode, AppEnvMode.missing);
+    });
+
+    test('rejects plain http urls', () {
+      expect(
+        _env('http://test-ref.supabase.co', _testKey).mode,
+        AppEnvMode.missing,
+      );
+      expect(
+        _env(
+          'http://test-ref.supabase.co',
+          _testKey,
+          appEnv: 'production',
+        ).mode,
+        AppEnvMode.missing,
+      );
+    });
+
+    test('accepts publishable keys and rejects secret keys', () {
+      expect(_env(_testUrl, 'sb_publishable_abc123').mode, AppEnvMode.test);
+      expect(_env(_testUrl, 'sb_publishable_').mode, AppEnvMode.missing);
+      expect(_env(_testUrl, 'sb_secret_abc123').mode, AppEnvMode.missing);
+    });
+
+    test('accepts legacy anon JWTs and rejects other roles', () {
+      expect(_env(_testUrl, _jwt('anon')).mode, AppEnvMode.test);
+      expect(_env(_testUrl, _jwt('service_role')).mode, AppEnvMode.missing);
+      expect(_env(_testUrl, _jwt('authenticated')).mode, AppEnvMode.missing);
+      expect(_env(_testUrl, 'eyJ.broken.signature').mode, AppEnvMode.missing);
     });
 
     test('reads the TEST project by default', () {

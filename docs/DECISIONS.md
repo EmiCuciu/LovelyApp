@@ -86,12 +86,12 @@ Checked 2026-12-17:
 
 **Decision:** two Supabase Free projects in the same organisation.
 
-| Project | Purpose | Region | Project ID |
-|---|---|---|---|
-| `lovely` | production, stays empty until the schema passes tests | `eu-west-1` (West EU, Ireland) | `pndqmsyhufjlzrvooiq` |
-| `TEST-LovelyApp` | schema and RLS testing with three accounts | `eu-central-1` (Central EU, Frankfurt) | `fbdlywkzbpffbosrppfz` |
+| Project | Purpose | Region |
+|---|---|---|
+| `lovely` | production, stays empty until the schema passes tests | `eu-west-1` (West EU, Ireland) |
+| `TEST-LovelyApp` | schema and RLS testing with three accounts | `eu-central-1` (Central EU, Frankfurt) |
 
-The regions differ because the test project was created after the production one. It has no effect on correctness; the production project keeps `eu-west-1`, which is the region recorded as the owner decision. Credentials are stored in the owner's password manager and are not committed.
+The regions differ because the test project was created after the production one. It has no effect on correctness; the production project keeps `eu-west-1`, which is the region recorded as the owner decision. Credentials and project references are stored in the owner's password manager and are not committed (see `docs/OWNER_SETUP.md` §3.5).
 
 Production stays empty: no tables, no bucket, no photos. The hardened migration `supabase/migrations/0001_core.sql` is applied to the test project first, verified with `supabase/tests/README.md`, and only then applied to production.
 
