@@ -1,6 +1,6 @@
 -- Lovely - V1 core schema and row level security.
 -- Apply this to a TEST project first (see supabase/tests/README.md).
--- It replaces the unsafe draft in supabase/schema.sql.
+-- It replaces an earlier unsafe draft that has been removed.
 --
 -- Design rules enforced here:
 -- 1. A couple space has at most two active members.

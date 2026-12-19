@@ -106,6 +106,14 @@ Nu aplica schema actuală peste un proiect cu date reale. Când migrația este f
 3. Rulează testele cu două conturi și verifică politicile RLS.
 4. Abia apoi aplică aceeași migrație versionată în proiectul de producție.
 
+### 3.5 Reguli pentru repository-ul public
+
+Repository-ul este public (vezi `docs/DECISIONS.md`): tot ce se commitează este vizibil pentru oricine, inclusiv în istoric.
+
+- Nu commita referințe de proiect Supabase, adrese de email, keystore-uri (`*.keystore`, `*.jks`, `key.properties`), chei private (`*.pem`), `google-services.json` sau fișiere `.env`.
+- Logurile și artefactele GitHub Actions sunt lizibile public. CI nu trebuie să afișeze secrete și nu trebuie să încarce artefacte care le conțin. `checks.yml` nu folosește acum secrete și nu încarcă artefacte; păstrează așa.
+- Dacă un secret a fost commitat, consideră-l compromis: rotește-l, apoi decide împreună cu proprietarul dacă se rescrie istoricul.
+
 ## 4. Autentificare și email — configurează când începe integrarea Auth
 
 1. În Supabase, deschide **Authentication → Providers** și activează metodele alese (`docs/DECISIONS.md`, 2026-12-19): **Email + parolă** cu confirmarea emailului activată, plus **Google**. Magic link/OTP nu se activează în V1.
