@@ -38,7 +38,7 @@ V1 has no mandatory recurring infrastructure cost. Supabase Free includes 500 MB
 - Flutter app: scaffolded at `app/` with calendar, day page, add flows, perspectives, capsules, milestones, On this day, trash, EN/RO, themes, bundled fonts, and ZIP export with journal and local photos.
 - Checks: `flutter analyze` clean, `flutter test` passing, web/APK/Windows builds passing, headless Chrome render with no JS errors.
 - Toolchain: Flutter 3.38.5, JDK 17, Android SDK 36 + licenses, Visual Studio 2022 C++ workload — all installed and green in `flutter doctor`.
-- Backend: Supabase Free is the chosen V1 backend, but it is not connected yet. The schema is an unsafe draft pending model/RLS hardening and must not be applied to production data. Local demo uses SharedPreferences.
+- Backend: Supabase Free is the chosen V1 backend, but it is not connected yet. The schema is `supabase/migrations/0001_core.sql`; it is not applied yet and must first pass the three-account tests in `supabase/tests/README.md`, and must not be applied to production data before that. Local demo uses SharedPreferences.
 - Free-tier guardrails: Supabase Free can pause after 7 days of low activity; exports and restore tests are mandatory. Cloudflare Pages is only for the optional web build.
 - Windows build note: on this machine Dart 3.10.4 cannot create symlinks on the D: drive. Workaround: plugin folders in `app/windows/flutter/ephemeral/.plugin_symlinks` are copied, and the local Flutter tool was patched to accept real directories there. No repo files depend on this patch.
 
