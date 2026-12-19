@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/app_env.dart';
 import '../core/export.dart';
 import '../data/app_state.dart';
 import 'widgets.dart';
@@ -14,6 +15,7 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final data = ref.watch(appDataProvider);
+    final environment = ref.watch(appEnvironmentProvider);
 
     Future<void> exportArchive() async {
       try {
@@ -175,6 +177,42 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionTitle(l10n.aboutTitle),
+                const SizedBox(height: 12),
+                _SettingRow(
+                  label: l10n.aboutEnvironment,
+                  value: _environmentLabel(environment, l10n),
+                ),
+                if (environment.mode == AppEnvMode.test) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(
+                      avatar: Icon(
+                        Icons.science_outlined,
+                        size: 16,
+                        color: scheme.onError,
+                      ),
+                      label: Text(l10n.environmentTestWarning),
+                      backgroundColor: scheme.error,
+                      labelStyle: TextStyle(
+                        color: scheme.onError,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      side: BorderSide.none,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: 18),
           Text(
             'Lovely · ${l10n.tagline}',
@@ -186,6 +224,13 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _environmentLabel(AppEnvironment environment, AppLocalizations l10n) =>
+    switch (environment.mode) {
+      AppEnvMode.test => l10n.environmentTestLabel,
+      AppEnvMode.production => l10n.environmentProductionLabel,
+      AppEnvMode.missing => l10n.environmentMissingLabel,
+    };
 
 class _SettingRow extends StatelessWidget {
   final String label;

@@ -1,0 +1,83 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.5
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter test
+
+      # The generated file stays in $RUNNER_TEMP and is never printed. Both
+      # values are masked before anything else runs, and the step fails when a
+      # secret is missing instead of shipping a production build without a
+      # backend.
+      - name: Prepare production configuration
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          Write-Host "::add-mask::$env:SUPABASE_URL"
+          Write-Host "::add-mask::$env:SUPABASE_ANON_KEY"
+          if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:SUPABASE_ANON_KEY)) {
+            throw 'SUPABASE_URL and SUPABASE_ANON_KEY secrets are required for release builds.'
+          }
+          $config = [ordered]@{
+            SUPABASE_URL      = $env:SUPABASE_URL
+            SUPABASE_ANON_KEY = $env:SUPABASE_ANON_KEY
+            APP_ENV           = 'production'
+          } | ConvertTo-Json
+          $path = Join-Path $env:RUNNER_TEMP 'env-production.json'
+          Set-Content -Path $path -Value $config -Encoding utf8NoBOM
+          "APP_ENV_FILE=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8NoBOM
+
+      - name: Build Android release
+        shell: pwsh
+        run: flutter build apk --release --dart-define-from-file="$env:APP_ENV_FILE"
+
+      - name: Build Windows release
+        shell: pwsh
+        run: flutter build windows --release --dart-define-from-file="$env:APP_ENV_FILE"
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovely-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovely-windows
+          path: app/build/windows/x64/runner/Release/
+          if-no-files-found: error
+
+      - name: Remove production configuration
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:APP_ENV_FILE -and (Test-Path $env:APP_ENV_FILE)) {
+            Remove-Item $env:APP_ENV_FILE -Force
+          }

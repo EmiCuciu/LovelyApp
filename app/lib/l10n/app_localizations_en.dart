@@ -423,4 +423,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get perspectiveHintShort => 'private until both ready';
+
+  @override
+  String get startupConfigMissingTitle => 'Backend configuration is missing';
+
+  @override
+  String get startupConfigMissingBody =>
+      'Lovely needs a Supabase URL and anon key to start. Nothing is bundled in the app, so the build has to inject them.';
+
+  @override
+  String get startupConfigMissingHint =>
+      'Copy env/example.json to env/test.json, fill in the TEST project values, then start the app with:';
+
+  @override
+  String get startupConfigMissingCommand =>
+      'flutter run --dart-define-from-file=env/test.json';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutEnvironment => 'Environment';
+
+  @override
+  String get environmentTestLabel => 'TEST';
+
+  @override
+  String get environmentProductionLabel => 'PRODUCTION';
+
+  @override
+  String get environmentMissingLabel => 'Not configured';
+
+  @override
+  String get environmentTestWarning => 'TEST environment';
 }
