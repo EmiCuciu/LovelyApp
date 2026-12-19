@@ -1,0 +1,20 @@
+{
+  "components": [
+    {
+      "id": "LovelyApp",
+      "kind": "app",
+      "stack": "unknown",
+      "path": "."
+    }
+  ],
+  "branches": {
+    "base": "main",
+    "protected": [
+      "main"
+    ],
+    "naming": {
+      "ticket": "feature/{ticket}-{slug}",
+      "no_ticket": "chore/{slug}"
+    }
+  }
+}

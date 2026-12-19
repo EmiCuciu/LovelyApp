@@ -1,0 +1,385 @@
+import 'dart:convert';
+
+enum EntryKind { note, capsule, milestone }
+
+enum Visibility { shared, private, sealed, secretCapsule }
+
+extension EntryKindX on EntryKind {
+  String get name => switch (this) {
+    EntryKind.note => 'note',
+    EntryKind.capsule => 'capsule',
+    EntryKind.milestone => 'milestone',
+  };
+  static EntryKind from(String value) => switch (value) {
+    'capsule' => EntryKind.capsule,
+    'milestone' => EntryKind.milestone,
+    _ => EntryKind.note,
+  };
+}
+
+extension VisibilityX on Visibility {
+  String get name => switch (this) {
+    Visibility.shared => 'shared',
+    Visibility.private => 'private',
+    Visibility.sealed => 'sealed',
+    Visibility.secretCapsule => 'secretCapsule',
+  };
+  static Visibility from(String value) => switch (value) {
+    'private' => Visibility.private,
+    'sealed' => Visibility.sealed,
+    'secretCapsule' => Visibility.secretCapsule,
+    _ => Visibility.shared,
+  };
+}
+
+class MemoryEntry {
+  final String id;
+  final String day;
+  final String author;
+  final EntryKind kind;
+  final Visibility visibility;
+  final String body;
+  final String? bodyKey;
+  final String title;
+  final String? titleKey;
+  final String? revealDate;
+  final bool capsuleVisibleToPartner;
+  final String recurrence;
+  final List<String> photos;
+  final List<String> photoUrls;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+
+  const MemoryEntry({
+    required this.id,
+    required this.day,
+    this.author = 'Alex',
+    this.kind = EntryKind.note,
+    this.visibility = Visibility.shared,
+    this.body = '',
+    this.bodyKey,
+    this.title = '',
+    this.titleKey,
+    this.revealDate,
+    this.capsuleVisibleToPartner = true,
+    this.recurrence = 'none',
+    this.photos = const [],
+    this.photoUrls = const [],
+    required this.createdAt,
+    this.deletedAt,
+  });
+
+  bool get isDeleted => deletedAt != null;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'day': day,
+    'author': author,
+    'kind': kind.name,
+    'visibility': visibility.name,
+    'body': body,
+    'bodyKey': bodyKey,
+    'title': title,
+    'titleKey': titleKey,
+    'revealDate': revealDate,
+    'capsuleVisibleToPartner': capsuleVisibleToPartner,
+    'recurrence': recurrence,
+    'photos': photos,
+    'photoUrls': photoUrls,
+    'createdAt': createdAt.toIso8601String(),
+    'deletedAt': deletedAt?.toIso8601String(),
+  };
+
+  factory MemoryEntry.fromJson(Map<String, dynamic> json) => MemoryEntry(
+    id: json['id'] as String,
+    day: json['day'] as String,
+    author: json['author'] as String? ?? 'Alex',
+    kind: EntryKindX.from(json['kind'] as String? ?? 'note'),
+    visibility: VisibilityX.from(json['visibility'] as String? ?? 'shared'),
+    body: json['body'] as String? ?? '',
+    bodyKey: json['bodyKey'] as String?,
+    title: json['title'] as String? ?? '',
+    titleKey: json['titleKey'] as String?,
+    revealDate: json['revealDate'] as String?,
+    capsuleVisibleToPartner: json['capsuleVisibleToPartner'] as bool? ?? true,
+    recurrence: json['recurrence'] as String? ?? 'none',
+    photos: (json['photos'] as List<dynamic>? ?? [])
+        .map((e) => e.toString())
+        .toList(),
+    photoUrls: (json['photoUrls'] as List<dynamic>? ?? [])
+        .map((e) => e.toString())
+        .toList(),
+    createdAt:
+        DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+    deletedAt: json['deletedAt'] == null
+        ? null
+        : DateTime.tryParse(json['deletedAt'] as String),
+  );
+
+  MemoryEntry copyWith({
+    String? body,
+    String? title,
+    Visibility? visibility,
+    String? revealDate,
+    bool? capsuleVisibleToPartner,
+    List<String>? photos,
+    DateTime? deletedAt,
+  }) => MemoryEntry(
+    id: id,
+    day: day,
+    author: author,
+    kind: kind,
+    visibility: visibility ?? this.visibility,
+    body: body ?? this.body,
+    bodyKey: body == null ? bodyKey : null,
+    title: title ?? this.title,
+    titleKey: title == null ? titleKey : null,
+    revealDate: revealDate ?? this.revealDate,
+    capsuleVisibleToPartner:
+        capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
+    recurrence: recurrence,
+    photos: photos ?? this.photos,
+    photoUrls: photoUrls,
+    createdAt: createdAt,
+    deletedAt: deletedAt,
+  );
+}
+
+class Perspective {
+  final String day;
+  final String author;
+  final String body;
+  final String? bodyKey;
+  final bool ready;
+  final bool revealedEarly;
+
+  const Perspective({
+    required this.day,
+    required this.author,
+    this.body = '',
+    this.bodyKey,
+    this.ready = false,
+    this.revealedEarly = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'day': day,
+    'author': author,
+    'body': body,
+    'bodyKey': bodyKey,
+    'ready': ready,
+    'revealedEarly': revealedEarly,
+  };
+
+  factory Perspective.fromJson(Map<String, dynamic> json) => Perspective(
+    day: json['day'] as String,
+    author: json['author'] as String,
+    body: json['body'] as String? ?? '',
+    bodyKey: json['bodyKey'] as String?,
+    ready: json['ready'] as bool? ?? false,
+    revealedEarly: json['revealedEarly'] as bool? ?? false,
+  );
+
+  Perspective copyWith({bool? ready, bool? revealedEarly, String? body}) =>
+      Perspective(
+        day: day,
+        author: author,
+        body: body ?? this.body,
+        bodyKey: body == null ? bodyKey : null,
+        ready: ready ?? this.ready,
+        revealedEarly: revealedEarly ?? this.revealedEarly,
+      );
+}
+
+class AppData {
+  final List<MemoryEntry> entries;
+  final List<Perspective> perspectives;
+  final List<String> openedCapsules;
+  final String locale;
+  final String themeMode;
+  final bool discreet;
+  final bool welcomeSeen;
+  final int viewYear;
+  final int viewMonth;
+  final int selectedDay;
+
+  const AppData({
+    this.entries = const [],
+    this.perspectives = const [],
+    this.openedCapsules = const [],
+    this.locale = 'en',
+    this.themeMode = 'light',
+    this.discreet = false,
+    this.welcomeSeen = false,
+    this.viewYear = 2026,
+    this.viewMonth = 12,
+    this.selectedDay = 12,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'version': 1,
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'perspectives': perspectives.map((e) => e.toJson()).toList(),
+    'openedCapsules': openedCapsules,
+    'locale': locale,
+    'themeMode': themeMode,
+    'discreet': discreet,
+    'welcomeSeen': welcomeSeen,
+    'viewYear': viewYear,
+    'viewMonth': viewMonth,
+    'selectedDay': selectedDay,
+  };
+
+  factory AppData.fromJson(Map<String, dynamic> json) => AppData(
+    entries: (json['entries'] as List<dynamic>? ?? [])
+        .map((e) => MemoryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    perspectives: (json['perspectives'] as List<dynamic>? ?? [])
+        .map((e) => Perspective.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    openedCapsules: (json['openedCapsules'] as List<dynamic>? ?? [])
+        .map((e) => e.toString())
+        .toList(),
+    locale: json['locale'] as String? ?? 'en',
+    themeMode: json['themeMode'] as String? ?? 'light',
+    discreet: json['discreet'] as bool? ?? false,
+    welcomeSeen: json['welcomeSeen'] as bool? ?? false,
+    viewYear: json['viewYear'] as int? ?? 2026,
+    viewMonth: json['viewMonth'] as int? ?? 12,
+    selectedDay: json['selectedDay'] as int? ?? 12,
+  );
+
+  AppData copyWith({
+    List<MemoryEntry>? entries,
+    List<Perspective>? perspectives,
+    List<String>? openedCapsules,
+    String? locale,
+    String? themeMode,
+    bool? discreet,
+    bool? welcomeSeen,
+    int? viewYear,
+    int? viewMonth,
+    int? selectedDay,
+  }) => AppData(
+    entries: entries ?? this.entries,
+    perspectives: perspectives ?? this.perspectives,
+    openedCapsules: openedCapsules ?? this.openedCapsules,
+    locale: locale ?? this.locale,
+    themeMode: themeMode ?? this.themeMode,
+    discreet: discreet ?? this.discreet,
+    welcomeSeen: welcomeSeen ?? this.welcomeSeen,
+    viewYear: viewYear ?? this.viewYear,
+    viewMonth: viewMonth ?? this.viewMonth,
+    selectedDay: selectedDay ?? this.selectedDay,
+  );
+
+  factory AppData.seed() {
+    final now = DateTime.now();
+    MemoryEntry entry(
+      String day,
+      EntryKind kind, {
+      String id = '',
+      String title = '',
+      String? titleKey,
+      String body = '',
+      String? bodyKey,
+      Visibility visibility = Visibility.shared,
+      String? revealDate,
+      String recurrence = 'none',
+      List<String> photoUrls = const [],
+    }) => MemoryEntry(
+      id: id.isEmpty ? 'seed-$day-$kind-${titleKey ?? title}' : id,
+      day: day,
+      kind: kind,
+      title: title,
+      titleKey: titleKey,
+      body: body,
+      bodyKey: bodyKey,
+      visibility: visibility,
+      revealDate: revealDate,
+      recurrence: recurrence,
+      photoUrls: photoUrls,
+      createdAt: now,
+    );
+
+    return AppData(
+      entries: [
+        entry(
+          '2026-12-08',
+          EntryKind.milestone,
+          title: 'Pizza place we love',
+          titleKey: 'milestoneDateNight',
+          recurrence: 'monthly',
+        ),
+        entry(
+          '2026-12-12',
+          EntryKind.note,
+          body: 'We took the long way home and talked about everything.',
+          bodyKey: 'demoSharedNote',
+          photoUrls: const [
+            'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=900&q=80&auto=format&fit=crop',
+          ],
+        ),
+        entry(
+          '2026-12-22',
+          EntryKind.note,
+          body: 'Sunday pancakes and slow music.',
+        ),
+        entry(
+          '2026-12-24',
+          EntryKind.capsule,
+          body: 'Open this when winter feels long.',
+          bodyKey: 'capsuleDefaultNote',
+          revealDate: '2026-12-30',
+        ),
+        entry(
+          '2026-12-30',
+          EntryKind.milestone,
+          title: 'Our anniversary',
+          titleKey: 'milestoneAnniversary',
+          recurrence: 'yearly',
+        ),
+        entry(
+          '2027-02-14',
+          EntryKind.milestone,
+          title: 'Vienna weekend',
+          titleKey: 'milestoneTrip',
+        ),
+        entry(
+          '2024-04-08',
+          EntryKind.milestone,
+          title: 'Where it started',
+          titleKey: 'milestoneFirstDate',
+          recurrence: 'yearly',
+        ),
+      ],
+      perspectives: const [
+        Perspective(
+          day: '2026-12-12',
+          author: 'Alex',
+          body: 'I loved how easy today felt. No plans, just us.',
+          bodyKey: 'alexNote',
+          ready: true,
+        ),
+        Perspective(
+          day: '2026-12-12',
+          author: 'Mia',
+          body: 'Me too. I want to remember this.',
+          bodyKey: 'miaNote',
+        ),
+      ],
+    );
+  }
+
+  String encode() => jsonEncode(toJson());
+
+  static AppData decode(String raw) {
+    try {
+      return AppData.fromJson(
+        Map<String, dynamic>.from(jsonDecode(raw) as Map),
+      );
+    } catch (_) {
+      return AppData.seed();
+    }
+  }
+}

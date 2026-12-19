@@ -1,0 +1,45 @@
+# Lovely — Flutter app
+
+Local-first Flutter app for Android and Windows, plus a web target used for smoke tests and browser export.
+
+## Run
+
+```powershell
+flutter pub get
+flutter gen-l10n
+flutter analyze
+flutter test
+flutter run -d windows   # needs Visual Studio "Desktop development with C++"
+flutter run -d chrome    # visual smoke target
+```
+
+## What works now (local demo)
+
+- Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.
+- Day detail with a cover from available photos, shared notes, photos, two perspectives, and time capsules.
+- Editors for notes, photos, milestones, and capsules that preserve existing entry metadata and per-kind state.
+- Trash with restore, permanent-deletion confirmation, and automatic expiry after 30 days.
+- Memories search, live On this day results, and Dates with one-off/monthly/yearly countdowns.
+- EN/RO interface (ARB in `lib/l10n`), light/dark themes, and discreet text/photo previews.
+- ZIP export with `data.json`, a readable journal, and local photos on native platforms and in the browser.
+- Responsive shell with navigation rail on desktop and bottom navigation on mobile.
+
+## Architecture
+
+- `lib/data/models.dart` — entries, perspectives, and app state with JSON serialization.
+- `lib/data/app_state.dart` — Riverpod notifier, SharedPreferences persistence, and trash retention.
+- `lib/core/date_logic.dart` — tested recurrence, On this day, and capsule reveal rules.
+- `lib/core/export_content.dart` — shared ZIP content for native and web exports.
+- `lib/core/router.dart` — go_router routes behind a responsive shell.
+- `lib/core/theme.dart` — design tokens from `../APP_DESIGN.md`.
+- `lib/l10n` — ARB sources and generated localizations.
+- `lib/ui` — screens and reusable widgets.
+
+## Not wired yet
+
+- Supabase auth, couple spaces, sync queue, and production-safe RLS.
+- Drift/SQLite; the local demo uses JSON persistence behind `AppDataNotifier`.
+- Cloud photo upload/originals, push notifications, mood/location/cover editing, and E2EE.
+- Real partner privacy enforcement: current visibility filtering is local demo behavior, not a server security boundary.
+
+See `../docs/BACKLOG.md` for remaining V1 work and `../docs/OWNER_SETUP.md` for owner-only configuration.

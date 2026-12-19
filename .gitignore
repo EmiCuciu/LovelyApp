@@ -1,0 +1,42 @@
+# Local tool settings
+.claude/cucicode/*.local.json
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.melos_tool/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Platform build outputs
+android/.gradle/
+android/local.properties
+android/**/GeneratedPluginRegistrant.*
+ios/Flutter/ephemeral/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Secrets / env
+.env
+.env.*
+*.keystore
+*.jks
+key.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tool/workspace
+.openidea/
+
+.mine/

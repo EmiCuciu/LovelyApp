@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lovely — Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <div class="mark">L</div>
+        <div>
+          <div class="brand-name">Lovely</div>
+          <div class="brand-tag" data-i18n="brand.tag">Our days, our story</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="calendar">
+          <span class="icon">▦</span><span data-i18n="nav.calendar">Calendar</span>
+        </button>
+        <button class="nav-item" data-view="memories">
+          <span class="icon">♡</span><span data-i18n="nav.memories">Memories</span>
+        </button>
+        <button class="nav-item" data-view="dates">
+          <span class="icon">★</span><span data-i18n="nav.dates">Dates</span>
+        </button>
+        <button class="nav-item" data-view="us">
+          <span class="icon">⚙</span><span data-i18n="nav.us">Us</span>
+        </button>
+      </nav>
+      <div class="rail-footer">
+        <div class="couple-pill">
+          <div class="avatars"><span>A</span><span>M</span></div>
+          <div class="couple-meta">
+            <div class="couple-name">Alex & Mia</div>
+            <div class="couple-sub" data-i18n="couple.sub">Private space · synced</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="topbar-month">December 2026</p>
+          <h1 id="page-title">Calendar</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="search">
+            <span class="search-icon">⌕</span>
+            <input id="search" type="text" data-i18n-placeholder="search.placeholder" placeholder="Search memories..." aria-label="Search memories" />
+          </div>
+          <button class="btn ghost" id="discreet-btn" aria-pressed="false" title="Hide previews" data-i18n="action.discreet">Discreet</button>
+          <button class="btn ghost" id="today-btn" data-i18n="action.today">Today</button>
+          <button class="btn primary" id="add-btn" data-i18n="action.add">+ Add memory</button>
+        </div>
+      </header>
+
+      <section class="content view active" id="view-calendar">
+        <div class="calendar-layout">
+          <div class="panel calendar-panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="month-label">December 2026</h2>
+                <p class="muted" id="month-sub">A quiet month, full of little things.</p>
+              </div>
+              <div class="month-nav">
+                <button class="icon-btn" aria-label="Previous month" id="prev-month">‹</button>
+                <button class="icon-btn" aria-label="Next month" id="next-month">›</button>
+              </div>
+            </div>
+            <div class="weekday-row">
+              <span data-i18n="week.mon">Mon</span><span data-i18n="week.tue">Tue</span><span data-i18n="week.wed">Wed</span><span data-i18n="week.thu">Thu</span><span data-i18n="week.fri">Fri</span><span data-i18n="week.sat">Sat</span><span data-i18n="week.sun">Sun</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+            <div class="calendar-legend">
+              <span><i class="dot photo"></i><span data-i18n="legend.photo">Photo memory</span></span>
+              <span><i class="dot milestone"></i><span data-i18n="legend.milestone">Milestone</span></span>
+              <span><i class="dot capsule"></i><span data-i18n="legend.capsule">Time capsule</span></span>
+            </div>
+          </div>
+
+          <div class="panel day-panel">
+            <div class="day-cover" id="day-cover">
+              <div class="day-cover-overlay">
+                <p class="eyebrow light" id="day-date-label">Saturday, 12 December</p>
+                <h2 id="day-title">A slow day together</h2>
+                <div class="day-meta">
+                  <span class="chip mood" id="day-mood">Calm</span>
+                  <span class="chip subtle" id="day-location">Bucharest</span>
+                </div>
+              </div>
+            </div>
+            <div class="day-body">
+              <div class="section-block">
+                <div class="section-head">
+                  <h3 data-i18n="section.note">Shared note</h3>
+                  <span class="sync" id="sync-state">Synced</span>
+                </div>
+                <p class="note" id="day-note"></p>
+                <p class="note-author" id="day-author"></p>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3 data-i18n="section.photos">Photos</h3>
+                  <span class="muted small" id="photo-count"></span>
+                </div>
+                <div class="photo-strip" id="photo-strip"></div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3 data-i18n="section.perspectives">Our perspectives</h3>
+                  <span class="muted small" data-i18n="perspectives.hint">private until both ready</span>
+                </div>
+                <div class="perspectives">
+                  <div class="perspective-card">
+                    <div class="perspective-top">
+                      <span class="who">Alex</span>
+                      <span class="status ready" id="alex-status">Ready</span>
+                    </div>
+                    <p id="alex-note">“I loved how easy today felt. No plans, just us.”</p>
+                  </div>
+                  <div class="perspective-card sealed-card" id="mia-card">
+                    <div class="perspective-top">
+                      <span class="who">Mia</span>
+                      <span class="status sealed" id="mia-status">Sealed</span>
+                    </div>
+                    <p class="sealed-msg" id="mia-note">Waiting for Mia to mark ready…</p>
+                    <button class="mini-btn" id="reveal-mia-btn" data-i18n="action.markReady">Mark Mia ready (demo)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-head">
+                  <h3 data-i18n="section.capsule">Time capsule</h3>
+                </div>
+                <div class="capsule" id="capsule-card">
+                  <div class="capsule-icon">⏳</div>
+                  <div class="capsule-copy">
+                    <div class="capsule-title" id="capsule-title">A note is waiting for 24 Dec 2026</div>
+                    <div class="muted small" id="capsule-sub">Hidden until reveal date.</div>
+                  </div>
+                  <button class="mini-btn" id="open-capsule-btn">Open demo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-memories">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="memories.title">On this day & memories</h2>
+              <p class="muted" data-i18n="memories.sub">Revisit moments you saved together.</p>
+            </div>
+          </div>
+
+          <div class="on-this-day">
+            <div class="on-this-day-badge" data-i18n="onthisday.badge">On this day · 1 year ago</div>
+            <div class="on-this-day-card">
+              <div class="on-this-day-photo" style="background-image:url('https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=900&q=80&auto=format&fit=crop')"></div>
+              <div class="on-this-day-body">
+                <p class="eyebrow">12 December 2025</p>
+                <h3 data-i18n="onthisday.title">The walk that became a tradition</h3>
+                <p class="muted" data-i18n="onthisday.body">You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.</p>
+                <button class="btn ghost small-btn" id="open-on-this-day" data-i18n="action.openMemory">Open memory</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="memory-list" id="memory-list"></div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-dates">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="dates.title">Dates & milestones</h2>
+              <p class="muted" data-i18n="dates.sub">The big days, and the sweet little ones.</p>
+            </div>
+          </div>
+          <div class="dates-grid" id="dates-grid"></div>
+        </div>
+      </section>
+
+      <section class="content view" id="view-us">
+        <div class="panel full-panel">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="us.title">Us</h2>
+              <p class="muted" data-i18n="us.sub">Private, calm, and just for two.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="setting-card">
+              <h3 data-i18n="privacy.title">Privacy</h3>
+              <p class="muted" data-i18n="privacy.sub">Discreet notifications, app lock, export, trash.</p>
+              <div class="setting-row"><span data-i18n="privacy.notifications">Discreet notifications</span><span class="toggle on" data-i18n="common.on">On</span></div>
+              <div class="setting-row"><span data-i18n="privacy.previews">Hide previews in app switcher</span><span class="toggle on" data-i18n="common.on">On</span></div>
+              <div class="setting-row"><span data-i18n="privacy.appLock">App lock</span><span class="toggle" data-i18n="common.off">Off</span></div>
+            </div>
+            <div class="setting-card">
+              <h3 data-i18n="space.title">Space</h3>
+              <p class="muted" data-i18n="space.sub">Two people. One shared story.</p>
+              <div class="setting-row"><span data-i18n="space.members">Members</span><span>Alex, Mia</span></div>
+              <div class="setting-row">
+                <span data-i18n="space.language">Language</span>
+                <div class="segmented" role="group" aria-label="Language">
+                  <button class="seg active" data-lang="en">EN</button>
+                  <button class="seg" data-lang="ro">RO</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="space.theme">Appearance</span>
+                <div class="segmented" role="group" aria-label="Appearance">
+                  <button class="seg active" data-theme-choice="light" data-i18n="theme.light">Light</button>
+                  <button class="seg" data-theme-choice="dark" data-i18n="theme.dark">Dark</button>
+                </div>
+              </div>
+              <div class="setting-row"><span data-i18n="space.export">Export memories</span><button class="mini-btn inline-btn" id="export-demo-btn" data-i18n="action.exportDemo">Export demo JSON</button></div>
+              <div class="setting-row"><span data-i18n="space.demoData">Demo data</span><button class="mini-btn inline-btn" id="reset-demo-btn" data-i18n="action.resetDemo">Reset local demo</button></div>
+            </div>
+            <div class="setting-card wide">
+              <h3 data-i18n="trash.title">Trash</h3>
+              <p class="muted" data-i18n="trash.sub">Deleted demo items stay here until you restore or empty them.</p>
+              <div class="trash-list" id="trash-list"></div>
+              <button class="mini-btn" id="empty-trash-btn" data-i18n="action.emptyTrash">Empty trash (demo)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="add-modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="modal-date">Selected day</p>
+          <h3 data-i18n="modal.title">Add to this day</h3>
+        </div>
+        <button class="icon-btn" id="close-modal" aria-label="Close">×</button>
+      </div>
+      <p class="muted" data-i18n="modal.demoSave">Demo save: stored on this device (localStorage).</p>
+      <div class="type-tabs" role="tablist" aria-label="Memory type">
+        <button class="type-tab active" data-type="note" type="button" data-i18n="tab.note">Note</button>
+        <button class="type-tab" data-type="capsule" type="button" data-i18n="tab.capsule">Time capsule</button>
+        <button class="type-tab" data-type="milestone" type="button" data-i18n="tab.milestone">Milestone</button>
+      </div>
+      <label class="field-label" for="note-input" id="note-label">Note</label>
+      <textarea id="note-input" class="note-input" rows="5" placeholder="Write a small memory..."></textarea>
+      <div id="capsule-fields" class="extra-fields">
+        <label class="field-label" for="reveal-date" data-i18n="modal.revealDate">Reveal date</label>
+        <input id="reveal-date" class="text-input" type="date" />
+        <label class="check-row">
+          <input id="capsule-visible" type="checkbox" checked />
+          <span data-i18n="modal.capsuleVisible">Partner can see that a capsule exists</span>
+        </label>
+      </div>
+      <div id="milestone-fields" class="extra-fields">
+        <label class="field-label" for="milestone-title" data-i18n="modal.milestoneTitle">Milestone title</label>
+        <input id="milestone-title" class="text-input" type="text" placeholder="e.g. Our anniversary" data-i18n-placeholder="modal.milestonePlaceholder" />
+      </div>
+      <label class="field-label" for="photo-input" data-i18n="modal.photo">Photo (optional)</label>
+      <input id="photo-input" class="file-input" type="file" accept="image/*" />
+      <p class="muted small" id="photo-hint">Small demo photo saved locally.</p>
+      <div class="visibility-row">
+        <span class="field-label" data-i18n="modal.visibility">Visibility</span>
+        <div class="visibility-tabs" role="group" aria-label="Visibility">
+          <button class="vis-tab active" data-visibility="shared" type="button" data-i18n="visibility.shared">Shared</button>
+          <button class="vis-tab" data-visibility="private" type="button" data-i18n="visibility.private">Only me</button>
+          <button class="vis-tab" data-visibility="sealed" type="button" data-i18n="visibility.sealed">Sealed</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn danger ghost" id="delete-memory-btn" type="button" data-i18n="action.delete">Delete</button>
+        <div class="modal-actions-right">
+          <button class="btn ghost" id="cancel-modal" type="button" data-i18n="action.cancel">Cancel</button>
+          <button class="btn primary" id="save-note-btn" type="button" data-i18n="action.saveMemory">Save memory</button>
+        </div>
+      </div>
+      <p class="save-feedback" id="save-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="modal" id="story-modal" aria-hidden="true">
+    <div class="modal-card story-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">On this day · 12 December 2025</p>
+          <h3 data-i18n="onthisday.title">The walk that became a tradition</h3>
+        </div>
+        <button class="icon-btn" id="close-story" aria-label="Close">×</button>
+      </div>
+      <div class="story-photo" style="background-image:url('https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=1200&q=80&auto=format&fit=crop')"></div>
+      <p class="note" style="margin-top:16px;" data-i18n="onthisday.body">You grabbed hot chocolate and walked until the streets got quiet. A small day that still feels warm.</p>
+      <p class="note-author" data-i18n="onthisday.saved">Saved memory · 1 year ago</p>
+    </div>
+  </div>
+
+  <div class="modal" id="lightbox" aria-hidden="true">
+    <div class="modal-card lightbox-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="lightbox-date">Photo</p>
+          <h3 id="lightbox-title">Memory photo</h3>
+        </div>
+        <button class="icon-btn" id="close-lightbox" aria-label="Close">×</button>
+      </div>
+      <img id="lightbox-img" class="lightbox-img" alt="Memory photo" />
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mobile-nav-item active" data-view="calendar"><span>▦</span><small data-i18n="nav.calendar">Calendar</small></button>
+    <button class="mobile-nav-item" data-view="memories"><span>♡</span><small data-i18n="nav.memories">Memories</small></button>
+    <button class="mobile-nav-item" data-view="dates"><span>★</span><small data-i18n="nav.dates">Dates</small></button>
+    <button class="mobile-nav-item" data-view="us"><span>⚙</span><small data-i18n="nav.us">Us</small></button>
+  </nav>
+
+  <div class="welcome" id="welcome">
+    <div class="welcome-card">
+      <p class="eyebrow" data-i18n="welcome.eyebrow">Lovely prototype</p>
+      <h3 data-i18n="welcome.title">Private memory calendar for two.</h3>
+      <p class="muted" data-i18n="welcome.body">Demo only: data stays in this browser. Try adding a memory, opening the capsule, and switching to Discreet mode.</p>
+      <div class="modal-actions-right" style="margin-top:16px;">
+        <button class="btn primary" id="welcome-close" data-i18n="welcome.start">Start exploring</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

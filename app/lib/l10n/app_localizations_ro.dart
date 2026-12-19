@@ -1,0 +1,428 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Romanian Moldavian Moldovan (`ro`).
+class AppLocalizationsRo extends AppLocalizations {
+  AppLocalizationsRo([String locale = 'ro']) : super(locale);
+
+  @override
+  String get appTitle => 'Lovely';
+
+  @override
+  String get tagline => 'Zilele noastre, povestea noastră';
+
+  @override
+  String get navCalendar => 'Calendar';
+
+  @override
+  String get navMemories => 'Amintiri';
+
+  @override
+  String get navDates => 'Date';
+
+  @override
+  String get navUs => 'Noi';
+
+  @override
+  String get addMemory => '+ Adaugă amintire';
+
+  @override
+  String get today => 'Azi';
+
+  @override
+  String get searchHint => 'Caută amintiri...';
+
+  @override
+  String get discreet => 'Discret';
+
+  @override
+  String get discreetOn => 'Discret activ';
+
+  @override
+  String get monthHintDec => 'O lună liniștită, plină de lucruri mici.';
+
+  @override
+  String get monthHintJan => 'O lună nouă. Adaugă prima amintire.';
+
+  @override
+  String get prevMonth => 'Luna anterioară';
+
+  @override
+  String get nextMonth => 'Luna următoare';
+
+  @override
+  String get sharedNote => 'Notă partajată';
+
+  @override
+  String get photos => 'Fotografii';
+
+  @override
+  String get perspectives => 'Perspectivele noastre';
+
+  @override
+  String get perspectivesHint => 'private până când ambele sunt gata';
+
+  @override
+  String get capsule => 'Capsulă temporală';
+
+  @override
+  String get noCapsule => 'Nicio capsulă pentru această zi';
+
+  @override
+  String get noCapsuleSub =>
+      'Creează una pentru a ascunde o notă sau o fotografie până într-o dată viitoare.';
+
+  @override
+  String get createCapsule => 'Creează (demo)';
+
+  @override
+  String get openCapsule => 'Deschide capsula';
+
+  @override
+  String get opened => 'Deschisă';
+
+  @override
+  String get ready => 'Gata';
+
+  @override
+  String get sealed => 'Sigilat';
+
+  @override
+  String get markReady => 'Marchează Mia gata (demo)';
+
+  @override
+  String get waitingForPartner => 'Aștept ca Mia să marcheze gata…';
+
+  @override
+  String get alexNote =>
+      'Mă bucur că am avut această zi. Fără planuri, doar noi.';
+
+  @override
+  String get miaNote => 'Și eu. Vreau să-mi amintesc.';
+
+  @override
+  String get allReady => 'Ambele perspective dezvăluite';
+
+  @override
+  String get capsuleOpenedToast => 'Capsulă deschisă';
+
+  @override
+  String get visibility => 'Vizibilitate';
+
+  @override
+  String get visibilityShared => 'Partajat';
+
+  @override
+  String get visibilityPrivate => 'Doar eu';
+
+  @override
+  String get visibilitySealed => 'Sigilat';
+
+  @override
+  String get visibilitySecret => 'Capsulă secretă';
+
+  @override
+  String get save => 'Salvează amintirea';
+
+  @override
+  String get cancel => 'Anulează';
+
+  @override
+  String get delete => 'Șterge';
+
+  @override
+  String get addPhoto => 'Fotografii';
+
+  @override
+  String get addNote => 'Notă';
+
+  @override
+  String get addMilestone => 'Eveniment';
+
+  @override
+  String get addTimeCapsule => 'Capsulă temporală';
+
+  @override
+  String get noteLabel => 'Notă';
+
+  @override
+  String get capsuleMessage => 'Mesaj pentru capsulă';
+
+  @override
+  String get milestoneTitle => 'Titlul evenimentului';
+
+  @override
+  String get revealDate => 'Data dezvăluirii';
+
+  @override
+  String get visibleToPartner => 'Partenerul vede că există o capsulă';
+
+  @override
+  String get photoOptional => 'Fotografie (opțional)';
+
+  @override
+  String get notePlaceholder => 'Scrie o amintire mică...';
+
+  @override
+  String get keepDemoNote => 'Lasă gol ca să păstrezi nota demo';
+
+  @override
+  String get photoSaved =>
+      'O fotografie locală este deja salvată (alegi fișierul ca să o înlocuiești).';
+
+  @override
+  String get photoSmall => 'Fotografie demo mică, salvată local.';
+
+  @override
+  String get savedLocally => 'Salvat pe acest dispozitiv';
+
+  @override
+  String get synced => 'Sincronizat';
+
+  @override
+  String get saving => 'Se salvează...';
+
+  @override
+  String get quietDay => 'O zi liniștită';
+
+  @override
+  String get noMood => 'Fără stare';
+
+  @override
+  String get addPlace => 'Adaugă un loc';
+
+  @override
+  String get emptyDay =>
+      'Nimic aici încă. Adaugă o fotografie, o propoziție sau lasă ziua tăcută.';
+
+  @override
+  String photoCount(int count) {
+    return '$count fotografii';
+  }
+
+  @override
+  String get memoriesTitle => 'În această zi și amintiri';
+
+  @override
+  String get onThisDay => 'În această zi · acum 1 an';
+
+  @override
+  String get onThisDayTitle => 'Plimbarea care a devenit tradiție';
+
+  @override
+  String get onThisDayBody =>
+      'Ai luat ciocolată caldă și ați mers până s-au liniștit străzile. O zi mică, dar încă caldă.';
+
+  @override
+  String get openMemory => 'Deschide amintirea';
+
+  @override
+  String get datesTitle => 'Date și evenimente';
+
+  @override
+  String countdownDays(int count) {
+    return '$count zile';
+  }
+
+  @override
+  String get milestoneKind => 'Eveniment';
+
+  @override
+  String get yearly => 'anual';
+
+  @override
+  String get monthly => 'lunar';
+
+  @override
+  String get savedLocallyShort => 'salvat local';
+
+  @override
+  String get milestoneAnniversary => 'Aniversarea noastră';
+
+  @override
+  String get milestoneTrip => 'Călătorie';
+
+  @override
+  String get milestoneFirstDate => 'Prima întâlnire';
+
+  @override
+  String get milestoneDateNight => 'Seară împreună';
+
+  @override
+  String get settingsTitle => 'Noi';
+
+  @override
+  String get settingsSubtitle => 'Privat, calm, doar pentru doi.';
+
+  @override
+  String get privacyTitle => 'Confidențialitate';
+
+  @override
+  String get spaceTitle => 'Spațiu';
+
+  @override
+  String get members => 'Membri';
+
+  @override
+  String get language => 'Limbă';
+
+  @override
+  String get appearance => 'Aspect';
+
+  @override
+  String get light => 'Luminos';
+
+  @override
+  String get dark => 'Întunecat';
+
+  @override
+  String get exportMemories => 'Exportă amintirile';
+
+  @override
+  String get demoData => 'Date demo';
+
+  @override
+  String get exportDemo => 'Exportă ZIP demo';
+
+  @override
+  String get resetDemo => 'Resetează demo';
+
+  @override
+  String get resetConfirm =>
+      'Înlocuiești toate modificările locale cu datele demo inițiale? Exportă întâi dacă vrei să le păstrezi.';
+
+  @override
+  String get exportFailed => 'Exportul nu a putut fi salvat';
+
+  @override
+  String get trashTitle => 'Coș';
+
+  @override
+  String get trashSubtitle =>
+      'Elementele șterse pot fi restaurate 30 de zile, apoi sunt eliminate definitiv.';
+
+  @override
+  String get restore => 'Restaurează';
+
+  @override
+  String get deleteForever => 'Șterge definitiv';
+
+  @override
+  String get deleteForeverConfirm =>
+      'Ștergi definitiv acest element? Acțiunea nu poate fi anulată.';
+
+  @override
+  String get emptyTrash => 'Golește coșul';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Ștergi definitiv toate elementele din Coș? Acțiunea nu poate fi anulată.';
+
+  @override
+  String get trashEmpty => 'Coșul este gol.';
+
+  @override
+  String get exportDone => 'Exportul demo a fost salvat';
+
+  @override
+  String get resetDone => 'Datele demo au fost resetate';
+
+  @override
+  String get savedMoment => 'Un moment salvat';
+
+  @override
+  String get yourPlace => 'Locul tău';
+
+  @override
+  String get photoOnly => 'Fotografie salvată pe acest dispozitiv.';
+
+  @override
+  String get demoMemory => 'Amintire demo';
+
+  @override
+  String get milestoneBanner => 'Marcat ca zi specială';
+
+  @override
+  String get nextUp => 'Urmează';
+
+  @override
+  String get welcomeTitle => 'Calendar privat de amintiri pentru doi.';
+
+  @override
+  String get welcomeBody =>
+      'Doar demo: datele rămân pe acest dispozitiv. Încearcă o amintire, o capsulă și modul discret.';
+
+  @override
+  String get startExploring => 'Începe explorarea';
+
+  @override
+  String get deleteConfirm => 'Ștergi această amintire? Va merge în Coș.';
+
+  @override
+  String get nothingToDelete => 'Niciun conținut demo salvat de șters';
+
+  @override
+  String get noPhotos => 'Nicio fotografie încă';
+
+  @override
+  String get capsuleHidden => 'Ascunsă până la data dezvăluirii.';
+
+  @override
+  String capsuleHiddenWithDate(String date) {
+    return 'Ascunsă până la $date.';
+  }
+
+  @override
+  String capsuleWaiting(String date) {
+    return 'O notă așteaptă pentru $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsulă deschisă (demo).';
+
+  @override
+  String get capsuleRevealedPhoto =>
+      'Capsulă deschisă (demo). Fotografie dezvăluită.';
+
+  @override
+  String get saveFailed => 'Fotografia nu a putut fi salvată';
+
+  @override
+  String get photoTooLarge => 'Fotografia e prea mare pentru demo';
+
+  @override
+  String get pickRevealDate => 'Alege o dată de dezvăluire';
+
+  @override
+  String get enterMilestoneTitle => 'Adaugă un titlu evenimentului';
+
+  @override
+  String get monthStart => 'Demo începe la decembrie 2026';
+
+  @override
+  String get monthEnd => 'Demo se termină la ianuarie 2027';
+
+  @override
+  String demoCapsuleTitle(String date) {
+    return 'Capsulă pentru $date';
+  }
+
+  @override
+  String get demoSharedNote =>
+      'Am mers pe drumul cel lung și am vorbit despre tot.';
+
+  @override
+  String get moodCalm => 'Calm';
+
+  @override
+  String get locationBucharest => 'București';
+
+  @override
+  String get capsuleDefaultNote => 'Deschide când iarna pare lungă.';
+
+  @override
+  String get perspectiveHintShort => 'private până când ambele sunt gata';
+}
