@@ -136,5 +136,15 @@
   "moodCalm": "Calm",
   "locationBucharest": "București",
   "capsuleDefaultNote": "Deschide când iarna pare lungă.",
-  "perspectiveHintShort": "private până când ambele sunt gata"
+  "perspectiveHintShort": "private până când ambele sunt gata",
+  "startupConfigMissingTitle": "Lipsește configurarea backendului",
+  "startupConfigMissingBody": "Lovely are nevoie de URL-ul Supabase și de cheia anon pentru a porni. Nimic nu este inclus în aplicație, așa că buildul trebuie să le injecteze.",
+  "startupConfigMissingHint": "Creează env/test.json cu valorile proiectului TEST, apoi pornește aplicația cu:",
+  "startupConfigMissingCommand": "flutter run --dart-define-from-file=env/test.json",
+  "aboutTitle": "Despre",
+  "aboutEnvironment": "Mediu",
+  "environmentTestLabel": "TEST",
+  "environmentProductionLabel": "PRODUCȚIE",
+  "environmentMissingLabel": "Neconfigurat",
+  "environmentTestWarning": "Mediu TEST"
 }

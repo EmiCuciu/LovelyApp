@@ -13,6 +13,36 @@ flutter run -d windows   # needs Visual Studio "Desktop development with C++"
 flutter run -d chrome    # visual smoke target
 ```
 
+## Environment
+
+The Supabase URL and anon key are injected at build time; nothing is hard-coded.
+
+1. Create `env/test.json` with the `TEST-LovelyApp` project values. The whole
+   `env/` directory is git-ignored, so no real values are ever committed:
+
+```json
+{
+  "SUPABASE_URL": "https://<project-ref>.supabase.co",
+  "SUPABASE_ANON_KEY": "<anon-key>",
+  "APP_ENV": "test"
+}
+```
+
+2. Run against TEST with:
+
+```powershell
+flutter run -d windows --dart-define-from-file=env/test.json
+```
+
+Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from GitHub Actions
+secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
+pass no backend configuration and run against fakes.
+
+When the configuration is missing the app shows a startup screen explaining how
+to inject it instead of crashing. Settings → About shows the environment the
+build uses, with TEST clearly marked. Only the public anon key is read; the
+private service key never ships in `app/`.
+
 ## What works now (local demo)
 
 - Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.

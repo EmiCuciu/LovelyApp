@@ -425,4 +425,37 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get perspectiveHintShort => 'private până când ambele sunt gata';
+
+  @override
+  String get startupConfigMissingTitle => 'Lipsește configurarea backendului';
+
+  @override
+  String get startupConfigMissingBody =>
+      'Lovely are nevoie de URL-ul Supabase și de cheia anon pentru a porni. Nimic nu este inclus în aplicație, așa că buildul trebuie să le injecteze.';
+
+  @override
+  String get startupConfigMissingHint =>
+      'Creează env/test.json cu valorile proiectului TEST, apoi pornește aplicația cu:';
+
+  @override
+  String get startupConfigMissingCommand =>
+      'flutter run --dart-define-from-file=env/test.json';
+
+  @override
+  String get aboutTitle => 'Despre';
+
+  @override
+  String get aboutEnvironment => 'Mediu';
+
+  @override
+  String get environmentTestLabel => 'TEST';
+
+  @override
+  String get environmentProductionLabel => 'PRODUCȚIE';
+
+  @override
+  String get environmentMissingLabel => 'Neconfigurat';
+
+  @override
+  String get environmentTestWarning => 'Mediu TEST';
 }

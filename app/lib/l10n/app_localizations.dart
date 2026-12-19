@@ -889,6 +889,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'private until both ready'**
   String get perspectiveHintShort;
+
+  /// No description provided for @startupConfigMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backend configuration is missing'**
+  String get startupConfigMissingTitle;
+
+  /// No description provided for @startupConfigMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lovely needs a Supabase URL and anon key to start. Nothing is bundled in the app, so the build has to inject them.'**
+  String get startupConfigMissingBody;
+
+  /// No description provided for @startupConfigMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create env/test.json with the TEST project values, then start the app with:'**
+  String get startupConfigMissingHint;
+
+  /// No description provided for @startupConfigMissingCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'flutter run --dart-define-from-file=env/test.json'**
+  String get startupConfigMissingCommand;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get aboutEnvironment;
+
+  /// No description provided for @environmentTestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST'**
+  String get environmentTestLabel;
+
+  /// No description provided for @environmentProductionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRODUCTION'**
+  String get environmentProductionLabel;
+
+  /// No description provided for @environmentMissingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get environmentMissingLabel;
+
+  /// No description provided for @environmentTestWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST environment'**
+  String get environmentTestWarning;
 }
 
 class _AppLocalizationsDelegate
