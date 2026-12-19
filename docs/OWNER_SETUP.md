@@ -55,16 +55,19 @@ Repository-ul privat consumă din minutele GitHub Free pentru Actions. Un reposi
 
 ## 2. Decizii de produs — necesare înainte de integrarea backend
 
-Notează răspunsurile în `docs/DECISIONS.md` sau transmite-le pentru implementare:
+Răspunsurile și datele lor sunt în `docs/DECISIONS.md` → *2026-12-19 — Owner product decisions*; mai jos rămân doar deciziile încă nedecise:
 
-- [ ] Numele afișat final; decizia curentă este **Varvara & Emi**, iar identificatorii tehnici rămân `Lovely`/`lovely_app` până la release.
-- [ ] Metoda de autentificare: recomandat inițial email + parolă; opțional magic link/OTP ulterior.
-- [ ] Regiunea Supabase, apropiată de cei doi utilizatori principali.
-- [ ] Confirmarea planului **Supabase Free** pentru V1; nu se activează billing doar pentru a intra în producție.
-- [ ] Acceptarea limitelor free: proiectul se pauzează după 7 zile de activitate redusă, nu există SLA și stocarea este limitată.
-- [ ] Application ID Android unic, de exemplu `app.lovely.android`; valoarea generată `com.example.lovely_app` nu trebuie folosită pentru publicare.
-- [ ] Domeniu, URL de suport și adresă de email pentru paginile de confidențialitate și suport.
-- [ ] Icon și identitate vizuală finale.
+- [x] Numele afișat final: **Varvara & Emi**; identificatorii tehnici rămân `Lovely`/`lovely_app` până la release (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Iconul aplicației: marca din prototip (monograma Lora `L` pe tile rotunjit cu gradient plum `#A04562` → `#8A3450`, `prototype/index.html` → `.mark`); exportul pentru Android/Windows/web se face în #42 (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Metoda de autentificare: email + parolă cu confirmarea emailului activată; magic link/OTP amânate (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Regiunea Supabase: `eu-west-1` pentru producție (`lovely`) și `eu-central-1` pentru test (`TEST-LovelyApp`) (`docs/DECISIONS.md`, 2026-12-19).
+- [x] Planul **Supabase Free** pentru V1, fără billing, și limitele free acceptate: 500 MB DB, 1 GB Storage, 50 MB per fișier, pauză după 7 zile de activitate redusă, fără SLA (`docs/DECISIONS.md`, 2026-12-17 și 2026-12-19).
+- [x] Distribuția Android pentru V1: GitHub Releases/direct APK; Google Play rămâne opțional (`docs/DECISIONS.md`, 2026-12-17).
+- [x] Distribuția Windows pentru V1: installer descărcabil din GitHub Releases; Microsoft Store/MSIX rămâne opțional (`docs/DECISIONS.md`, 2026-12-17).
+- [x] Video: rămâne în afara V1; orice video în V1.2+ necesită întâi o decizie de cost/stocare (#60) (`docs/DECISIONS.md`, 2026-12-17).
+- [ ] Application ID Android unic și final. Codul folosește acum `com.lovely.lovely_app` în `app/android/app/build.gradle.kts`; nu publica primul APK până nu alegi valoarea finală în `docs/DECISIONS.md` (#1, #42).
+- [ ] Domeniu, URL de suport și adresă de email pentru paginile de confidențialitate și suport, emailurile Auth (Resend necesită domeniu verificat) și redirect URL-urile — încă deschis în `docs/DECISIONS.md` (#14, #46).
+- [ ] Vizibilitatea repository-ului: acum este **public**; alege public sau privat în `docs/DECISIONS.md` (#2).
 
 ## 3. Supabase Free — creează proiectul, nu aplica schema draft
 
@@ -105,7 +108,7 @@ Nu aplica schema actuală peste un proiect cu date reale. Când migrația este f
 
 ## 4. Autentificare și email — configurează când începe integrarea Auth
 
-1. În Supabase, deschide **Authentication → Providers** și activează metoda aleasă.
+1. În Supabase, deschide **Authentication → Providers** și activează metoda aleasă: **Email + parolă** cu confirmarea emailului activată (`docs/DECISIONS.md`, 2026-12-19). Magic link/OTP nu se activează în V1.
 2. Pentru dezvoltare, folosește două adrese de email la care ai acces: una pentru fiecare partener.
 3. Pentru producție, lasă confirmarea emailului activată și configurează un SMTP propriu. Serverul SMTP implicit trimite doar 2 emailuri/oră către adresele echipei și nu este potrivit pentru utilizatori reali.
 4. Folosește un furnizor free cu SMTP, de exemplu Resend Free: 3.000 emailuri/lună, 100/zi și 3 domenii. Brevo este o alternativă, dar verifică în cont cota numerică actuală înainte de a promite o limită.
@@ -141,7 +144,7 @@ Filtrarea din interfață nu înlocuiește aceste verificări la nivel de server
 4. Folosește URL-uri semnate cu durată scurtă pentru citire.
 5. Testează accesul cu ambele conturi ale cuplului și respingerea celui de-al treilea cont.
 6. Definește limite pentru dimensiune, tip MIME și ștergerea obiectelor orfane.
-7. Respectă limita Free de 1 GB Storage și 50 MB per fișier. Compress fotografii înainte de upload, păstrează originalele doar local când este nevoie și nu activa video în V1.
+7. Respectă limita Free de 1 GB Storage și 50 MB per fișier. Compress fotografii înainte de upload, păstrează originalele doar local când este nevoie și nu activa video în V1 (`docs/DECISIONS.md`, 2026-12-17; orice video în V1.2+ cere întâi o decizie de cost/stocare, #60).
 
 Exportul actual include doar fotografiile locale demo. Descărcarea originalelor cloud va fi adăugată după Storage și sync.
 
@@ -164,6 +167,8 @@ FlutterFire FCM nu suportă Windows. Pe Windows folosește notificări locale to
 ## 8. Android release — necesar înainte de publicare
 
 ### 8.1 Alege canalul de distribuție
+
+**Ales pentru V1 (2026-12-17, `docs/DECISIONS.md`):** GitHub Releases/direct APK. Google Play rămâne opțional, nu face parte din stack-ul gratuit.
 
 - **GitHub Releases/direct APK:** fără cost recurent. Utilizatorii trebuie să permită instalarea din surse necunoscute și să actualizeze manual; publică suma de control și instrucțiuni clare.
 - **Google Play:** cost one-time de US$25 și card. Conturile personale noi au nevoie de 12 testeri timp de 14 zile consecutive înainte de producție. Play oferă actualizări și vizibilitate, dar nu face parte din stack-ul gratuit.
@@ -199,7 +204,7 @@ Nu publica acest fișier. Verifică că aplicația folosește application ID-ul 
 
 ## 9. Windows release — necesar înainte de distribuție
 
-1. Decide distribuția: Microsoft Store/MSIX sau installer descărcabil din GitHub Releases.
+1. Distribuția V1 este decisă (2026-12-17, `docs/DECISIONS.md`): installer descărcabil din GitHub Releases. Microsoft Store/MSIX rămâne opțional; pașii de mai jos păstrează ambele variante.
 2. Pentru Store, verifică programul curent: la 2026-12-17, Microsoft nu percepe taxa de înregistrare Individual/Company și semnează pachetele MSIX. Confirmă condițiile în Partner Center înainte de lansare.
 3. Pentru installer direct, un certificat de semnare cumpărat separat are cost. Fără semnătură, Windows SmartScreen va afișa avertismente; nu ascunde acest lucru în instrucțiuni.
 4. Configurează numele final, publisher-ul, iconul și versiunea.

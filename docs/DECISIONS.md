@@ -95,10 +95,23 @@ The regions differ because the test project was created after the production one
 
 Production stays empty: no tables, no bucket, no photos. The hardened migration `supabase/migrations/0001_core.sql` is applied to the test project first, verified with `supabase/tests/README.md`, and only then applied to production.
 
+## 2026-12-19 — Owner product decisions
+
+Recorded from issue #1 (owner checkmarks) and from the zero-cost V1 stack decision above. Items without an owner answer remain in *Open decisions* below.
+
+| Decision | Answer | Date and source |
+|---|---|---|
+| Auth method | Email + password with email confirmation. Magic link and OTP are deferred to a later version. | 2026-12-19, owner checkmark in issue #1 |
+| Display name | **Varvara & Emi** is final. Technical names (`Lovely`, `lovely_app`) stay until the release/identity work (#42, #43). | 2026-12-19, owner checkmark in issue #1; product name first set 2026-12-15 |
+| App icon | The prototype brand mark (the existing prototype asset; no separate icon file was supplied): white Lora **L** on a plum gradient rounded tile (`#A04562` → `#8A3450`; `prototype/index.html` `.mark`, `prototype/styles.css` lines 45–51). Platform adaptive/ICO/PNG exports belong to #42. | 2026-12-19, owner checkmark in issue #1 |
+| Android distribution | GitHub Releases/direct APK for V1 (manual updates, checksum in release notes). Google Play is not chosen for V1: it costs US$25 once and new personal accounts need 12 testers for 14 consecutive days if it is ever adopted. | 2026-12-17 zero-cost V1 stack (GitHub Releases/direct downloads; stores optional); issue #1 item recorded 2026-12-19 |
+| Windows distribution | Direct installer downloaded from GitHub Releases for V1. Microsoft Store/MSIX stays optional (no Individual/Company registration fee at 2026-12-17 and the Store signs packages; verify terms before release). An unsigned direct installer triggers SmartScreen warnings. | 2026-12-17 zero-cost V1 stack; issue #1 item recorded 2026-12-19 |
+| Video | Stays out of V1 (1 GB Free Storage, 50 MB per file). Any V1.2/V2 video needs its own storage-cost decision first (#60). | 2026-12-17 zero-cost V1 stack; issue #1 item recorded 2026-12-19 |
+
+Still open without an owner answer: Android application ID, domain and support email, and repository visibility.
+
 ## Open decisions (need owner choice later)
 
-- Supabase project name and region. **Plan: Free for V1**; upgrade only when a review trigger is reached.
-- Auth method: email+password only vs also magic link / OTP.
-- Whether to allow video in V1.2 or V2 (storage cost and free-tier quota).
-- Whether to publish through Google Play (one-time fee) or direct GitHub Releases only.
-- Exact app icon/name before release.
+- **Android application ID** — final value not chosen. The current code uses `com.lovely.lovely_app` in `app/android/app/build.gradle.kts`. It must be final before the first APK leaves the owner's machine (#42): an installed app's ID can never change without reinstalling.
+- **Domain and support email** — not chosen. Needed for the privacy/support page (#46), Auth emails through Resend with a verified sending domain (#14), and Auth redirect URLs.
+- **Repository visibility** — the repository is currently **public**; the owner must choose public or private (#2).
