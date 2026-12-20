@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovely_app/data/app_state.dart';
+import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/add_sheet.dart';
@@ -95,7 +96,7 @@ void main() {
             MemoryEntry(
               id: 'milestone',
               day: _day,
-              author: 'Mia',
+              authorId: localPartnerProfileId,
               kind: EntryKind.milestone,
               title: 'Anniversary',
               recurrence: recurrence,
@@ -116,7 +117,7 @@ void main() {
 
       final saved = container.read(appDataProvider).entries.single;
       expect(saved.id, 'milestone');
-      expect(saved.author, 'Mia');
+      expect(saved.authorId, localPartnerProfileId);
       expect(saved.title, 'Our anniversary');
       expect(saved.recurrence, recurrence);
       expect(saved.photoUrls, ['https://example.com/memory.jpg']);

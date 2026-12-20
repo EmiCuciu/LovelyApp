@@ -151,6 +151,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 MemoryEntry(
                   id: const Uuid().v4(),
                   day: widget.day,
+                  authorId: ref.read(currentUserIdProvider),
                   kind: _kind,
                   createdAt: DateTime.now(),
                 ))

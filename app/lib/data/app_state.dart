@@ -7,6 +7,7 @@ import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
 import 'repositories/entries_repository.dart';
+import 'repositories/profiles_repository.dart';
 import 'repositories/settings_repository.dart';
 
 export 'local/legacy_import.dart' show storageKey;
@@ -44,9 +45,39 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(databaseProvider)),
 );
 
+final profilesRepositoryProvider = Provider<ProfilesRepository>(
+  (ref) => ProfilesRepository(ref.watch(databaseProvider)),
+);
+
+/// The signed-in member for this device.
+///
+/// While the app is local-only this is [localProfileId]; authentication
+/// overrides it with the real user id after signing in.
+final currentUserIdProvider = Provider<String>((_) => localProfileId);
+
 final appDataProvider = NotifierProvider<AppDataNotifier, AppData>(
   AppDataNotifier.new,
 );
+
+final profilesProvider = Provider<List<Profile>>(
+  (ref) => ref.watch(appDataProvider).profiles,
+);
+
+final currentProfileProvider = Provider<Profile?>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  for (final profile in ref.watch(profilesProvider)) {
+    if (profile.id == userId) return profile;
+  }
+  return null;
+});
+
+final partnerProfileProvider = Provider<Profile?>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  for (final profile in ref.watch(profilesProvider)) {
+    if (profile.id != userId) return profile;
+  }
+  return null;
+});
 
 final liveEntriesProvider = Provider<List<MemoryEntry>>(
   (ref) =>
@@ -140,6 +171,7 @@ class AppDataNotifier extends Notifier<AppData> {
   AppDatabase get _db => ref.read(databaseProvider);
   EntriesRepository get _entries => ref.read(entriesRepositoryProvider);
   SettingsRepository get _settings => ref.read(settingsRepositoryProvider);
+  ProfilesRepository get _profiles => ref.read(profilesRepositoryProvider);
 
   /// Completes when every queued local write has finished. Tests await this
   /// before reading the database back.
@@ -242,29 +274,78 @@ class AppDataNotifier extends Notifier<AppData> {
   void upsertPerspective(Perspective perspective) {
     final list = state.perspectives
         .where(
-          (p) => !(p.day == perspective.day && p.author == perspective.author),
+          (p) =>
+              !(p.day == perspective.day && p.authorId == perspective.authorId),
         )
         .toList();
     _set(state.copyWith(perspectives: [...list, perspective]));
     _schedule(() => _entries.savePerspective(perspective));
   }
 
-  void markPerspectiveReady(String day, String author) {
+  void markPerspectiveReady(String day, String userId) {
     final list = state.perspectives
         .map(
-          (p) =>
-              p.day == day && p.author == author ? p.copyWith(ready: true) : p,
+          (p) => p.day == day && p.authorId == userId
+              ? p.copyWith(ready: true)
+              : p,
         )
         .toList();
-    if (!list.any((p) => p.day == day && p.author == author)) {
-      list.add(Perspective(day: day, author: author, ready: true));
+    if (!list.any((p) => p.day == day && p.authorId == userId)) {
+      list.add(Perspective(day: day, authorId: userId, ready: true));
     }
     _set(state.copyWith(perspectives: list));
     for (final perspective in list) {
-      if (perspective.day == day && perspective.author == author) {
+      if (perspective.day == day && perspective.authorId == userId) {
         _schedule(() => _entries.savePerspective(perspective));
       }
     }
+  }
+
+  /// Re-owns the local demo content to the signed-in [userId].
+  ///
+  /// The state changes immediately; the database follows in one transaction.
+  void adoptProfile(String userId, {String? displayName}) {
+    if (userId == localProfileId) return;
+    Profile? existing;
+    Profile? local;
+    for (final profile in state.profiles) {
+      if (profile.id == userId) existing = profile;
+      if (profile.id == localProfileId) local = profile;
+    }
+    final adopted = Profile(
+      id: userId,
+      displayName:
+          displayName ?? existing?.displayName ?? local?.displayName ?? '',
+      avatarMediaId: existing?.avatarMediaId ?? local?.avatarMediaId,
+      locale: existing?.locale ?? local?.locale ?? 'en',
+    );
+    final profiles = [
+      for (final profile in state.profiles)
+        if (profile.id != localProfileId && profile.id != userId) profile,
+      adopted,
+    ];
+    final entries = [
+      for (final entry in state.entries)
+        if (entry.authorId == localProfileId)
+          entry.copyWith(authorId: userId)
+        else
+          entry,
+    ];
+    final perspectives = [
+      for (final perspective in state.perspectives)
+        if (perspective.authorId == localProfileId)
+          perspective.copyWith(authorId: userId)
+        else
+          perspective,
+    ];
+    _set(
+      state.copyWith(
+        profiles: profiles,
+        entries: entries,
+        perspectives: perspectives,
+      ),
+    );
+    _schedule(() => _profiles.adopt(userId, displayName: displayName));
   }
 
   void openCapsule(String id) {

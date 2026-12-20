@@ -26,7 +26,7 @@ AppData _fixture() => AppData(
     MemoryEntry(
       id: 'note-1',
       day: '2026-12-12',
-      author: 'Mia',
+      authorId: localPartnerProfileId,
       kind: EntryKind.note,
       visibility: Visibility.shared,
       body: 'A shared note',
@@ -41,7 +41,7 @@ AppData _fixture() => AppData(
     MemoryEntry(
       id: 'capsule-1',
       day: '2026-12-24',
-      author: 'Alex',
+      authorId: localProfileId,
       kind: EntryKind.capsule,
       visibility: Visibility.secretCapsule,
       body: 'Open later',
@@ -54,6 +54,7 @@ AppData _fixture() => AppData(
     MemoryEntry(
       id: 'milestone-1',
       day: '2024-04-08',
+      authorId: localProfileId,
       kind: EntryKind.milestone,
       title: 'Anniversary',
       titleKey: 'milestoneAnniversary',
@@ -65,14 +66,19 @@ AppData _fixture() => AppData(
   perspectives: const [
     Perspective(
       day: '2026-12-12',
-      author: 'Alex',
+      authorId: localProfileId,
       body: 'My view',
-      bodyKey: 'alexNote',
+      bodyKey: 'demoPerspectiveNote',
       ready: true,
       revealedEarly: true,
     ),
-    Perspective(day: '2026-12-12', author: 'Mia', body: 'Her view'),
+    Perspective(
+      day: '2026-12-12',
+      authorId: localPartnerProfileId,
+      body: 'Her view',
+    ),
   ],
+  profiles: const [Profile(id: localProfileId)],
   openedCapsules: const ['capsule-opened-1', 'capsule-opened-2'],
   locale: 'ro',
   themeMode: 'dark',
@@ -98,7 +104,7 @@ void _expectDataMatches(AppData actual, AppData expected) {
   for (final expectedEntry in expected.entries) {
     final entry = entries[expectedEntry.id]!;
     expect(entry.day, expectedEntry.day);
-    expect(entry.author, expectedEntry.author);
+    expect(entry.authorId, expectedEntry.authorId);
     expect(entry.kind, expectedEntry.kind);
     expect(entry.visibility, expectedEntry.visibility);
     expect(entry.body, expectedEntry.body);
@@ -118,13 +124,21 @@ void _expectDataMatches(AppData actual, AppData expected) {
   }
 
   expect(actual.perspectives, hasLength(expected.perspectives.length));
+  expect(actual.profiles, hasLength(expected.profiles.length));
+  final profiles = {for (final profile in actual.profiles) profile.id: profile};
+  for (final expectedProfile in expected.profiles) {
+    final profile = profiles[expectedProfile.id]!;
+    expect(profile.displayName, expectedProfile.displayName);
+    expect(profile.avatarMediaId, expectedProfile.avatarMediaId);
+    expect(profile.locale, expectedProfile.locale);
+  }
   final perspectives = {
     for (final perspective in actual.perspectives)
-      '${perspective.day}/${perspective.author}': perspective,
+      '${perspective.day}/${perspective.authorId}': perspective,
   };
   for (final expectedPerspective in expected.perspectives) {
     final perspective =
-        perspectives['${expectedPerspective.day}/${expectedPerspective.author}']!;
+        perspectives['${expectedPerspective.day}/${expectedPerspective.authorId}']!;
     expect(perspective.body, expectedPerspective.body);
     expect(perspective.bodyKey, expectedPerspective.bodyKey);
     expect(perspective.ready, expectedPerspective.ready);
@@ -142,28 +156,6 @@ class _FailingWriteDatabase extends AppDatabase {
   }) async {
     throw StateError('database unavailable');
   }
-}
-
-class _VersionTwoDatabase extends AppDatabase {
-  _VersionTwoDatabase(super.e);
-
-  int? upgradedFrom;
-  int? upgradedTo;
-
-  @override
-  int get schemaVersion => 2;
-
-  @override
-  MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
-      await super.migration.onCreate(m);
-    },
-    onUpgrade: (m, from, to) async {
-      upgradedFrom = from;
-      upgradedTo = to;
-      await super.migration.onUpgrade(m, from, to);
-    },
-  );
 }
 
 void main() {
@@ -269,7 +261,7 @@ void main() {
     final note = MemoryEntry(
       id: 'note-1',
       day: '2026-12-12',
-      author: 'Mia',
+      authorId: localProfileId,
       body: 'A shared note',
       bodyKey: 'demoSharedNote',
       photos: const [_pixel],
@@ -359,36 +351,46 @@ void main() {
     await entries.savePerspective(
       const Perspective(
         day: '2026-12-12',
-        author: 'Alex',
+        authorId: localProfileId,
         body: 'My view',
-        bodyKey: 'alexNote',
+        bodyKey: 'demoPerspectiveNote',
         ready: true,
         revealedEarly: true,
       ),
       now: DateTime.utc(2026, 1, 1),
     );
     await entries.savePerspective(
-      const Perspective(day: '2026-12-12', author: 'Mia', body: 'Her view'),
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localPartnerProfileId,
+        body: 'Her view',
+      ),
       now: DateTime.utc(2026, 1, 2),
     );
     var perspectives = await entries.perspectives();
-    expect(perspectives.map((perspective) => perspective.author), [
-      'Alex',
-      'Mia',
+    expect(perspectives.map((perspective) => perspective.authorId), [
+      localProfileId,
+      localPartnerProfileId,
     ]);
-    expect(perspectives.first.bodyKey, 'alexNote');
+    expect(perspectives.first.bodyKey, 'demoPerspectiveNote');
     expect(perspectives.first.ready, isTrue);
     expect(perspectives.first.revealedEarly, isTrue);
 
     await entries.savePerspective(
-      const Perspective(day: '2026-12-12', author: 'Mia', body: 'Updated'),
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localPartnerProfileId,
+        body: 'Updated',
+      ),
       now: DateTime.utc(2026, 1, 3),
     );
     perspectives = await entries.perspectives();
     expect(perspectives, hasLength(2));
     expect(
       perspectives
-          .firstWhere((perspective) => perspective.author == 'Mia')
+          .firstWhere(
+            (perspective) => perspective.authorId == localPartnerProfileId,
+          )
           .body,
       'Updated',
     );
@@ -617,11 +619,19 @@ void main() {
     expect(jsonDecode(operations.last.payload!), {'revision': 2});
 
     await entries.savePerspective(
-      const Perspective(day: '2026-12-12', author: 'Alex', body: 'one'),
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localProfileId,
+        body: 'one',
+      ),
       now: first,
     );
     await entries.savePerspective(
-      const Perspective(day: '2026-12-12', author: 'Alex', body: 'two'),
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localProfileId,
+        body: 'two',
+      ),
       now: second,
     );
     final perspectiveRows = await db.select(db.perspectives).get();
@@ -705,33 +715,138 @@ void main() {
     });
   });
 
-  test('migration strategy runs the upgrade hook on schema bump', () async {
+  test('v1 database migrates author names to profile ids', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-drift-migration');
     addTearDown(() => temp.deleteSync(recursive: true));
     final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final schema =
+        jsonDecode(
+              File('drift_schemas/drift_schema_v1.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final statements = [
+      for (final entity in schema['fixed_sql'] as List<dynamic>)
+        for (final sql
+            in (entity as Map<String, dynamic>)['sql'] as List<dynamic>)
+          (sql as Map<String, dynamic>)['sql'] as String,
+    ];
 
-    final first = AppDatabase(NativeDatabase(file));
-    await first
-        .into(first.localSettings)
-        .insert(
-          LocalSettingsCompanion.insert(
-            id: localSettingsId,
-            updatedAt: DateTime.utc(2026, 1, 1),
-            viewYear: 2026,
-            viewMonth: 12,
-            selectedDay: 12,
-          ),
-        );
-    await first.close();
+    final db = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          for (final statement in statements) {
+            raw.execute(statement);
+          }
+          raw.execute('PRAGMA user_version = 1;');
+          raw.execute(
+            "INSERT INTO day_pages (id, created_at, updated_at, couple_id, "
+            "local_date) VALUES ('day-1', 0, 0, '$localCoupleId', "
+            "'2026-12-12'), ('day-2', 0, 0, '$localCoupleId', '2026-12-13');",
+          );
+          raw.execute(
+            "INSERT INTO memory_entries (id, created_at, updated_at, day_id, "
+            "couple_id, author_id, author, kind, visibility) VALUES "
+            "('entry-1', 0, 0, 'day-1', '$localCoupleId', NULL, 'Alex', "
+            "'memory', 'shared');",
+          );
+          raw.execute(
+            "INSERT INTO perspectives (id, created_at, updated_at, day_id, "
+            "couple_id, author, body) VALUES "
+            "('p-1', 1, 1, 'day-1', '$localCoupleId', 'Alex', 'Mine'), "
+            "('p-2', 2, 2, 'day-1', '$localCoupleId', 'Mia', 'Theirs'), "
+            "('p-3', 3, 3, 'day-2', '$localCoupleId', 'Mia', 'Second day');",
+          );
+        },
+      ),
+    );
+    addTearDown(db.close);
 
-    final second = _VersionTwoDatabase(NativeDatabase(file));
-    addTearDown(second.close);
-    expect(second.migration.onUpgrade, isNotNull);
+    final entry = await db.select(db.memoryEntries).getSingle();
+    expect(entry.id, 'entry-1');
+    expect(entry.authorId, localProfileId);
 
-    final settings = await second.select(second.localSettings).getSingle();
-    expect(settings.id, localSettingsId);
-    expect(settings.viewYear, 2026);
-    expect(second.upgradedFrom, 1);
-    expect(second.upgradedTo, 2);
+    final perspectives = {
+      for (final row in await db.select(db.perspectives).get())
+        row.id: row.authorId,
+    };
+    expect(perspectives, {
+      'p-1': localProfileId,
+      'p-2': localPartnerProfileId,
+      'p-3': localProfileId,
+    });
+
+    final profiles = await db.select(db.profiles).get();
+    expect(profiles.map((profile) => profile.id), [localProfileId]);
+
+    final columns = await db
+        .customSelect('PRAGMA table_info(memory_entries);')
+        .get();
+    expect(
+      columns.map((column) => column.read<String>('name')),
+      isNot(contains('author')),
+    );
+    expect(
+      await db
+          .customSelect('PRAGMA user_version;')
+          .getSingle()
+          .then((row) => row.read<int>('user_version')),
+      2,
+    );
+  });
+
+  test('legacy JSON author names map to local profile ids per day', () async {
+    final legacy = {
+      'entries': [
+        {
+          'id': 'entry-1',
+          'day': '2026-12-12',
+          'author': 'Alex',
+          'createdAt': '2026-12-12T08:00:00.000Z',
+        },
+      ],
+      'perspectives': [
+        {'day': '2026-12-12', 'author': 'Alex', 'body': 'Mine'},
+        {'day': '2026-12-12', 'author': 'Mia', 'body': 'Theirs'},
+      ],
+    };
+    final parsed = AppData.fromJson(legacy);
+    expect(parsed.entries.single.authorId, isEmpty);
+    expect(parsed.perspectives.map((p) => p.authorId), ['', '']);
+
+    final prefs = await mockPreferences({storageKey: jsonEncode(legacy)});
+    final db = await openMemoryDatabase();
+    final loaded = await openAppData(db, prefs);
+
+    expect(loaded.entries.single.authorId, localProfileId);
+    expect(loaded.perspectives.map((p) => p.authorId), [
+      localProfileId,
+      localPartnerProfileId,
+    ]);
+    expect(loaded.encode(), isNot(contains('Alex')));
+    expect(loaded.encode(), isNot(contains('Mia')));
+  });
+
+  test('perspectives are unique per day and author', () async {
+    final db = await openMemoryDatabase();
+    await EntriesRepository(db).savePerspective(
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localProfileId,
+        body: 'one',
+      ),
+    );
+    await EntriesRepository(db).savePerspective(
+      const Perspective(
+        day: '2026-12-12',
+        authorId: localPartnerProfileId,
+        body: 'two',
+      ),
+    );
+    expect(
+      (await EntriesRepository(db).perspectives()).map((p) => p.authorId),
+      [localProfileId, localPartnerProfileId],
+    );
+    expect(await db.select(db.perspectives).get(), hasLength(2));
   });
 }

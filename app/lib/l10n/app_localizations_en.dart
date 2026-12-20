@@ -91,16 +91,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sealed => 'Sealed';
 
   @override
-  String get markReady => 'Mark Mia ready (demo)';
+  String get markReady => 'Mark ready';
 
   @override
-  String get waitingForPartner => 'Waiting for Mia to mark ready...';
+  String waitingForPartner(String name) {
+    return 'Waiting for $name to mark ready...';
+  }
 
   @override
-  String get alexNote => 'I loved how easy today felt. No plans, just us.';
+  String get you => 'You';
 
   @override
-  String get miaNote => 'Me too. I want to remember this.';
+  String get partner => 'Partner';
+
+  @override
+  String get demoPerspectiveNote =>
+      'I loved how easy today felt. No plans, just us.';
+
+  @override
+  String get demoPerspectiveReply => 'Me too. I want to remember this.';
 
   @override
   String get allReady => 'Both perspectives revealed';

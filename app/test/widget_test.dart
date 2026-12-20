@@ -9,6 +9,7 @@ import 'package:lovely_app/core/export_io.dart';
 import 'package:lovely_app/app.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
+import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -193,10 +194,15 @@ void main() {
     });
 
     final data = AppData(
+      profiles: const [
+        Profile(id: localProfileId, displayName: 'Alexandru'),
+        Profile(id: localPartnerProfileId, displayName: 'Ioana'),
+      ],
       entries: [
         MemoryEntry(
           id: 'memory',
           day: '2026-12-12',
+          authorId: localProfileId,
           body: 'A day to remember.',
           photos: [
             base64Encode(const [1, 2, 3]),
@@ -205,7 +211,11 @@ void main() {
         ),
       ],
       perspectives: const [
-        Perspective(day: '2026-12-12', author: 'Alex', body: 'My perspective.'),
+        Perspective(
+          day: '2026-12-12',
+          authorId: localPartnerProfileId,
+          body: 'My perspective.',
+        ),
       ],
     );
 
@@ -218,14 +228,13 @@ void main() {
       containsAll(['data.json', 'journal.md', 'media/2026-12-12-memory-0.jpg']),
     );
     expect(utf8.decode(files['data.json']!.content), data.encode());
-    expect(
-      utf8.decode(files['journal.md']!.content),
-      contains('A day to remember.'),
-    );
-    expect(
-      utf8.decode(files['journal.md']!.content),
-      contains('My perspective.'),
-    );
+    final journal = utf8.decode(files['journal.md']!.content);
+    expect(journal, contains('A day to remember.'));
+    expect(journal, contains('My perspective.'));
+    expect(journal, contains('- Author: Alexandru'));
+    expect(journal, contains('Ioana'));
+    expect(journal, isNot(contains(localProfileId)));
+    expect(journal, isNot(contains(localPartnerProfileId)));
     expect(files['media/2026-12-12-memory-0.jpg']!.content, [1, 2, 3]);
   });
 }

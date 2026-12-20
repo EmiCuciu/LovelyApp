@@ -5,6 +5,15 @@ import 'package:archive/archive.dart';
 
 import '../data/models.dart';
 
+String _authorName(AppData data, String authorId) {
+  for (final profile in data.profiles) {
+    if (profile.id == authorId && profile.displayName.trim().isNotEmpty) {
+      return profile.displayName;
+    }
+  }
+  return authorId;
+}
+
 Iterable<ArchiveFile> buildExportFiles(String content, [AppData? data]) sync* {
   yield ArchiveFile.bytes('data.json', utf8.encode(content));
 
@@ -49,7 +58,7 @@ String buildJournal(AppData data) {
       ..writeln()
       ..writeln('- Kind: ${entry.kind.name}')
       ..writeln('- Visibility: ${entry.visibility.name}')
-      ..writeln('- Author: ${entry.author}');
+      ..writeln('- Author: ${_authorName(data, entry.authorId)}');
     if (entry.title.isNotEmpty) buffer.writeln('- Title: ${entry.title}');
     if (entry.revealDate != null) {
       buffer.writeln('- Reveal: ${entry.revealDate}');
@@ -70,7 +79,9 @@ String buildJournal(AppData data) {
     buffer.writeln('## Perspectives');
     buffer.writeln();
     for (final p in data.perspectives) {
-      buffer.writeln('### ${p.day} · ${p.author} · ready=${p.ready}');
+      buffer.writeln(
+        '### ${p.day} · ${_authorName(data, p.authorId)} · ready=${p.ready}',
+      );
       buffer.writeln();
       buffer.writeln(p.body);
       buffer.writeln();

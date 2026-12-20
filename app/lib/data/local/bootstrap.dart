@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../models.dart';
 import '../repositories/entries_repository.dart';
+import '../repositories/profiles_repository.dart';
 import '../repositories/settings_repository.dart';
 import 'database.dart';
 
@@ -14,16 +15,19 @@ Future<AppData?> loadAppData(AppDatabase db) async {
   final settings = await SettingsRepository(db).load();
   final all = await entries.all();
   final perspectives = await entries.perspectives();
+  final profiles = await ProfilesRepository(db).all();
   final opened = await entries.openedCapsules();
   if (settings == null &&
       all.isEmpty &&
       perspectives.isEmpty &&
+      profiles.isEmpty &&
       opened.isEmpty) {
     return null;
   }
   final data = AppData(
     entries: all,
     perspectives: perspectives,
+    profiles: profiles,
     openedCapsules: opened,
   );
   return settings == null ? data : data.withSettings(settings);
@@ -58,19 +62,40 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     await db.delete(db.openedCapsules).go();
     await db.delete(db.syncOperations).go();
     await db.delete(db.dayPages).go();
+    await db.delete(db.profiles).go();
 
     await _ensureLocalCouple(db, stamp);
+    await _ensureLocalProfile(db, stamp);
     for (final entry in data.entries) {
-      await entries.save(entry, now: stamp);
+      final normalized = entry.authorId.isEmpty
+          ? entry.copyWith(authorId: localProfileId)
+          : entry;
+      await entries.save(normalized, now: stamp);
     }
+    final authorsByDay = <String, int>{};
     for (final perspective in data.perspectives) {
-      await entries.savePerspective(perspective, now: stamp);
+      var normalized = perspective;
+      if (normalized.authorId.isEmpty) {
+        final index = authorsByDay.update(
+          normalized.day,
+          (count) => count + 1,
+          ifAbsent: () => 0,
+        );
+        normalized = normalized.copyWith(
+          authorId: index == 0 ? localProfileId : localPartnerProfileId,
+        );
+      }
+      await entries.savePerspective(normalized, now: stamp);
     }
     for (final id in data.openedCapsules) {
       await entries.markCapsuleOpened(id, now: stamp);
     }
     await settings.save(data.settings, now: stamp);
   });
+}
+
+Future<void> _ensureLocalProfile(AppDatabase db, DateTime stamp) async {
+  await ProfilesRepository(db).ensureLocalProfile(now: stamp);
 }
 
 Future<void> _ensureLocalCouple(AppDatabase db, DateTime stamp) async {

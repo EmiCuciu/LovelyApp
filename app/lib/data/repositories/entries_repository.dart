@@ -119,14 +119,14 @@ class EntriesRepository {
               ),
             ])..orderBy([
               OrderingTerm.asc(_db.dayPages.localDate),
-              OrderingTerm.asc(_db.perspectives.author),
+              OrderingTerm.asc(_db.perspectives.authorId),
             ]))
             .get();
     return [
       for (final row in rows)
         Perspective(
           day: row.readTable(_db.dayPages).localDate,
-          author: row.readTable(_db.perspectives).author,
+          authorId: row.readTable(_db.perspectives).authorId,
           body: row.readTable(_db.perspectives).body,
           bodyKey: row.readTable(_db.perspectives).bodyKey,
           ready: row.readTable(_db.perspectives).ready,
@@ -143,7 +143,8 @@ class EntriesRepository {
       final existing =
           await (_db.select(_db.perspectives)..where(
                 (t) =>
-                    t.dayId.equals(dayId) & t.author.equals(perspective.author),
+                    t.dayId.equals(dayId) &
+                    t.authorId.equals(perspective.authorId),
               ))
               .getSingleOrNull();
       final id = existing?.id ?? _uuid.v4();
@@ -159,7 +160,7 @@ class EntriesRepository {
               syncState: const Value(SyncStates.pending),
               dayId: dayId,
               coupleId: localCoupleId,
-              author: perspective.author,
+              authorId: perspective.authorId,
               body: Value(perspective.body),
               bodyKey: Value(perspective.bodyKey),
               ready: Value(perspective.ready),
@@ -252,7 +253,7 @@ class EntriesRepository {
   }) => MemoryEntry(
     id: entry.id,
     day: day.localDate,
-    author: entry.author,
+    authorId: entry.authorId,
     kind: isMilestone ? EntryKind.milestone : entry.kind,
     visibility: entry.visibility,
     body: body,
@@ -293,7 +294,7 @@ class EntriesRepository {
             syncState: const Value(SyncStates.pending),
             dayId: dayId,
             coupleId: localCoupleId,
-            author: Value(entry.author),
+            authorId: entry.authorId,
             kind: entry.kind,
             visibility: entry.visibility,
             bodyKey: Value(entry.bodyKey),
