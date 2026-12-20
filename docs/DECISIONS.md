@@ -111,6 +111,33 @@ Recorded from the owner's answers on 2026-12-19 (owner's reply during the issue 
 | Domain and support email | No paid domain for V1: the privacy/support page is served from the free web-host URL and support uses a free mailbox. The exact free hostname and mailbox address are chosen and entered at setup time (#14, #46, #48) and are not committed. Email delivery caveat: free Resend only sends to arbitrary users from a verified sending domain, so #14 must pick a free SMTP path (or the owner later accepts a domain cost). | 2026-12-19, owner delegated ("what is free") |
 | Repository visibility | Stays **public**, for free standard GitHub Actions runners and GitHub Releases. Never commit secrets or put them in the web build. | 2026-12-19, owner |
 
+## 2026-12-20 — Drift local store replaces the JSON blob (issue #4)
+
+**Decision:** local app state lives in Drift/SQLite instead of the `lovely_app_state_v1` SharedPreferences JSON blob.
+
+### Pins and the `drift_dev` conflict
+
+On Flutter 3.38.5 / Dart 3.10.4 the packages resolve together as:
+
+- `drift: ^2.31.0`
+- `drift_dev: ^2.31.0` (dev)
+- `drift_flutter: ^0.2.8`
+- `sqlite3_flutter_libs: ^0.5.42`
+- `build_runner: ^2.15.1` (dev)
+
+The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analyzer 8.4.1` on Dart 3.10.4 with no dependency overrides. Bump Flutter and Drift together; newer `drift_dev` releases require an analyzer newer than the pinned Flutter SDK supports.
+
+### Local schema
+
+- Schema version 1 mirrors `supabase/migrations/0001_core.sql` (`profiles`, `couples`, `day_pages`, `memory_entries`, `entry_bodies`, `media_attachments`, `milestones`) and adds local-only `perspectives`, `opened_capsules`, `local_settings` and the `sync_operations` queue (APP_DESIGN.md §12).
+- Synced entity tables carry device UUID ids, timestamps, `revision`, `deleted_at` and `sync_state`; writes bump the revision and queue a `sync_operations` row in the same transaction.
+- Schema snapshots live in `app/drift_schemas/`. Generate the next snapshot with `dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/drift_schema_vN.json` and add a migration step plus a test for each version bump.
+
+### Legacy import and web assets
+
+- `importLegacyState` copies `lovely_app_state_v1` into Drift in one transaction and removes the key afterwards, only when the database is still empty, so a leftover key can never overwrite newer data. An unparseable blob is left in place so no data is lost; a failed key removal is logged.
+- Web builds use Drift's wasm/IndexedDB backend. `app/web/sqlite3.wasm` (from the pinned Drift release) and `app/web/drift_worker.js` (compiled from `WasmDatabase.workerMainForOpen()` against the pinned Drift package) are committed because the web build does not download them at runtime.
+
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.

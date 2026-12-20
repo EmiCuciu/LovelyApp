@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local/bootstrap.dart';
+import 'local/database.dart';
 import 'models.dart';
+import 'repositories/entries_repository.dart';
+import 'repositories/settings_repository.dart';
 
-const storageKey = 'lovely_app_state_v1';
+export 'local/legacy_import.dart' show storageKey;
+
 const trashRetention = Duration(days: 30);
 
 AppData purgeExpiredTrashForDate(AppData data, DateTime now) {
@@ -21,9 +25,25 @@ AppData purgeExpiredTrashForDate(AppData data, DateTime now) {
       : data.copyWith(entries: entries);
 }
 
-final sharedPreferencesProvider = Provider<SharedPreferences>(
+/// The open local database; overridden in `main` and in tests.
+final databaseProvider = Provider<AppDatabase>(
   (ref) => throw UnimplementedError(),
 );
+
+/// State loaded from the database before `runApp`.
+///
+/// The notifier keeps the UI synchronous: the database is read once during
+/// startup and every later change is written behind the scenes.
+final initialAppDataProvider = Provider<AppData?>((ref) => null);
+
+final entriesRepositoryProvider = Provider<EntriesRepository>(
+  (ref) => EntriesRepository(ref.watch(databaseProvider)),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => SettingsRepository(ref.watch(databaseProvider)),
+);
+
 final appDataProvider = NotifierProvider<AppDataNotifier, AppData>(
   AppDataNotifier.new,
 );
@@ -115,69 +135,108 @@ final themeModeProvider = Provider<ThemeMode>(
 );
 
 class AppDataNotifier extends Notifier<AppData> {
+  Future<void> _writes = Future<void>.value();
+
+  AppDatabase get _db => ref.read(databaseProvider);
+  EntriesRepository get _entries => ref.read(entriesRepositoryProvider);
+  SettingsRepository get _settings => ref.read(settingsRepositoryProvider);
+
+  /// Completes when every queued local write has finished. Tests await this
+  /// before reading the database back.
+  Future<void> get pendingWrites => _writes;
+
   @override
   AppData build() {
-    final raw = ref.read(sharedPreferencesProvider).getString(storageKey);
-    if (raw == null) {
+    final initial = ref.read(initialAppDataProvider);
+    if (initial == null) {
       final seed = AppData.seed();
-      _persist(seed);
+      _schedule(() => replaceAll(_db, seed));
       return seed;
     }
-    final data = AppData.decode(raw);
-    final purged = purgeExpiredTrashForDate(data, ref.read(clockProvider)());
-    if (purged.entries.length != data.entries.length) _persist(purged);
+    final now = ref.read(clockProvider)();
+    final purged = purgeExpiredTrashForDate(initial, now);
+    if (purged.entries.length != initial.entries.length) {
+      final cutoff = now.subtract(trashRetention);
+      _schedule(() => _entries.purgeTrash(cutoff));
+    }
     return purged;
   }
 
-  void _persist(AppData data) =>
-      ref.read(sharedPreferencesProvider).setString(storageKey, data.encode());
-  void _set(AppData data) {
-    state = data;
-    _persist(data);
+  /// Runs a write after the previous ones, so rapid edits reach the database in
+  /// the order the user made them. A failed write never stops later ones.
+  void _schedule(Future<void> Function() write) {
+    _writes = _writes.then((_) => write()).catchError((
+      Object error,
+      StackTrace stack,
+    ) {
+      debugPrint('Lovely: local write failed: $error');
+    });
+  }
+
+  void _set(AppData data) => state = data;
+
+  void _setSettings(AppSettings settings) {
+    final next = state.withSettings(settings);
+    _set(next);
+    _schedule(() => _settings.save(settings));
   }
 
   void purgeExpiredTrash(DateTime now) {
     final purged = purgeExpiredTrashForDate(state, now);
-    if (purged.entries.length != state.entries.length) _set(purged);
+    if (purged.entries.length == state.entries.length) return;
+    _set(purged);
+    _schedule(() => _entries.purgeTrash(now.subtract(trashRetention)));
   }
 
   void addEntry(MemoryEntry entry) {
     final entries = [...state.entries.where((e) => e.id != entry.id), entry];
     _set(state.copyWith(entries: entries));
+    _schedule(() => _entries.save(entry));
   }
 
   void deleteEntry(String id) {
-    _set(
-      state.copyWith(
-        entries: state.entries
-            .map((e) => e.id == id ? e.copyWith(deletedAt: DateTime.now()) : e)
-            .toList(),
-      ),
-    );
+    final now = ref.read(clockProvider)();
+    final entries = [
+      for (final entry in state.entries)
+        if (entry.id == id) entry.copyWith(deletedAt: now) else entry,
+    ];
+    _set(state.copyWith(entries: entries));
+    for (final entry in entries) {
+      if (entry.id == id) _schedule(() => _entries.save(entry));
+    }
   }
 
   void restoreEntry(String id) {
-    _set(
-      state.copyWith(
-        entries: state.entries
-            .map((e) => e.id == id ? e.copyWith(deletedAt: null) : e)
-            .toList(),
-      ),
-    );
+    final entries = [
+      for (final entry in state.entries)
+        if (entry.id == id) entry.copyWith(deletedAt: null) else entry,
+    ];
+    _set(state.copyWith(entries: entries));
+    for (final entry in entries) {
+      if (entry.id == id) _schedule(() => _entries.save(entry));
+    }
   }
 
   void deleteForever(String id) {
     _set(
       state.copyWith(entries: state.entries.where((e) => e.id != id).toList()),
     );
+    _schedule(() => _entries.deleteForever(id));
   }
 
   void emptyTrash() {
+    final removed = [
+      for (final entry in state.entries)
+        if (entry.isDeleted) entry.id,
+    ];
     _set(
       state.copyWith(
         entries: state.entries.where((e) => !e.isDeleted).toList(),
       ),
     );
+    if (removed.isNotEmpty) {
+      _schedule(() => _entries.deleteForeverAll(removed));
+    }
   }
 
   void upsertPerspective(Perspective perspective) {
@@ -187,6 +246,7 @@ class AppDataNotifier extends Notifier<AppData> {
         )
         .toList();
     _set(state.copyWith(perspectives: [...list, perspective]));
+    _schedule(() => _entries.savePerspective(perspective));
   }
 
   void markPerspectiveReady(String day, String author) {
@@ -200,20 +260,31 @@ class AppDataNotifier extends Notifier<AppData> {
       list.add(Perspective(day: day, author: author, ready: true));
     }
     _set(state.copyWith(perspectives: list));
+    for (final perspective in list) {
+      if (perspective.day == day && perspective.author == author) {
+        _schedule(() => _entries.savePerspective(perspective));
+      }
+    }
   }
 
   void openCapsule(String id) {
     if (state.openedCapsules.contains(id)) return;
     _set(state.copyWith(openedCapsules: [...state.openedCapsules, id]));
+    _schedule(() => _entries.markCapsuleOpened(id));
   }
 
-  void setLocale(String locale) => _set(state.copyWith(locale: locale));
-  void setThemeMode(String theme) => _set(state.copyWith(themeMode: theme));
-  void setDiscreet(bool discreet) => _set(state.copyWith(discreet: discreet));
-  void setWelcomeSeen() => _set(state.copyWith(welcomeSeen: true));
+  void setLocale(String locale) =>
+      _setSettings(state.settings.copyWith(locale: locale));
+  void setThemeMode(String theme) =>
+      _setSettings(state.settings.copyWith(themeMode: theme));
+  void setDiscreet(bool discreet) =>
+      _setSettings(state.settings.copyWith(discreet: discreet));
+  void setWelcomeSeen() =>
+      _setSettings(state.settings.copyWith(welcomeSeen: true));
   void setViewMonth(int year, int month) =>
-      _set(state.copyWith(viewYear: year, viewMonth: month));
-  void setSelectedDay(int day) => _set(state.copyWith(selectedDay: day));
+      _setSettings(state.settings.copyWith(viewYear: year, viewMonth: month));
+  void setSelectedDay(int day) =>
+      _setSettings(state.settings.copyWith(selectedDay: day));
 
   void reset() {
     final fresh = AppData.seed().copyWith(
@@ -222,5 +293,6 @@ class AppDataNotifier extends Notifier<AppData> {
       welcomeSeen: true,
     );
     _set(fresh);
+    _schedule(() => replaceAll(_db, fresh));
   }
 }

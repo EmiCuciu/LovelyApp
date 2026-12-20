@@ -32,6 +32,8 @@ extension VisibilityX on Visibility {
   };
 }
 
+const Object _unsetDeletedAt = Object();
+
 class MemoryEntry {
   final String id;
   final String day;
@@ -123,7 +125,7 @@ class MemoryEntry {
     String? revealDate,
     bool? capsuleVisibleToPartner,
     List<String>? photos,
-    DateTime? deletedAt,
+    Object? deletedAt = _unsetDeletedAt,
   }) => MemoryEntry(
     id: id,
     day: day,
@@ -141,7 +143,9 @@ class MemoryEntry {
     photos: photos ?? this.photos,
     photoUrls: photoUrls,
     createdAt: createdAt,
-    deletedAt: deletedAt,
+    deletedAt: identical(deletedAt, _unsetDeletedAt)
+        ? this.deletedAt
+        : deletedAt as DateTime?,
   );
 }
 
@@ -191,6 +195,104 @@ class Perspective {
       );
 }
 
+/// The device settings that used to live in the JSON blob.
+class AppSettings {
+  final String locale;
+  final String themeMode;
+  final bool discreet;
+  final bool welcomeSeen;
+  final int viewYear;
+  final int viewMonth;
+  final int selectedDay;
+
+  const AppSettings({
+    this.locale = 'en',
+    this.themeMode = 'light',
+    this.discreet = false,
+    this.welcomeSeen = false,
+    this.viewYear = 2026,
+    this.viewMonth = 12,
+    this.selectedDay = 12,
+  });
+
+  AppSettings copyWith({
+    String? locale,
+    String? themeMode,
+    bool? discreet,
+    bool? welcomeSeen,
+    int? viewYear,
+    int? viewMonth,
+    int? selectedDay,
+  }) => AppSettings(
+    locale: locale ?? this.locale,
+    themeMode: themeMode ?? this.themeMode,
+    discreet: discreet ?? this.discreet,
+    welcomeSeen: welcomeSeen ?? this.welcomeSeen,
+    viewYear: viewYear ?? this.viewYear,
+    viewMonth: viewMonth ?? this.viewMonth,
+    selectedDay: selectedDay ?? this.selectedDay,
+  );
+}
+
+/// One photo attached to an entry or a day page.
+///
+/// A row either holds a picked photo as base64 ([localBase64]) until upload,
+/// or points at a stored file ([storagePath]) or a remote [remoteUrl].
+class MediaAttachment {
+  final String id;
+  final String? entryId;
+  final String? dayId;
+  final String? storagePath;
+  final String? thumbPath;
+  final String? remoteUrl;
+  final String? localBase64;
+  final String mediaType;
+  final int position;
+  final int? width;
+  final int? height;
+  final String? checksum;
+  final DateTime? takenAt;
+
+  const MediaAttachment({
+    required this.id,
+    this.entryId,
+    this.dayId,
+    this.storagePath,
+    this.thumbPath,
+    this.remoteUrl,
+    this.localBase64,
+    this.mediaType = 'photo',
+    this.position = 0,
+    this.width,
+    this.height,
+    this.checksum,
+    this.takenAt,
+  });
+}
+
+/// A queued local mutation waiting to be pushed to the server.
+class SyncOperation {
+  final String id;
+  final String entityType;
+  final String entityId;
+  final String operation;
+  final String? payload;
+  final int attemptCount;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const SyncOperation({
+    required this.id,
+    required this.entityType,
+    required this.entityId,
+    required this.operation,
+    this.payload,
+    this.attemptCount = 0,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+}
+
 class AppData {
   final List<MemoryEntry> entries;
   final List<Perspective> perspectives;
@@ -215,6 +317,27 @@ class AppData {
     this.viewMonth = 12,
     this.selectedDay = 12,
   });
+
+  /// The device settings part of this state, as stored by the settings table.
+  AppSettings get settings => AppSettings(
+    locale: locale,
+    themeMode: themeMode,
+    discreet: discreet,
+    welcomeSeen: welcomeSeen,
+    viewYear: viewYear,
+    viewMonth: viewMonth,
+    selectedDay: selectedDay,
+  );
+
+  AppData withSettings(AppSettings settings) => copyWith(
+    locale: settings.locale,
+    themeMode: settings.themeMode,
+    discreet: settings.discreet,
+    welcomeSeen: settings.welcomeSeen,
+    viewYear: settings.viewYear,
+    viewMonth: settings.viewMonth,
+    selectedDay: settings.selectedDay,
+  );
 
   Map<String, dynamic> toJson() => {
     'version': 1,

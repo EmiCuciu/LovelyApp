@@ -1,0 +1,498 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../local/converters.dart';
+import '../local/database.dart';
+import '../models.dart';
+import 'day_pages_repository.dart';
+import 'sync_queue_repository.dart';
+
+/// Reads and writes memory entries, their bodies, photos and perspectives.
+///
+/// Every write bumps `updated_at` and `revision`, sets `sync_state` to
+/// `pending` and queues a `sync_operations` row in the same transaction, so the
+/// offline queue can never disagree with the rows. Callers only see the models
+/// from `models.dart`, never Drift rows (APP_DESIGN.md §10).
+class EntriesRepository {
+  EntriesRepository(
+    this._db, {
+    Uuid uuid = const Uuid(),
+    DayPagesRepository? days,
+    SyncQueueRepository? sync,
+  }) : _uuid = uuid,
+       _days = days ?? DayPagesRepository(_db, uuid: uuid),
+       _sync = sync ?? SyncQueueRepository(_db, uuid: uuid);
+
+  final AppDatabase _db;
+  final Uuid _uuid;
+  final DayPagesRepository _days;
+  final SyncQueueRepository _sync;
+
+  static const entityType = 'memory_entry';
+  static const perspectiveEntityType = 'perspective';
+  static const mediaEntityType = 'media_attachment';
+
+  /// Every entry, including trashed ones, oldest first.
+  Future<List<MemoryEntry>> all() => _queryEntries(null);
+
+  /// The entries with the given ids, in insertion order.
+  Future<List<MemoryEntry>> byIds(Iterable<String> ids) {
+    final list = ids.toList();
+    if (list.isEmpty) return Future.value(const []);
+    return _queryEntries(_db.memoryEntries.id.isIn(list));
+  }
+
+  /// Inserts or updates [entry] together with its body, photos and milestone
+  /// projection, and queues the sync operation.
+  Future<void> save(MemoryEntry entry, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      final revision = await _writeEntry(entry, stamp);
+      await _replaceMedia(entry, stamp);
+      await _writeMilestone(entry, stamp, revision);
+      await _sync.enqueue(
+        entityType: entityType,
+        entityId: entry.id,
+        operation: 'upsert',
+        payload: jsonEncode({'revision': revision}),
+        now: stamp,
+      );
+    });
+  }
+
+  /// Removes an entry and everything that belongs to it, forever.
+  Future<void> deleteForever(String id, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      await _deleteEntryRows(id);
+      await _sync.enqueue(
+        entityType: entityType,
+        entityId: id,
+        operation: 'delete',
+        now: stamp,
+      );
+    });
+  }
+
+  /// Removes several entries in one transaction, used by "empty trash".
+  Future<void> deleteForeverAll(Iterable<String> ids, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      for (final id in ids) {
+        await _deleteEntryRows(id);
+        await _sync.enqueue(
+          entityType: entityType,
+          entityId: id,
+          operation: 'delete',
+          now: stamp,
+        );
+      }
+    });
+  }
+
+  /// Permanently removes trashed entries deleted at or before [cutoff].
+  ///
+  /// The boundary is purged, matching `purgeExpiredTrashForDate`: an entry
+  /// deleted exactly `trashRetention` ago is no longer restorable.
+  Future<void> purgeTrash(DateTime cutoff) async {
+    final cutoffUtc = cutoff.toUtc();
+    await _db.transaction(() async {
+      final trashed = await (_db.select(
+        _db.memoryEntries,
+      )..where((t) => t.deletedAt.isNotNull())).get();
+      final expired = trashed.where(
+        (row) => !row.deletedAt!.isAfter(cutoffUtc),
+      );
+      await deleteForeverAll(expired.map((row) => row.id));
+    });
+  }
+
+  /// The two perspectives of every day, ordered by day and author.
+  Future<List<Perspective>> perspectives() async {
+    final rows =
+        await (_db.select(_db.perspectives).join([
+              innerJoin(
+                _db.dayPages,
+                _db.dayPages.id.equalsExp(_db.perspectives.dayId),
+              ),
+            ])..orderBy([
+              OrderingTerm.asc(_db.dayPages.localDate),
+              OrderingTerm.asc(_db.perspectives.author),
+            ]))
+            .get();
+    return [
+      for (final row in rows)
+        Perspective(
+          day: row.readTable(_db.dayPages).localDate,
+          author: row.readTable(_db.perspectives).author,
+          body: row.readTable(_db.perspectives).body,
+          bodyKey: row.readTable(_db.perspectives).bodyKey,
+          ready: row.readTable(_db.perspectives).ready,
+          revealedEarly: row.readTable(_db.perspectives).revealedEarly,
+        ),
+    ];
+  }
+
+  /// Inserts or updates the perspective of one author for one day.
+  Future<void> savePerspective(Perspective perspective, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      final dayId = await _days.ensureDay(perspective.day, now: stamp);
+      final existing =
+          await (_db.select(_db.perspectives)..where(
+                (t) =>
+                    t.dayId.equals(dayId) & t.author.equals(perspective.author),
+              ))
+              .getSingleOrNull();
+      final id = existing?.id ?? _uuid.v4();
+      final revision = (existing?.revision ?? 0) + 1;
+      await _db
+          .into(_db.perspectives)
+          .insertOnConflictUpdate(
+            PerspectivesCompanion.insert(
+              id: id,
+              createdAt: existing?.createdAt ?? stamp,
+              updatedAt: stamp,
+              revision: Value(revision),
+              syncState: const Value(SyncStates.pending),
+              dayId: dayId,
+              coupleId: localCoupleId,
+              author: perspective.author,
+              body: Value(perspective.body),
+              bodyKey: Value(perspective.bodyKey),
+              ready: Value(perspective.ready),
+              revealedEarly: Value(perspective.revealedEarly),
+            ),
+          );
+      await _sync.enqueue(
+        entityType: perspectiveEntityType,
+        entityId: id,
+        operation: 'upsert',
+        payload: jsonEncode({'revision': revision}),
+        now: stamp,
+      );
+    });
+  }
+
+  /// The ids of the capsules the couple already opened, oldest first.
+  Future<List<String>> openedCapsules() async {
+    final rows = await (_db.select(
+      _db.openedCapsules,
+    )..orderBy([(t) => OrderingTerm.asc(t.openedAt)])).get();
+    return rows.map((row) => row.entryId).toList();
+  }
+
+  /// Records that a capsule was opened; opening it twice is a no-op.
+  Future<void> markCapsuleOpened(String entryId, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db
+        .into(_db.openedCapsules)
+        .insert(
+          OpenedCapsulesCompanion.insert(entryId: entryId, openedAt: stamp),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<List<MemoryEntry>> _queryEntries(Expression<bool>? predicate) async {
+    final query = _db.select(_db.memoryEntries).join([
+      innerJoin(
+        _db.dayPages,
+        _db.dayPages.id.equalsExp(_db.memoryEntries.dayId),
+      ),
+      leftOuterJoin(
+        _db.entryBodies,
+        _db.entryBodies.entryId.equalsExp(_db.memoryEntries.id),
+      ),
+      leftOuterJoin(
+        _db.milestones,
+        _db.milestones.id.equalsExp(_db.memoryEntries.id),
+      ),
+    ]);
+    if (predicate != null) query.where(predicate);
+    query.orderBy([
+      OrderingTerm.asc(_db.memoryEntries.createdAt),
+      OrderingTerm.asc(_db.memoryEntries.id),
+    ]);
+
+    final rows = await query.get();
+    final media = await _mediaByEntry();
+    return [
+      for (final row in rows)
+        _toEntry(
+          entry: row.readTable(_db.memoryEntries),
+          day: row.readTable(_db.dayPages),
+          body: row.readTableOrNull(_db.entryBodies)?.body ?? '',
+          isMilestone: row.readTableOrNull(_db.milestones) != null,
+          media: media[row.readTable(_db.memoryEntries).id] ?? const [],
+        ),
+    ];
+  }
+
+  Future<Map<String, List<MediaAttachmentRow>>> _mediaByEntry() async {
+    final rows = await (_db.select(
+      _db.mediaAttachments,
+    )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+    final grouped = <String, List<MediaAttachmentRow>>{};
+    for (final row in rows) {
+      final entryId = row.entryId;
+      if (entryId == null) continue;
+      grouped.putIfAbsent(entryId, () => []).add(row);
+    }
+    return grouped;
+  }
+
+  MemoryEntry _toEntry({
+    required MemoryEntryRow entry,
+    required DayPageRow day,
+    required String body,
+    required bool isMilestone,
+    required List<MediaAttachmentRow> media,
+  }) => MemoryEntry(
+    id: entry.id,
+    day: day.localDate,
+    author: entry.author,
+    kind: isMilestone ? EntryKind.milestone : entry.kind,
+    visibility: entry.visibility,
+    body: body,
+    bodyKey: entry.bodyKey,
+    title: entry.title,
+    titleKey: entry.titleKey,
+    revealDate: entry.revealDate,
+    capsuleVisibleToPartner: entry.capsuleVisibleToPartner,
+    recurrence: entry.recurrence,
+    photos: [
+      for (final row in media)
+        if (row.localBase64 != null) row.localBase64!,
+    ],
+    photoUrls: [
+      for (final row in media)
+        if (row.remoteUrl != null) row.remoteUrl!,
+    ],
+    createdAt: entry.createdAt,
+    deletedAt: entry.deletedAt,
+  );
+
+  Future<int> _writeEntry(MemoryEntry entry, DateTime stamp) async {
+    final dayId = await _days.ensureDay(entry.day, now: stamp);
+    final existing = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final revision = (existing?.revision ?? 0) + 1;
+
+    await _db
+        .into(_db.memoryEntries)
+        .insertOnConflictUpdate(
+          MemoryEntriesCompanion.insert(
+            id: entry.id,
+            createdAt: existing?.createdAt ?? entry.createdAt.toUtc(),
+            updatedAt: stamp,
+            revision: Value(revision),
+            deletedAt: Value(entry.deletedAt?.toUtc()),
+            syncState: const Value(SyncStates.pending),
+            dayId: dayId,
+            coupleId: localCoupleId,
+            author: Value(entry.author),
+            kind: entry.kind,
+            visibility: entry.visibility,
+            bodyKey: Value(entry.bodyKey),
+            revealDate: Value(entry.revealDate),
+            title: Value(entry.title),
+            titleKey: Value(entry.titleKey),
+            capsuleVisibleToPartner: Value(entry.capsuleVisibleToPartner),
+            recurrence: Value(entry.recurrence),
+          ),
+        );
+
+    if (entry.body.isEmpty) {
+      await (_db.delete(
+        _db.entryBodies,
+      )..where((t) => t.entryId.equals(entry.id))).go();
+    } else {
+      await _db
+          .into(_db.entryBodies)
+          .insertOnConflictUpdate(
+            EntryBodiesCompanion.insert(
+              entryId: entry.id,
+              body: Value(entry.body),
+              updatedAt: stamp,
+            ),
+          );
+    }
+    return revision;
+  }
+
+  /// Reconciles the entry's media rows with [MemoryEntry.photos] and
+  /// [MemoryEntry.photoUrls].
+  ///
+  /// Existing rows are matched by value, so an unchanged photo keeps its id,
+  /// upload metadata (`storagePath`, `thumbPath`, size, checksum, `takenAt`)
+  /// and `sync_state` across edits. Removed attachments are deleted and queued
+  /// for sync; only new attachments are inserted and marked pending.
+  Future<void> _replaceMedia(MemoryEntry entry, DateTime stamp) async {
+    final existing =
+        await (_db.select(_db.mediaAttachments)
+              ..where((t) => t.entryId.equals(entry.id))
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.position),
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
+            .get();
+
+    final matched = <String>{};
+    MediaAttachmentRow? take(bool Function(MediaAttachmentRow row) test) {
+      for (final row in existing) {
+        if (matched.contains(row.id)) continue;
+        if (!test(row)) continue;
+        matched.add(row.id);
+        return row;
+      }
+      return null;
+    }
+
+    MediaAttachmentRow? keptWithRemoteUrl(String url) {
+      for (final row in existing) {
+        if (matched.contains(row.id) && row.remoteUrl == url) return row;
+      }
+      return null;
+    }
+
+    final desired = <_DesiredMedia>[];
+    var position = 0;
+    for (final photo in entry.photos) {
+      final row = take((row) => row.localBase64 == photo);
+      desired.add(
+        _DesiredMedia(existing: row, localBase64: photo, position: position++),
+      );
+    }
+    for (final url in entry.photoUrls) {
+      // A kept local photo that already finished uploading carries this URL;
+      // do not add a duplicate row for it.
+      if (keptWithRemoteUrl(url) != null) continue;
+      final row = take((row) => row.remoteUrl == url);
+      desired.add(
+        _DesiredMedia(existing: row, remoteUrl: url, position: position++),
+      );
+    }
+
+    for (final item in desired) {
+      final row = item.existing;
+      if (row == null) {
+        await _insertMedia(
+          entryId: entry.id,
+          stamp: stamp,
+          position: item.position,
+          localBase64: item.localBase64,
+          remoteUrl: item.remoteUrl,
+        );
+        continue;
+      }
+      if (row.position != item.position) {
+        await (_db.update(_db.mediaAttachments)
+              ..where((t) => t.id.equals(row.id)))
+            .write(MediaAttachmentsCompanion(position: Value(item.position)));
+      }
+    }
+
+    for (final row in existing) {
+      if (matched.contains(row.id)) continue;
+      await (_db.delete(
+        _db.mediaAttachments,
+      )..where((t) => t.id.equals(row.id))).go();
+      await _sync.enqueue(
+        entityType: mediaEntityType,
+        entityId: row.id,
+        operation: 'delete',
+        now: stamp,
+      );
+    }
+  }
+
+  /// Photos are queued for upload by their `sync_state`, not by a sync
+  /// operation: one entry edit can replace many photos at once.
+  Future<void> _insertMedia({
+    required String entryId,
+    required DateTime stamp,
+    required int position,
+    String? localBase64,
+    String? remoteUrl,
+  }) async {
+    await _db
+        .into(_db.mediaAttachments)
+        .insert(
+          MediaAttachmentsCompanion.insert(
+            id: _uuid.v4(),
+            createdAt: stamp,
+            updatedAt: stamp,
+            syncState: const Value(SyncStates.pending),
+            coupleId: localCoupleId,
+            entryId: Value(entryId),
+            localBase64: Value(localBase64),
+            remoteUrl: Value(remoteUrl),
+            position: Value(position),
+          ),
+        );
+  }
+
+  /// Keeps the `milestones` projection in step with the entry.
+  Future<void> _writeMilestone(
+    MemoryEntry entry,
+    DateTime stamp,
+    int revision,
+  ) async {
+    if (entry.kind != EntryKind.milestone) {
+      await (_db.delete(
+        _db.milestones,
+      )..where((t) => t.id.equals(entry.id))).go();
+      return;
+    }
+    final existing = await (_db.select(
+      _db.milestones,
+    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    await _db
+        .into(_db.milestones)
+        .insertOnConflictUpdate(
+          MilestonesCompanion.insert(
+            id: entry.id,
+            createdAt: existing?.createdAt ?? entry.createdAt.toUtc(),
+            updatedAt: stamp,
+            revision: Value(revision),
+            deletedAt: Value(entry.deletedAt?.toUtc()),
+            syncState: const Value(SyncStates.pending),
+            coupleId: localCoupleId,
+            title: entry.title,
+            localDate: entry.day,
+            recurrence: Value(entry.recurrence),
+          ),
+        );
+  }
+
+  Future<void> _deleteEntryRows(String id) async {
+    await (_db.delete(
+      _db.mediaAttachments,
+    )..where((t) => t.entryId.equals(id))).go();
+    await (_db.delete(
+      _db.entryBodies,
+    )..where((t) => t.entryId.equals(id))).go();
+    await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
+    await (_db.delete(_db.memoryEntries)..where((t) => t.id.equals(id))).go();
+  }
+}
+
+/// One media row [EntriesRepository] wants to keep, matched to an existing
+/// row or inserted as a new one.
+class _DesiredMedia {
+  const _DesiredMedia({
+    required this.existing,
+    required this.position,
+    this.localBase64,
+    this.remoteUrl,
+  });
+
+  final MediaAttachmentRow? existing;
+  final int position;
+  final String? localBase64;
+  final String? remoteUrl;
+}

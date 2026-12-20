@@ -8,19 +8,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/export_io.dart';
 import 'package:lovely_app/app.dart';
 import 'package:lovely_app/data/app_state.dart';
+import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_support.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Lovely renders calendar with seeded demo data', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final data = AppData.seed();
+    final db = await openMemoryDatabase(seed: data);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+        ],
         child: const LovelyApp(),
       ),
     );
@@ -32,7 +38,13 @@ void main() {
 
     await tester.tap(find.text('Start exploring'));
     await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LovelyApp)),
+    );
+    await container.read(appDataProvider.notifier).pendingWrites;
     expect(find.text('Start exploring'), findsNothing);
+    final loaded = await loadAppData(db);
+    expect(loaded!.welcomeSeen, isTrue);
   });
 
   test('AppData round trip keeps entries, visibility and capsules', () {
@@ -62,18 +74,26 @@ void main() {
         deleted('expired', 31),
       ],
     );
-    SharedPreferences.setMockInitialValues({storageKey: data.encode()});
-    final prefs = await SharedPreferences.getInstance();
+    final db = await openMemoryDatabase(seed: data);
     final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(data),
+      ],
     );
     addTearDown(container.dispose);
 
     final initial = container.read(appDataProvider);
     expect(initial.entries.map((entry) => entry.id), ['recent']);
+    await container.read(appDataProvider.notifier).pendingWrites;
+    final stored = await EntriesRepository(db).all();
+    expect(stored.map((entry) => entry.id), ['recent']);
 
     container.read(appDataProvider.notifier).restoreEntry('recent');
     expect(container.read(appDataProvider).entries.single.isDeleted, isFalse);
+    await container.read(appDataProvider.notifier).pendingWrites;
+    final restored = (await EntriesRepository(db).all()).single;
+    expect(restored.isDeleted, isFalse);
   });
 
   test(
@@ -92,25 +112,74 @@ void main() {
           ),
         ],
       );
-      SharedPreferences.setMockInitialValues({storageKey: data.encode()});
-      final prefs = await SharedPreferences.getInstance();
+      final db = await openMemoryDatabase(seed: data);
       final container = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      try {
+        expect(container.read(appDataProvider).entries, hasLength(1));
+        expect(container.read(todayProvider).day, 15);
+
+        now = now.add(const Duration(minutes: 3));
+        container.read(todayProvider.notifier).refresh();
+        await container.read(appDataProvider.notifier).pendingWrites;
+
+        expect(container.read(todayProvider).day, 16);
+        expect(container.read(appDataProvider).entries, isEmpty);
+        expect(await EntriesRepository(db).all(), isEmpty);
+      } finally {
+        container.dispose();
+      }
+    },
+  );
+
+  test(
+    'Startup trash purge keeps the cutoff captured when state was built',
+    () async {
+      var now = DateTime.utc(2026, 12, 15, 12);
+      final data = AppData(
+        entries: [
+          MemoryEntry(
+            id: 'boundary',
+            day: '2026-12-12',
+            createdAt: DateTime.utc(2026, 1, 1),
+            deletedAt: now.subtract(trashRetention),
+          ),
+          MemoryEntry(
+            id: 'kept',
+            day: '2026-12-12',
+            createdAt: DateTime.utc(2026, 1, 1),
+            deletedAt: now
+                .subtract(trashRetention)
+                .add(const Duration(minutes: 30)),
+          ),
+        ],
+      );
+      final db = await openMemoryDatabase(seed: data);
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
           clockProvider.overrideWithValue(() => now),
         ],
       );
       addTearDown(container.dispose);
 
-      expect(container.read(appDataProvider).entries, hasLength(1));
-      expect(container.read(todayProvider).day, 15);
+      expect(container.read(appDataProvider).entries.map((entry) => entry.id), [
+        'kept',
+      ]);
+      now = now.add(const Duration(hours: 1));
+      await container.read(appDataProvider.notifier).pendingWrites;
 
-      now = now.add(const Duration(minutes: 3));
-      container.read(todayProvider.notifier).refresh();
-
-      expect(container.read(todayProvider).day, 16);
-      expect(container.read(appDataProvider).entries, isEmpty);
-      expect(AppData.decode(prefs.getString(storageKey)!).entries, isEmpty);
+      expect(container.read(appDataProvider).entries.map((entry) => entry.id), [
+        'kept',
+      ]);
+      final stored = await EntriesRepository(db).all();
+      expect(stored.map((entry) => entry.id), ['kept']);
     },
   );
 
