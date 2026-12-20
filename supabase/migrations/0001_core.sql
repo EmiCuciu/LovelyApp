@@ -273,6 +273,8 @@ create index media_attachments_couple_id_idx on public.media_attachments (couple
 create index media_attachments_day_id_idx on public.media_attachments (day_id);
 create index media_attachments_entry_id_idx on public.media_attachments (entry_id);
 create index media_attachments_owner_id_idx on public.media_attachments (owner_id);
+create index media_attachments_storage_path_idx on public.media_attachments (storage_path);
+create index media_attachments_thumb_path_idx on public.media_attachments (thumb_path);
 
 create index milestones_couple_id_idx on public.milestones (couple_id);
 
@@ -302,7 +304,27 @@ as $$
   end;
 $$;
 
+-- Extract the entry or day id from a storage object path
+-- (<couple_id>/<entry_or_day>/<file>). Non-UUID paths yield null instead of
+-- raising a cast error.
+create or replace function public.object_ref_id(p_name text)
+returns uuid
+language sql
+stable
+set search_path = public
+as $$
+  select case
+    when (storage.foldername(p_name))[2]
+      ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then ((storage.foldername(p_name))[2])::uuid
+    else null
+  end;
+$$;
+
+revoke all on function public.object_couple_id(text) from anon, public;
+revoke all on function public.object_ref_id(text) from anon, public;
 grant execute on function public.object_couple_id(text) to authenticated;
+grant execute on function public.object_ref_id(text) to authenticated;
 
 -- SECURITY DEFINER so policies on memberships do not recurse into themselves.
 create or replace function public.is_couple_member(c uuid)
@@ -344,6 +366,59 @@ as $$
       )
     );
 $$;
+
+-- A media row must point at a storage path in its own couple and entry/day
+-- folder, and at an entry the caller can read or a day in the same couple.
+-- Evaluated under the caller's RLS; used by the media_attachments insert and
+-- update checks so a member cannot attach a row to someone else's object.
+create or replace function public.media_attachment_target_ok(
+  p_couple uuid,
+  p_entry uuid,
+  p_day uuid,
+  p_storage_path text,
+  p_thumb_path text
+)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select
+    (storage.foldername(p_storage_path))[1] = p_couple::text
+    and (storage.foldername(p_storage_path))[2] = coalesce(p_entry, p_day)::text
+    and (
+      p_thumb_path is null
+      or (
+        (storage.foldername(p_thumb_path))[1] = p_couple::text
+        and (storage.foldername(p_thumb_path))[2] = coalesce(p_entry, p_day)::text
+      )
+    )
+    and (
+      (
+        p_entry is not null
+        and exists (
+          select 1
+          from public.memory_entries e
+          where e.id = p_entry
+            and e.couple_id = p_couple
+            and public.can_read_entry_body(e)
+        )
+      )
+      or (
+        p_entry is null
+        and p_day is not null
+        and exists (
+          select 1
+          from public.day_pages d
+          where d.id = p_day
+            and d.couple_id = p_couple
+        )
+      )
+    );
+$$;
+
+revoke all on function public.media_attachment_target_ok(uuid, uuid, uuid, text, text) from anon, public;
+grant execute on function public.media_attachment_target_ok(uuid, uuid, uuid, text, text) to authenticated;
 
 -- ---------------------------------------------------------------- write RPCs
 
@@ -647,12 +722,26 @@ create policy media_select on public.media_attachments
 
 create policy media_insert on public.media_attachments
   for insert with check (
-    public.is_couple_member(couple_id) and owner_id = (select auth.uid())
+    public.is_couple_member(couple_id)
+    and owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
   );
 
 create policy media_update on public.media_attachments
-  for update using (owner_id = (select auth.uid()))
-  with check (owner_id = (select auth.uid()));
+  for update using (
+    owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
+  )
+  with check (
+    owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
+  );
 
 create policy media_delete on public.media_attachments
   for delete using (owner_id = (select auth.uid()));
@@ -730,18 +819,21 @@ create policy memories_read on storage.objects
       or exists (
         select 1
         from public.media_attachments ma
-        where ma.storage_path = name
+        where (ma.storage_path = name or ma.thumb_path = name)
           and ma.deleted_at is null
           and ma.couple_id = public.object_couple_id(name)
+          and public.object_ref_id(name) = coalesce(ma.entry_id, ma.day_id)
           and (
-            ma.owner_id = (select auth.uid())
-            or ma.entry_id is null
-            or exists (
-              select 1
-              from public.memory_entries e
-              where e.id = ma.entry_id
-                and public.can_read_entry_body(e)
+            (
+              ma.entry_id is not null
+              and exists (
+                select 1
+                from public.memory_entries e
+                where e.id = ma.entry_id
+                  and public.can_read_entry_body(e)
+              )
             )
+            or (ma.entry_id is null and ma.day_id is not null)
           )
       )
     )
@@ -751,6 +843,22 @@ create policy memories_write on storage.objects
   for insert with check (
     bucket_id = 'memories'
     and public.is_couple_member(public.object_couple_id(name))
+    and (
+      public.object_ref_id(name) is null
+      or exists (
+        select 1
+        from public.memory_entries e
+        where e.id = public.object_ref_id(name)
+          and e.couple_id = public.object_couple_id(name)
+          and public.can_read_entry_body(e)
+      )
+      or exists (
+        select 1
+        from public.day_pages d
+        where d.id = public.object_ref_id(name)
+          and d.couple_id = public.object_couple_id(name)
+      )
+    )
   );
 
 create policy memories_delete on storage.objects

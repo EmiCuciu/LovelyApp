@@ -510,6 +510,87 @@ begin
 end
 $$;
 
+-- ---------------------------------------------------------------- media rows and writes cannot spoof private paths
+
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', :'user_a', 'role', 'authenticated')::text, true);
+set local role authenticated;
+
+do $$
+declare
+  v_couple uuid := current_setting('test.couple_id')::uuid;
+  v_shared uuid := current_setting('test.shared_id')::uuid;
+  v_thumb_path text;
+  v_obj uuid;
+begin
+  -- A attaches a thumbnail for the shared entry under its own folder.
+  v_thumb_path := v_couple::text || '/' || v_shared::text || '/thumb.jpg';
+  insert into storage.objects (bucket_id, name, owner_id)
+  values ('memories', v_thumb_path, auth.uid()::text)
+  returning id into v_obj;
+  perform set_config('test.object_thumb_id', v_obj::text, true);
+  insert into public.media_attachments (couple_id, entry_id, owner_id, storage_path, thumb_path)
+  values (
+    v_couple,
+    v_shared,
+    auth.uid(),
+    v_couple::text || '/' || v_shared::text || '/photo2.jpg',
+    v_thumb_path
+  );
+end
+$$;
+
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', :'user_b', 'role', 'authenticated')::text, true);
+set local role authenticated;
+
+do $$
+declare
+  v_couple uuid := current_setting('test.couple_id')::uuid;
+  v_private uuid := current_setting('test.private_id')::uuid;
+  v_private_path text := v_couple::text || '/' || v_private::text || '/photo.jpg';
+begin
+  perform tests.assert_count(
+    (select count(*) from storage.objects where id = current_setting('test.object_thumb_id')::uuid),
+    1,
+    'B reads a thumbnail attached to a shared entry'
+  );
+
+  -- B cannot attach a media row to A's private path, neither as a day row nor
+  -- as a row on a shared entry B can read.
+  perform tests.expect_error(
+    format(
+      $sql$insert into public.media_attachments (couple_id, day_id, owner_id, storage_path)
+         values (%L::uuid, %L::uuid, auth.uid(), %L)$sql$,
+      v_couple,
+      current_setting('test.day_id')::uuid,
+      v_private_path
+    ),
+    '42501'
+  );
+  perform tests.expect_error(
+    format(
+      $sql$insert into public.media_attachments (couple_id, entry_id, owner_id, storage_path)
+         values (%L::uuid, %L::uuid, auth.uid(), %L)$sql$,
+      v_couple,
+      current_setting('test.shared_id')::uuid,
+      v_private_path
+    ),
+    '42501'
+  );
+
+  -- B cannot write an object into A's private entry folder.
+  perform tests.expect_error(
+    format(
+      $sql$insert into storage.objects (bucket_id, name, owner_id)
+         values ('memories', %L, auth.uid()::text)$sql$,
+      v_couple::text || '/' || v_private::text || '/new.jpg'
+    ),
+    '42501'
+  );
+end
+$$;
+
 -- ---------------------------------------------------------------- C sees and changes nothing
 
 reset role;

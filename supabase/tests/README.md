@@ -131,7 +131,11 @@ Both must affect 0 rows.
 
 As B, upload to `memories/<COUPLE_ID>/test.jpg` through the app or the Storage
 UI: allowed. Upload to `memories/<OTHER_UUID>/test.jpg`: rejected. As C, reading
-`memories/<COUPLE_ID>/test.jpg`: rejected.
+`memories/<COUPLE_ID>/test.jpg`: rejected. Media objects live under
+`memories/<COUPLE_ID>/<ENTRY_OR_DAY_ID>/<file>`; B may upload there for shared
+entries and days, but not into A's private entry folder, and a `media_attachments`
+row must point at a path in its own couple and entry/day folder. A thumbnail
+stored under the same entry folder is readable by both partners.
 
 Finish every block with `rollback;` so the test project stays clean.
 
