@@ -7,6 +7,16 @@ begin;
 
 select plan(38);
 
+create function pg_temp.dml_count(q text) returns int language plpgsql as $f$
+declare n int;
+begin
+  perform set_config('storage.allow_delete_query', 'true', true);
+  execute q;
+  get diagnostics n = row_count;
+  return n;
+end $f$;
+grant execute on function pg_temp.dml_count(text) to public;
+
 -- Users A (author), B (partner) and C (outsider).
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -387,26 +397,14 @@ select throws_ok(
   'B cannot attach a media row whose path is in another folder'
 );
 select is(
-  (
-    with d as (
-      delete from storage.objects
-      where id = current_setting('test.object_shared_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from d
-  ),
+  pg_temp.dml_count($q$ delete from storage.objects
+      where id = current_setting('test.object_shared_id', true)::uuid $q$),
   0,
   'B cannot delete A''s object'
 );
 select is(
-  (
-    with d as (
-      delete from storage.objects
-      where id = current_setting('test.object_b_root_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from d
-  ),
+  pg_temp.dml_count($q$ delete from storage.objects
+      where id = current_setting('test.object_b_root_id', true)::uuid $q$),
   1,
   'B deletes their own object'
 );
@@ -422,27 +420,15 @@ select set_config(
 set local role authenticated;
 
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set revealed_at = now()
-      where id = current_setting('test.sealed_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_id', true)::uuid $q$),
   1,
   'A reveals the sealed entry'
 );
 select is(
-  (
-    with d as (
-      delete from storage.objects
-      where id = current_setting('test.object_shared_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from d
-  ),
+  pg_temp.dml_count($q$ delete from storage.objects
+      where id = current_setting('test.object_shared_id', true)::uuid $q$),
   1,
   'A deletes their own object'
 );
@@ -495,14 +481,8 @@ select throws_ok(
   'C cannot upload into the couple folder'
 );
 select is(
-  (
-    with d as (
-      delete from storage.objects
-      where id = current_setting('test.object_private_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from d
-  ),
+  pg_temp.dml_count($q$ delete from storage.objects
+      where id = current_setting('test.object_private_id', true)::uuid $q$),
   0,
   'C cannot delete a couple object'
 );

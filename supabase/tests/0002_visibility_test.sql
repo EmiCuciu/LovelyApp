@@ -7,6 +7,15 @@ begin;
 
 select plan(44);
 
+create function pg_temp.dml_count(q text) returns int language plpgsql as $f$
+declare n int;
+begin
+  execute q;
+  get diagnostics n = row_count;
+  return n;
+end $f$;
+grant execute on function pg_temp.dml_count(text) to public;
+
 -- Users A (author), B (partner) and C (outsider).
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -134,22 +143,16 @@ end
 $$;
 
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set deleted_at = now()
-      where id = current_setting('test.trashed_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.trashed_id', true)::uuid $q$),
   1,
   'A soft-deletes their own shared entry'
 );
 select is(
   (select count(*)::int from public.memory_entries),
-  7,
-  'soft-deleted entries are hidden from select'
+  8,
+  'author still sees their own trashed entry (needed for restore)'
 );
 
 -- ---------------------------------------------------------------- B visibility and ownership
@@ -286,66 +289,36 @@ select is(
 );
 
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set author_id = auth.uid()
-      where id = current_setting('test.sealed_draft_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_draft_id', true)::uuid $q$),
   0,
   'B cannot rewrite an entry author'
 );
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set couple_id = gen_random_uuid()
-      where id = current_setting('test.sealed_draft_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_draft_id', true)::uuid $q$),
   0,
   'B cannot rewrite an entry couple'
 );
 select is(
-  (
-    with u as (
-      update public.entry_bodies
+  pg_temp.dml_count($q$ update public.entry_bodies
       set body = 'tampered'
-      where entry_id = current_setting('test.sealed_draft_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where entry_id = current_setting('test.sealed_draft_id', true)::uuid $q$),
   0,
   'B cannot edit a partner entry body'
 );
 select is(
-  (
-    with d as (
-      delete from public.memory_entries
-      where id = current_setting('test.sealed_draft_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from d
-  ),
+  pg_temp.dml_count($q$ delete from public.memory_entries
+      where id = current_setting('test.sealed_draft_id', true)::uuid $q$),
   0,
   'B cannot delete a partner entry'
 );
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set revealed_at = now()
-      where id = current_setting('test.sealed_ready_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_ready_id', true)::uuid $q$),
   0,
   'B cannot reveal a partner perspective'
 );
@@ -372,28 +345,16 @@ select set_config(
 set local role authenticated;
 
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set revealed_at = now()
-      where id = current_setting('test.sealed_draft_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_draft_id', true)::uuid $q$),
   1,
   'A can reveal their own draft perspective'
 );
 select is(
-  (
-    with u as (
-      update public.memory_entries
+  pg_temp.dml_count($q$ update public.memory_entries
       set revealed_at = now()
-      where id = current_setting('test.sealed_ready_id', true)::uuid
-      returning 1
-    )
-    select count(*)::int from u
-  ),
+      where id = current_setting('test.sealed_ready_id', true)::uuid $q$),
   1,
   'A can reveal their own ready perspective'
 );

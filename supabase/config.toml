@@ -1,7 +1,7 @@
 project_id = "lovelyapp"
 
 [db]
-  major_version = 16
+  major_version = 17
 
 [api]
   enabled = true
@@ -11,3 +11,9 @@ project_id = "lovelyapp"
 
 [storage]
   enabled = true
+
+[db.seed]
+enabled = false
+
+[analytics]
+enabled = false
