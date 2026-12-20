@@ -29,8 +29,7 @@ mixin SyncColumns on Table {
 
 /// Mirrors `public.profiles`.
 ///
-/// Rows appear once authentication lands (issue #5). Until then entries keep
-/// the author's display name directly so the demo data stays readable.
+/// Before authentication lands the app keeps one local profile row ([localProfileId])
 @DataClassName('ProfileRow')
 class Profiles extends Table with SyncColumns {
   TextColumn get displayName => text().withDefault(const Constant(''))();
@@ -75,17 +74,15 @@ class DayPages extends Table with SyncColumns {
 /// Mirrors `public.memory_entries` and holds notes, capsules and milestones.
 ///
 /// The entry text lives in [EntryBodies] so the same body split that lets the
-/// server hide sealed text also exists locally. `author` keeps the display name
-/// from the app model; `authorId` is filled by the sync layer.
+/// server hide sealed text also exists locally. `authorId` is the profile id
+/// of the member who wrote it.
 @DataClassName('MemoryEntryRow')
 class MemoryEntries extends Table with SyncColumns {
   TextColumn get dayId => text()();
 
   TextColumn get coupleId => text()();
 
-  TextColumn get authorId => text().nullable()();
-
-  TextColumn get author => text().withDefault(const Constant('Alex'))();
+  TextColumn get authorId => text()();
 
   TextColumn get kind => text().map(const EntryKindConverter())();
 
@@ -192,7 +189,7 @@ class Perspectives extends Table with SyncColumns {
 
   TextColumn get coupleId => text()();
 
-  TextColumn get author => text()();
+  TextColumn get authorId => text()();
 
   TextColumn get body => text().withDefault(const Constant(''))();
 
@@ -205,7 +202,7 @@ class Perspectives extends Table with SyncColumns {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-    {dayId, author},
+    {dayId, authorId},
   ];
 }
 

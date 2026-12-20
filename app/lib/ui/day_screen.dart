@@ -47,6 +47,10 @@ class DayDetail extends ConsumerWidget {
     final entries = ref.watch(dayEntriesProvider(day));
     final perspectives = ref.watch(perspectivesProvider(day));
     final capsule = ref.watch(dayCapsuleProvider(day));
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final currentProfile = ref.watch(currentProfileProvider);
+    final partnerProfile = ref.watch(partnerProfileProvider);
+    final profiles = ref.watch(profilesProvider);
     final note = entries.where((e) => e.kind == EntryKind.note).toList();
     final milestone = entries
         .where((e) => e.kind == EntryKind.milestone)
@@ -64,10 +68,30 @@ class DayDetail extends ConsumerWidget {
       }
     }
 
-    final alex = perspectives.where((p) => p.author == 'Alex').toList();
-    final mia = perspectives.where((p) => p.author == 'Mia').toList();
-    final alexP = alex.isEmpty ? null : alex.first;
-    final miaP = mia.isEmpty ? null : mia.first;
+    String profileLabel(String authorId) {
+      if (authorId == currentUserId) {
+        final name = currentProfile?.displayName.trim() ?? '';
+        return name.isEmpty ? l10n.you : name;
+      }
+      for (final profile in profiles) {
+        if (profile.id == authorId) {
+          final name = profile.displayName.trim();
+          if (name.isNotEmpty) return name;
+        }
+      }
+      return l10n.partner;
+    }
+
+    final myName = profileLabel(currentUserId);
+    final partnerName = profileLabel(partnerProfile?.id ?? '');
+    final mine = perspectives
+        .where((p) => p.authorId == currentUserId)
+        .toList();
+    final theirs = perspectives
+        .where((p) => p.authorId != currentUserId)
+        .toList();
+    final myP = mine.isEmpty ? null : mine.first;
+    final partnerP = theirs.isEmpty ? null : theirs.first;
 
     final capsuleOpen =
         capsule != null &&
@@ -136,7 +160,7 @@ class DayDetail extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${entry.author} · ${visibilityLabel(entry.visibility, l10n)}',
+                    '${profileLabel(entry.authorId)} · ${visibilityLabel(entry.visibility, l10n)}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 10),
@@ -191,29 +215,29 @@ class DayDetail extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               _PerspectiveCard(
-                author: 'Alex',
-                text: alexP == null
+                author: myName,
+                text: myP == null
                     ? l10n.emptyDay
-                    : localizedEntryText(alexP.body, alexP.bodyKey, l10n),
-                ready: alexP?.ready ?? false,
+                    : localizedEntryText(myP.body, myP.bodyKey, l10n),
+                ready: myP?.ready ?? false,
                 visible: true,
-              ),
-              const SizedBox(height: 10),
-              _PerspectiveCard(
-                author: 'Mia',
-                text: miaP == null
-                    ? l10n.waitingForPartner
-                    : localizedEntryText(miaP.body, miaP.bodyKey, l10n),
-                ready: miaP?.ready ?? false,
-                visible:
-                    (miaP?.revealedEarly ?? false) ||
-                    ((alexP?.ready ?? false) && (miaP?.ready ?? false)),
-                onReveal: miaP?.ready == true
+                onReveal: myP?.ready == true
                     ? null
                     : () => ref
                           .read(appDataProvider.notifier)
-                          .markPerspectiveReady(day, 'Mia'),
+                          .markPerspectiveReady(day, currentUserId),
                 revealLabel: l10n.markReady,
+              ),
+              const SizedBox(height: 10),
+              _PerspectiveCard(
+                author: partnerName,
+                text: partnerP == null
+                    ? l10n.waitingForPartner(partnerName)
+                    : localizedEntryText(partnerP.body, partnerP.bodyKey, l10n),
+                ready: partnerP?.ready ?? false,
+                visible:
+                    (partnerP?.revealedEarly ?? false) ||
+                    ((myP?.ready ?? false) && (partnerP?.ready ?? false)),
               ),
             ],
           ),
@@ -336,7 +360,7 @@ class _PerspectiveCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          SensitiveText(visible ? text : l10n.waitingForPartner),
+          SensitiveText(visible ? text : l10n.waitingForPartner(author)),
           if (onReveal != null) ...[
             const SizedBox(height: 8),
             TextButton(onPressed: onReveal, child: Text(revealLabel ?? '')),

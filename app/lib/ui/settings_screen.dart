@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
 import '../data/app_state.dart';
+import '../data/models.dart';
 import 'widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -16,6 +17,17 @@ class SettingsScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final data = ref.watch(appDataProvider);
     final environment = ref.watch(appEnvironmentProvider);
+    final currentProfile = ref.watch(currentProfileProvider);
+    final partnerProfile = ref.watch(partnerProfileProvider);
+    String memberLabel(Profile? profile, String fallback) {
+      final name = profile?.displayName.trim() ?? '';
+      return name.isEmpty ? fallback : name;
+    }
+
+    final members = [
+      memberLabel(currentProfile, l10n.you),
+      memberLabel(partnerProfile, l10n.partner),
+    ].join(', ');
 
     Future<void> exportArchive() async {
       try {
@@ -98,7 +110,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 SectionTitle(l10n.spaceTitle),
                 const SizedBox(height: 12),
-                _SettingRow(label: l10n.members, value: 'Alex, Mia'),
+                _SettingRow(label: l10n.members, value: members),
                 const SizedBox(height: 14),
                 Text(
                   l10n.language,
