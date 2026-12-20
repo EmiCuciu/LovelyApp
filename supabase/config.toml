@@ -1,0 +1,13 @@
+project_id = "lovelyapp"
+
+[db]
+  major_version = 16
+
+[api]
+  enabled = true
+
+[studio]
+  enabled = true
+
+[storage]
+  enabled = true

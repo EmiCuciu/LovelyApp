@@ -1,6 +1,8 @@
 -- Storage bucket, object path and media attachment policy checks.
 -- Run with: supabase test db
 
+create extension if not exists pgtap;
+
 begin;
 
 select plan(38);

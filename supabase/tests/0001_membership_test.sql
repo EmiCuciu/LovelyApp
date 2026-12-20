@@ -1,6 +1,8 @@
 -- Membership, invite and outsider isolation checks for 0001_core.sql.
 -- Run with: supabase test db
 
+create extension if not exists pgtap;
+
 begin;
 
 select plan(32);

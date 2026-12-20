@@ -1,6 +1,8 @@
 -- Entry visibility, reveal, trash and ownership checks for 0001_core.sql.
 -- Run with: supabase test db
 
+create extension if not exists pgtap;
+
 begin;
 
 select plan(44);

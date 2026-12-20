@@ -2,7 +2,12 @@ name: checks
 
 on:
   push:
+    paths:
+      - 'supabase/**'
   pull_request:
+    paths:
+      - 'supabase/**'
+  workflow_dispatch:
 
 jobs:
   flutter:
@@ -25,21 +30,14 @@ jobs:
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build windows
-  migration:
+  supabase:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d postgres -f supabase/tests/0001_core_test.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - run: supabase start
+      - run: supabase test db
+      - run: supabase stop
+        if: always()
