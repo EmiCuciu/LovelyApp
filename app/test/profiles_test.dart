@@ -292,8 +292,12 @@ void main() {
     expect(container.read(partnerProfileProvider)!.displayName, 'Ioana');
 
     final stored = await ProfilesRepository(db).all();
-    expect(stored.map((p) => p.id), ['user-1']);
-    expect(stored.single.displayName, 'Alexandru');
+    expect(
+      stored.map((p) => p.id),
+      containsAll([localPartnerProfileId, 'user-1']),
+    );
+    expect(stored.map((p) => p.id), isNot(contains(localProfileId)));
+    expect(stored.firstWhere((p) => p.id == 'user-1').displayName, 'Alexandru');
 
     final storedEntry = (await EntriesRepository(db).all()).single;
     expect(storedEntry.authorId, 'user-1');

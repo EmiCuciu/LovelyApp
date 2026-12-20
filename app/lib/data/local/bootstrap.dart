@@ -65,7 +65,11 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     await db.delete(db.profiles).go();
 
     await _ensureLocalCouple(db, stamp);
-    await _ensureLocalProfile(db, stamp);
+    final profiles = ProfilesRepository(db);
+    await profiles.ensureLocalProfile(now: stamp);
+    for (final profile in data.profiles) {
+      await profiles.save(profile, now: stamp);
+    }
     for (final entry in data.entries) {
       final normalized = entry.authorId.isEmpty
           ? entry.copyWith(authorId: localProfileId)
@@ -92,10 +96,6 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     }
     await settings.save(data.settings, now: stamp);
   });
-}
-
-Future<void> _ensureLocalProfile(AppDatabase db, DateTime stamp) async {
-  await ProfilesRepository(db).ensureLocalProfile(now: stamp);
 }
 
 Future<void> _ensureLocalCouple(AppDatabase db, DateTime stamp) async {

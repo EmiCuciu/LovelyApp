@@ -37,8 +37,8 @@ String localizedEntryText(String text, String? key, AppLocalizations l10n) {
   return switch (key) {
     'demoSharedNote' => l10n.demoSharedNote,
     'capsuleDefaultNote' => l10n.capsuleDefaultNote,
-    'demoPerspectiveNote' => l10n.demoPerspectiveNote,
-    'demoPerspectiveReply' => l10n.demoPerspectiveReply,
+    'demoPerspectiveNote' || 'alexNote' => l10n.demoPerspectiveNote,
+    'demoPerspectiveReply' || 'miaNote' => l10n.demoPerspectiveReply,
     _ => text,
   };
 }

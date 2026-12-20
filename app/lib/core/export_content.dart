@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../data/local/ids.dart';
 import '../data/models.dart';
 
 String _authorName(AppData data, String authorId) {
@@ -11,7 +12,9 @@ String _authorName(AppData data, String authorId) {
       return profile.displayName;
     }
   }
-  return authorId;
+  if (authorId == localProfileId) return 'You';
+  if (authorId == localPartnerProfileId) return 'Partner';
+  return 'Unknown';
 }
 
 Iterable<ArchiveFile> buildExportFiles(String content, [AppData? data]) sync* {

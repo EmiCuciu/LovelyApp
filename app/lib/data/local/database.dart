@@ -69,23 +69,38 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _upgradeToV2(Migrator m) async {
+    // Read the v1 display names before renaming the column, so each legacy
+    // author maps to the same profile id on every day regardless of row order.
+    final legacyRows = await customSelect(
+      'SELECT id, author FROM perspectives ORDER BY author ASC, id ASC',
+    ).get();
+    final legacyNames = <String>{
+      for (final row in legacyRows) row.read<String>('author'),
+    }.toList()..sort();
+    final authorIds = <String, String>{
+      if (legacyNames.isNotEmpty) legacyNames[0]: localProfileId,
+      if (legacyNames.length > 1) legacyNames[1]: localPartnerProfileId,
+    };
+
     // The v1 perspectives table only has `author`. Rename it first so the
     // table migration below copies profile ids instead of display names.
     await m.renameColumn(perspectives, 'author', perspectives.authorId);
 
-    final rows = await customSelect(
-      'SELECT id, day_id FROM perspectives '
-      'ORDER BY day_id ASC, created_at ASC, id ASC',
-    ).get();
-    final days = <String>{};
-    for (final row in rows) {
-      final dayId = row.read<String>('day_id');
-      final authorId = days.add(dayId) ? localProfileId : localPartnerProfileId;
+    for (final row in legacyRows) {
+      final mapped = authorIds[row.read<String>('author')];
+      // Extra legacy authors stay as-is; their old names are unique per day.
+      if (mapped == null) continue;
       await customStatement(
         'UPDATE perspectives SET author_id = ? WHERE id = ?',
-        [authorId, row.read<String>('id')],
+        [mapped, row.read<String>('id')],
       );
     }
+    await customStatement(
+      "UPDATE perspectives SET body_key = CASE body_key "
+      "WHEN 'alexNote' THEN 'demoPerspectiveNote' "
+      "WHEN 'miaNote' THEN 'demoPerspectiveReply' ELSE body_key END "
+      "WHERE body_key IN ('alexNote', 'miaNote')",
+    );
     await m.alterTable(TableMigration(perspectives));
 
     // v1 entries only had a nullable `author_id`; the local profile owns all

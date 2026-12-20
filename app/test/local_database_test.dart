@@ -78,7 +78,20 @@ AppData _fixture() => AppData(
       body: 'Her view',
     ),
   ],
-  profiles: const [Profile(id: localProfileId)],
+  profiles: const [
+    Profile(
+      id: localProfileId,
+      displayName: 'Alexandru',
+      avatarMediaId: 'avatar-1',
+      locale: 'ro',
+    ),
+    Profile(
+      id: localPartnerProfileId,
+      displayName: 'Ioana',
+      avatarMediaId: 'avatar-2',
+      locale: 'en',
+    ),
+  ],
   openedCapsules: const ['capsule-opened-1', 'capsule-opened-2'],
   locale: 'ro',
   themeMode: 'dark',
@@ -752,10 +765,14 @@ void main() {
           );
           raw.execute(
             "INSERT INTO perspectives (id, created_at, updated_at, day_id, "
-            "couple_id, author, body) VALUES "
-            "('p-1', 1, 1, 'day-1', '$localCoupleId', 'Alex', 'Mine'), "
-            "('p-2', 2, 2, 'day-1', '$localCoupleId', 'Mia', 'Theirs'), "
-            "('p-3', 3, 3, 'day-2', '$localCoupleId', 'Mia', 'Second day');",
+            "couple_id, author, body, body_key) VALUES "
+            "('p-1', 1, 1, 'day-1', '$localCoupleId', 'Alex', 'Mine', "
+            "'alexNote'), "
+            "('p-2', 1, 1, 'day-1', '$localCoupleId', 'Mia', 'Theirs', "
+            "'miaNote'), "
+            "('p-3', 1, 1, 'day-2', '$localCoupleId', 'Mia', 'Second day', "
+            "NULL), "
+            "('p-4', 1, 1, 'day-1', '$localCoupleId', 'Zoe', 'Extra', NULL);",
           );
         },
       ),
@@ -766,15 +783,19 @@ void main() {
     expect(entry.id, 'entry-1');
     expect(entry.authorId, localProfileId);
 
+    final perspectiveRows = await db.select(db.perspectives).get();
     final perspectives = {
-      for (final row in await db.select(db.perspectives).get())
-        row.id: row.authorId,
+      for (final row in perspectiveRows) row.id: row.authorId,
     };
     expect(perspectives, {
       'p-1': localProfileId,
       'p-2': localPartnerProfileId,
-      'p-3': localProfileId,
+      'p-3': localPartnerProfileId,
+      'p-4': 'Zoe',
     });
+    final bodyKeys = {for (final row in perspectiveRows) row.id: row.bodyKey};
+    expect(bodyKeys['p-1'], 'demoPerspectiveNote');
+    expect(bodyKeys['p-2'], 'demoPerspectiveReply');
 
     final profiles = await db.select(db.profiles).get();
     expect(profiles.map((profile) => profile.id), [localProfileId]);

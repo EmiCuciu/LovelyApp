@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/export_content.dart';
 import 'package:lovely_app/core/export_io.dart';
 import 'package:lovely_app/app.dart';
 import 'package:lovely_app/data/app_state.dart';
@@ -183,6 +184,14 @@ void main() {
       expect(stored.map((entry) => entry.id), ['kept']);
     },
   );
+
+  test('Journal export falls back to readable labels, not profile ids', () {
+    final journal = buildJournal(AppData.seed());
+    expect(journal, isNot(contains(localProfileId)));
+    expect(journal, isNot(contains(localPartnerProfileId)));
+    expect(journal, contains('- Author: You'));
+    expect(journal, contains('Partner'));
+  });
 
   test('Export ZIP contains data, journal and photos', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-export-test');

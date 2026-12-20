@@ -32,6 +32,18 @@ Widget testApp(AppDatabase db, AppData data, Widget home) => ProviderScope(
 );
 
 void main() {
+  test('Old demo perspective body keys still localize', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('ro'));
+    expect(
+      localizedEntryText('Stored English', 'alexNote', l10n),
+      l10n.demoPerspectiveNote,
+    );
+    expect(
+      localizedEntryText('Stored English', 'miaNote', l10n),
+      l10n.demoPerspectiveReply,
+    );
+  });
+
   testWidgets('Locked capsule content and photos stay out of Memories', (
     tester,
   ) async {
