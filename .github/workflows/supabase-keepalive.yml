@@ -1,0 +1,19 @@
+name: supabase-keepalive
+
+on:
+  schedule:
+    - cron: "0 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the TEST database
+        env:
+          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
+          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --header "apikey: $SUPABASE_TEST_ANON_KEY" \
+            "$SUPABASE_TEST_URL/rest/v1/profiles?select=id&limit=1"
