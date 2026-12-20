@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/app_env.dart';
 import 'data/app_state.dart';
+import 'data/local/database.dart';
+import 'data/local/legacy_import.dart';
 import 'ui/startup_error_screen.dart';
 
 Future<void> main() async {
@@ -15,10 +17,13 @@ Future<void> main() async {
     return;
   }
   final prefs = await SharedPreferences.getInstance();
+  final database = AppDatabase.open();
+  final initial = await openAppData(database, prefs);
   runApp(
     ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        databaseProvider.overrideWithValue(database),
+        initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
       ],
       child: const LovelyApp(),

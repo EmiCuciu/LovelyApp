@@ -2,22 +2,25 @@ import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/data/app_state.dart';
+import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/day_screen.dart';
 import 'package:lovely_app/ui/memories_screen.dart';
 import 'package:lovely_app/ui/trash_screen.dart';
 import 'package:lovely_app/ui/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-Future<SharedPreferences> mockData(AppData data) async {
-  SharedPreferences.setMockInitialValues({storageKey: data.encode()});
-  return SharedPreferences.getInstance();
+import 'test_support.dart';
+
+Future<({AppDatabase db, AppData data})> _seed(AppData data) async {
+  final db = await openMemoryDatabase(seed: data);
+  return (db: db, data: data);
 }
 
-Widget testApp(SharedPreferences prefs, Widget home) => ProviderScope(
+Widget testApp(AppDatabase db, AppData data, Widget home) => ProviderScope(
   overrides: [
-    sharedPreferencesProvider.overrideWithValue(prefs),
+    databaseProvider.overrideWithValue(db),
+    initialAppDataProvider.overrideWithValue(data),
     todayProvider.overrideWith(() => _FixedTodayNotifier()),
   ],
   child: MaterialApp(
@@ -45,9 +48,9 @@ void main() {
         ),
       ],
     );
-    final prefs = await mockData(data);
+    final seed = await _seed(data);
     await tester.pumpWidget(
-      testApp(prefs, const Scaffold(body: MemoriesScreen())),
+      testApp(seed.db, seed.data, const Scaffold(body: MemoriesScreen())),
     );
     await tester.pumpAndSettle();
 
@@ -73,10 +76,11 @@ void main() {
         ),
       ],
     );
-    final prefs = await mockData(data);
+    final seed = await _seed(data);
     await tester.pumpWidget(
       testApp(
-        prefs,
+        seed.db,
+        seed.data,
         const Scaffold(
           body: SingleChildScrollView(child: DayDetail(day: '2026-12-12')),
         ),
@@ -90,10 +94,11 @@ void main() {
   });
 
   testWidgets('Discreet mode hides photo content', (tester) async {
-    final prefs = await mockData(const AppData(discreet: true));
+    final seed = await _seed(const AppData(discreet: true));
     await tester.pumpWidget(
       testApp(
-        prefs,
+        seed.db,
+        seed.data,
         const Scaffold(
           body: MemoryPhoto(data: 'invalid', width: 90, height: 90),
         ),
@@ -116,8 +121,8 @@ void main() {
         ),
       ],
     );
-    final prefs = await mockData(data);
-    await tester.pumpWidget(testApp(prefs, const TrashScreen()));
+    final seed = await _seed(data);
+    await tester.pumpWidget(testApp(seed.db, seed.data, const TrashScreen()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.delete_forever_outlined));
@@ -135,6 +140,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete forever').last);
     await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TrashScreen)),
+    );
+    await container.read(appDataProvider.notifier).pendingWrites;
     expect(find.text('Trash is empty.'), findsOneWidget);
   });
 }

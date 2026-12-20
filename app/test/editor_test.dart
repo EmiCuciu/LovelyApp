@@ -7,7 +7,8 @@ import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/add_sheet.dart';
 import 'package:lovely_app/ui/main_shell.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_support.dart';
 
 const _day = '2026-12-12';
 const _pixel =
@@ -63,6 +64,7 @@ void main() {
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
+    await _flushWrites(container);
 
     final entries = container.read(appDataProvider).entries;
     final milestone = entries.singleWhere(
@@ -110,6 +112,7 @@ void main() {
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
+      await _flushWrites(container);
 
       final saved = container.read(appDataProvider).entries.single;
       expect(saved.id, 'milestone');
@@ -150,6 +153,7 @@ void main() {
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
+    await _flushWrites(container);
 
     final saved = container.read(appDataProvider).entries.single;
     expect(saved.capsuleVisibleToPartner, isTrue);
@@ -174,6 +178,7 @@ void main() {
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
+    await _flushWrites(container);
 
     final saved = container.read(appDataProvider).entries.single;
     expect(saved.isDeleted, isFalse);
@@ -199,6 +204,7 @@ void main() {
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
+    await _flushWrites(container);
 
     final saved = container.read(appDataProvider).entries.single;
     expect(saved.body, 'Localized note');
@@ -229,6 +235,7 @@ void main() {
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
+    await _flushWrites(container);
 
     final saved = container.read(appDataProvider).entries.single;
     expect(saved.title, 'Anniversary');
@@ -351,14 +358,19 @@ Future<ProviderContainer> _pumpEditor(
 }
 
 Future<ProviderContainer> _containerFor(AppData data) async {
-  SharedPreferences.setMockInitialValues({storageKey: data.encode()});
-  final preferences = await SharedPreferences.getInstance();
+  final db = await openMemoryDatabase(seed: data);
   final container = ProviderContainer(
-    overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      initialAppDataProvider.overrideWithValue(data),
+    ],
   );
   addTearDown(container.dispose);
   return container;
 }
+
+Future<void> _flushWrites(ProviderContainer container) =>
+    container.read(appDataProvider.notifier).pendingWrites;
 
 TextEditingController _bodyController(WidgetTester tester) =>
     tester.widgetList<TextField>(find.byType(TextField)).last.controller!;

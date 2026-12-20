@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/app_env.dart';
 import 'package:lovely_app/data/app_state.dart';
+import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/settings_screen.dart';
 import 'package:lovely_app/ui/startup_error_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_support.dart';
 
 const _testUrl = 'https://test-ref.supabase.co';
 const _testKey = 'test-anon-key';
@@ -25,15 +27,17 @@ String _jwt(String role) {
   return '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({'role': role})}.sig';
 }
 
-Future<SharedPreferences> _mockPrefs() async {
-  SharedPreferences.setMockInitialValues({});
-  return SharedPreferences.getInstance();
-}
-
-Widget _settingsApp(AppEnvironment environment, SharedPreferences prefs) =>
+Future<void> _pumpSettings(
+  WidgetTester tester,
+  AppEnvironment environment,
+) async {
+  final data = AppData.seed();
+  final db = await openMemoryDatabase(seed: data);
+  await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(data),
         appEnvironmentProvider.overrideWithValue(environment),
       ],
       child: MaterialApp(
@@ -42,7 +46,10 @@ Widget _settingsApp(AppEnvironment environment, SharedPreferences prefs) =>
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: const Scaffold(body: SettingsScreen()),
       ),
-    );
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('AppEnvironment', () {
@@ -207,9 +214,7 @@ void main() {
     testWidgets('shows "Not configured" when the config is missing', (
       tester,
     ) async {
-      final prefs = await _mockPrefs();
-      await tester.pumpWidget(_settingsApp(_env('', ''), prefs));
-      await tester.pumpAndSettle();
+      await _pumpSettings(tester, _env('', ''));
 
       expect(find.text('Not configured'), findsOneWidget);
       expect(find.text('TEST environment'), findsNothing);
@@ -217,10 +222,7 @@ void main() {
     });
 
     testWidgets('marks a TEST build and hides the url and key', (tester) async {
-      final prefs = await _mockPrefs();
-      final environment = _env(_testUrl, _testKey);
-      await tester.pumpWidget(_settingsApp(environment, prefs));
-      await tester.pumpAndSettle();
+      await _pumpSettings(tester, _env(_testUrl, _testKey));
 
       expect(find.text('TEST'), findsOneWidget);
       expect(find.text('TEST environment'), findsOneWidget);
@@ -229,10 +231,10 @@ void main() {
     });
 
     testWidgets('shows PRODUCTION without a warning chip', (tester) async {
-      final prefs = await _mockPrefs();
-      final environment = _env(_prodUrl, _prodKey, appEnv: 'production');
-      await tester.pumpWidget(_settingsApp(environment, prefs));
-      await tester.pumpAndSettle();
+      await _pumpSettings(
+        tester,
+        _env(_prodUrl, _prodKey, appEnv: 'production'),
+      );
 
       expect(find.text('PRODUCTION'), findsOneWidget);
       expect(find.text('TEST environment'), findsNothing);
