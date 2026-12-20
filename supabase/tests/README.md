@@ -131,9 +131,24 @@ Both must affect 0 rows.
 
 As B, upload to `memories/<COUPLE_ID>/test.jpg` through the app or the Storage
 UI: allowed. Upload to `memories/<OTHER_UUID>/test.jpg`: rejected. As C, reading
-`memories/<COUPLE_ID>/test.jpg`: rejected.
+`memories/<COUPLE_ID>/test.jpg`: rejected. Media objects live under
+`memories/<COUPLE_ID>/<ENTRY_OR_DAY_ID>/<file>`; B may upload there for shared
+entries and days, but not into A's private entry folder, and a `media_attachments`
+row must point at a path in its own couple and entry/day folder. A thumbnail
+stored under the same entry folder is readable by both partners.
 
 Finish every block with `rollback;` so the test project stays clean.
+
+## Local automated regression test (optional)
+
+`supabase/tests/0001_core_test.sql` stubs the Supabase schemas and runs these
+scenarios in one rolled-back transaction against a fresh disposable local
+Postgres database. It does not connect to Supabase; do not run it on TEST or
+production.
+
+```sh
+psql -v ON_ERROR_STOP=1 -f supabase/tests/0001_core_test.sql
+```
 
 ## 4. Only then
 
