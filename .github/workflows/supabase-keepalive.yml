@@ -6,14 +6,18 @@ on:
   workflow_dispatch:
 
 jobs:
-  ping-test:
+  ping:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [TEST, PROD]
     steps:
-      - name: Query the TEST database
+      - name: Query the ${{ matrix.environment }} database
         env:
-          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+          SUPABASE_URL: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_URL || secrets.SUPABASE_PROD_URL }}
+          SUPABASE_ANON_KEY: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_ANON_KEY || secrets.SUPABASE_PROD_ANON_KEY }}
         run: |
           curl --fail --silent --show-error --output /dev/null \
-            --header "apikey: $SUPABASE_TEST_ANON_KEY" \
-            "$SUPABASE_TEST_URL/rest/v1/profiles?select=id&limit=1"
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1"
