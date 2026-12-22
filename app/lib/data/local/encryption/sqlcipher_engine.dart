@@ -1,4 +1,3 @@
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
@@ -9,24 +8,18 @@ import 'cipher_engine.dart';
 
 /// Points `package:sqlite3` at SQLCipher.
 ///
-/// Android loads `libsqlcipher.so` from `sqlcipher_flutter_libs`. Windows loads
-/// `sqlcipher.dll` from next to the executable (see `docs/DECISIONS.md`). Runs
-/// in the main isolate and, through `isolateSetup`, in the database isolate.
+/// Android loads `libsqlcipher.so` from `sqlcipher_flutter_libs`. Windows needs
+/// no override: the plugin builds a SQLCipher `sqlite3.dll` that
+/// `package:sqlite3` already loads (see `docs/DECISIONS.md`). Runs in the main
+/// isolate and, through `isolateSetup`, in the database isolate.
 Future<void> configureSqlCipher() async {
   if (Platform.isAndroid) {
     await applyWorkaroundToOpenSqlCipherOnOldAndroidVersions();
     open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
-  } else if (Platform.isWindows) {
-    open.overrideFor(
-      OperatingSystem.windows,
-      () => DynamicLibrary.open(sqlCipherWindowsLibrary),
-    );
   }
 }
 
 const sqliteNotADatabase = 26;
-
-const sqlCipherWindowsLibrary = 'sqlcipher.dll';
 
 String rawKeyPragma(final String key) => "PRAGMA key = \"x'$key'\"";
 
