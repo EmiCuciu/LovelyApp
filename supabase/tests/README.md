@@ -19,6 +19,8 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0001_membership_test.sql` — couples, invites, two-member limit, invite single-use and expiry, outsider isolation.
 - `supabase/tests/0002_visibility_test.sql` — private/sealed/secret_capsule visibility, `entry_bodies`/`media_attachments` follow `can_read_entry_body`, reveal path, trash visibility, perspectives, timezone reveal, ownership rewrite blocked.
 - `supabase/tests/0003_storage_test.sql` — read/write/delete policies on `storage.objects` (`memories` bucket), path helpers (`object_couple_id`, `object_ref_id`, `media_attachment_target_ok`), invalid/foreign paths rejected.
+- `supabase/tests/0004_integrity_trash_test.sql` — day-page delete protection, cross-couple integrity triggers, couple-visible shared trash, immutable entry identity and server-side `revision`.
+- `supabase/tests/0005_write_gates_cleanup_cover_test.sql` — trashed shared entries stay read-only for partner comments/reactions/media/uploads, storage reads for deleted shared/private/sealed objects, server-side empty day-page cleanup and day-page cover integrity/clearing.
 
 ## Manual checks (TEST project only, optional)
 
