@@ -52,7 +52,11 @@ jobs:
           $documents = [Environment]::GetFolderPath('MyDocuments')
           $database = Join-Path $documents 'lovely.sqlite'
           if (-not (Test-Path $database)) { throw "No database at $database" }
-          $header = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($database)[0..14])
+          $stream = [System.IO.File]::Open($database, 'Open', 'Read', 'ReadWrite')
+          $bytes = New-Object byte[] 15
+          [void]$stream.Read($bytes, 0, 15)
+          $stream.Close()
+          $header = [System.Text.Encoding]::ASCII.GetString($bytes)
           Write-Host "Database header: $header"
           Stop-Process $process -Force
           if ($header -eq 'SQLite format 3') { throw 'The database is plaintext' }
