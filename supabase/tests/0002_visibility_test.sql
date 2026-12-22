@@ -274,18 +274,18 @@ select is(
 
 select is(
   (select count(*)::int from public.memory_entries where id = current_setting('test.trashed_id', true)::uuid),
-  0,
-  'B does not see a soft-deleted entry'
+  1,
+  'B sees a soft-deleted shared entry in couple-visible trash'
 );
 select is(
   (select count(*)::int from public.entry_bodies where entry_id = current_setting('test.trashed_id', true)::uuid),
-  0,
-  'B does not see the body of a soft-deleted entry'
+  1,
+  'B sees the body of a soft-deleted shared entry'
 );
 select is(
   (select count(*)::int from public.media_attachments where entry_id = current_setting('test.trashed_id', true)::uuid),
-  0,
-  'B does not see media on a soft-deleted entry'
+  1,
+  'B sees media on a soft-deleted shared entry'
 );
 
 select is(
@@ -365,8 +365,8 @@ select throws_ok(
       where id = %L::uuid$$,
     current_setting('test.shared_id', true)
   ),
-  '42501',
-  null::text,
+  '23514',
+  'memory_entry_identity_immutable',
   'A cannot rewrite an entry author'
 );
 select throws_ok(
@@ -377,8 +377,8 @@ select throws_ok(
     gen_random_uuid(),
     current_setting('test.shared_id', true)
   ),
-  '42501',
-  null::text,
+  '23514',
+  'memory_entry_identity_immutable',
   'A cannot rewrite an entry couple'
 );
 
