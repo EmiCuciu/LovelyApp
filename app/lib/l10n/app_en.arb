@@ -10,6 +10,7 @@
   "today": "Today",
   "searchHint": "Search memories...",
   "discreet": "Discreet",
+  "discreetPreviewHint": "Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.",
   "discreetOn": "Discreet on",
   "monthHintDec": "A quiet month, full of little things.",
   "monthHintJan": "A fresh month. Add your first memory.",

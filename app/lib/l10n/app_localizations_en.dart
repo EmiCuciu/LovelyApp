@@ -39,6 +39,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discreet => 'Discreet';
 
   @override
+  String get discreetPreviewHint =>
+      'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.';
+
+  @override
   String get discreetOn => 'Discreet on';
 
   @override

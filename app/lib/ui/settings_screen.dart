@@ -111,6 +111,10 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: Text(l10n.photoOnly),
                   contentPadding: EdgeInsets.zero,
                 ),
+                Text(
+                  l10n.discreetPreviewHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
