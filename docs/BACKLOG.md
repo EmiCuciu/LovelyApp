@@ -39,7 +39,7 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [~] Time capsules — create/open/secret done; discreet local notification pending.
 - [x] Milestones/countdowns/recurring anniversaries.
 - [x] On this day feed.
-- [~] Discreet mode — text/photo previews hidden in-app; notifications pending.
+- [~] Discreet mode — text/photo previews hidden in-app, discreet notifications, Android recents thumbnail blanked (secure flag), Windows blur on focus loss. Manual Android recents screenshots pending. App lock is V1.1.
 
 ## Phase 3 — Polish
 - [x] Local regression tests — editor preservation, recurrence, capsules, perspectives, trash and export.

@@ -22,6 +22,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0004_integrity_trash_test.sql` — day-page delete protection, cross-couple integrity triggers, couple-visible shared trash, immutable entry identity and server-side `revision`.
 - `supabase/tests/0005_write_gates_cleanup_cover_test.sql` — trashed shared entries stay read-only for partner comments/reactions/media/uploads, storage reads for deleted shared/private/sealed objects, server-side empty day-page cleanup and day-page cover integrity/clearing.
 - `supabase/tests/0006_two_perspectives_reveal_test.sql` — server-side perspective ready state, mutual unlock when both are ready, author-only early reveal, non-perspective rejection and locked bodies/state after ready.
+- `supabase/tests/0007_couple_timezone_reveal_test.sql` — couple-local capsule reveal date helper around midnight and DST boundaries (`Europe/Bucharest`, `America/New_York`), timezone validation and `create_couple` timezone defaults.
 
 ## Manual checks (TEST project only, optional)
 

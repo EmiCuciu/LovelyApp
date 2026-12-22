@@ -39,6 +39,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discreet => 'Discreet';
 
   @override
+  String get discreetPreviewHint =>
+      'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.';
+
+  @override
   String get discreetOn => 'Discreet on';
 
   @override
@@ -208,7 +212,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photoCount(int count) {
-    return '$count photos';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '$count photo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -232,7 +242,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String countdownDays(int count) {
-    return '$count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
   }
 
   @override

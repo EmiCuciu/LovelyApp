@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Discreet'**
   String get discreet;
 
+  /// No description provided for @discreetPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.'**
+  String get discreetPreviewHint;
+
   /// No description provided for @discreetOn.
   ///
   /// In en, this message translates to:
@@ -485,7 +491,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} photos'**
+  /// **'{count, plural, =1{{count} photo} other{{count} photos}}'**
   String photoCount(int count);
 
   /// No description provided for @memoriesTitle.
@@ -527,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @countdownDays.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
+  /// **'{count, plural, =1{{count} day} other{{count} days}}'**
   String countdownDays(int count);
 
   /// No description provided for @milestoneKind.
