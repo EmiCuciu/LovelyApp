@@ -263,26 +263,38 @@ abstract class AppLocalizations {
   /// No description provided for @markReady.
   ///
   /// In en, this message translates to:
-  /// **'Mark Mia ready (demo)'**
+  /// **'Mark ready'**
   String get markReady;
 
   /// No description provided for @waitingForPartner.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for Mia to mark ready...'**
-  String get waitingForPartner;
+  /// **'Waiting for {name} to mark ready...'**
+  String waitingForPartner(String name);
 
-  /// No description provided for @alexNote.
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
+
+  /// No description provided for @partner.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner'**
+  String get partner;
+
+  /// No description provided for @demoPerspectiveNote.
   ///
   /// In en, this message translates to:
   /// **'I loved how easy today felt. No plans, just us.'**
-  String get alexNote;
+  String get demoPerspectiveNote;
 
-  /// No description provided for @miaNote.
+  /// No description provided for @demoPerspectiveReply.
   ///
   /// In en, this message translates to:
   /// **'Me too. I want to remember this.'**
-  String get miaNote;
+  String get demoPerspectiveReply;
 
   /// No description provided for @allReady.
   ///

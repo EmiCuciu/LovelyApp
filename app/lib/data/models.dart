@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../core/notification_logic.dart';
+import 'local/ids.dart';
 
 enum EntryKind { note, capsule, milestone }
 
@@ -39,7 +40,7 @@ const Object _unsetDeletedAt = Object();
 class MemoryEntry {
   final String id;
   final String day;
-  final String author;
+  final String authorId;
   final EntryKind kind;
   final Visibility visibility;
   final String body;
@@ -57,7 +58,7 @@ class MemoryEntry {
   const MemoryEntry({
     required this.id,
     required this.day,
-    this.author = 'Alex',
+    this.authorId = '',
     this.kind = EntryKind.note,
     this.visibility = Visibility.shared,
     this.body = '',
@@ -78,7 +79,7 @@ class MemoryEntry {
   Map<String, dynamic> toJson() => {
     'id': id,
     'day': day,
-    'author': author,
+    'authorId': authorId,
     'kind': kind.name,
     'visibility': visibility.name,
     'body': body,
@@ -97,7 +98,7 @@ class MemoryEntry {
   factory MemoryEntry.fromJson(Map<String, dynamic> json) => MemoryEntry(
     id: json['id'] as String,
     day: json['day'] as String,
-    author: json['author'] as String? ?? 'Alex',
+    authorId: json['authorId'] as String? ?? '',
     kind: EntryKindX.from(json['kind'] as String? ?? 'note'),
     visibility: VisibilityX.from(json['visibility'] as String? ?? 'shared'),
     body: json['body'] as String? ?? '',
@@ -121,6 +122,7 @@ class MemoryEntry {
   );
 
   MemoryEntry copyWith({
+    String? authorId,
     String? body,
     String? title,
     Visibility? visibility,
@@ -131,7 +133,7 @@ class MemoryEntry {
   }) => MemoryEntry(
     id: id,
     day: day,
-    author: author,
+    authorId: authorId ?? this.authorId,
     kind: kind,
     visibility: visibility ?? this.visibility,
     body: body ?? this.body,
@@ -153,7 +155,7 @@ class MemoryEntry {
 
 class Perspective {
   final String day;
-  final String author;
+  final String authorId;
   final String body;
   final String? bodyKey;
   final bool ready;
@@ -161,7 +163,7 @@ class Perspective {
 
   const Perspective({
     required this.day,
-    required this.author,
+    this.authorId = '',
     this.body = '',
     this.bodyKey,
     this.ready = false,
@@ -170,7 +172,7 @@ class Perspective {
 
   Map<String, dynamic> toJson() => {
     'day': day,
-    'author': author,
+    'authorId': authorId,
     'body': body,
     'bodyKey': bodyKey,
     'ready': ready,
@@ -179,22 +181,66 @@ class Perspective {
 
   factory Perspective.fromJson(Map<String, dynamic> json) => Perspective(
     day: json['day'] as String,
-    author: json['author'] as String,
+    authorId: json['authorId'] as String? ?? '',
     body: json['body'] as String? ?? '',
     bodyKey: json['bodyKey'] as String?,
     ready: json['ready'] as bool? ?? false,
     revealedEarly: json['revealedEarly'] as bool? ?? false,
   );
 
-  Perspective copyWith({bool? ready, bool? revealedEarly, String? body}) =>
-      Perspective(
-        day: day,
-        author: author,
-        body: body ?? this.body,
-        bodyKey: body == null ? bodyKey : null,
-        ready: ready ?? this.ready,
-        revealedEarly: revealedEarly ?? this.revealedEarly,
-      );
+  Perspective copyWith({
+    bool? ready,
+    bool? revealedEarly,
+    String? body,
+    String? authorId,
+  }) => Perspective(
+    day: day,
+    authorId: authorId ?? this.authorId,
+    body: body ?? this.body,
+    bodyKey: body == null ? bodyKey : null,
+    ready: ready ?? this.ready,
+    revealedEarly: revealedEarly ?? this.revealedEarly,
+  );
+}
+
+/// One member of the couple space, mirroring `public.profiles`.
+class Profile {
+  final String id;
+  final String displayName;
+  final String? avatarMediaId;
+  final String locale;
+
+  const Profile({
+    required this.id,
+    this.displayName = '',
+    this.avatarMediaId,
+    this.locale = 'en',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'displayName': displayName,
+    'avatarMediaId': avatarMediaId,
+    'locale': locale,
+  };
+
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+    id: json['id'] as String,
+    displayName: json['displayName'] as String? ?? '',
+    avatarMediaId: json['avatarMediaId'] as String?,
+    locale: json['locale'] as String? ?? 'en',
+  );
+
+  Profile copyWith({
+    String? displayName,
+    String? avatarMediaId,
+    String? locale,
+  }) => Profile(
+    id: id,
+    displayName: displayName ?? this.displayName,
+    avatarMediaId: avatarMediaId ?? this.avatarMediaId,
+    locale: locale ?? this.locale,
+  );
 }
 
 /// The device settings that used to live in the JSON blob.
@@ -306,6 +352,7 @@ class SyncOperation {
 class AppData {
   final List<MemoryEntry> entries;
   final List<Perspective> perspectives;
+  final List<Profile> profiles;
   final List<String> openedCapsules;
   final String locale;
   final String themeMode;
@@ -320,6 +367,7 @@ class AppData {
   const AppData({
     this.entries = const [],
     this.perspectives = const [],
+    this.profiles = const [],
     this.openedCapsules = const [],
     this.locale = 'en',
     this.themeMode = 'light',
@@ -361,6 +409,7 @@ class AppData {
     'version': 1,
     'entries': entries.map((e) => e.toJson()).toList(),
     'perspectives': perspectives.map((e) => e.toJson()).toList(),
+    'profiles': profiles.map((e) => e.toJson()).toList(),
     'openedCapsules': openedCapsules,
     'locale': locale,
     'themeMode': themeMode,
@@ -379,6 +428,9 @@ class AppData {
         .toList(),
     perspectives: (json['perspectives'] as List<dynamic>? ?? [])
         .map((e) => Perspective.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    profiles: (json['profiles'] as List<dynamic>? ?? [])
+        .map((e) => Profile.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     openedCapsules: (json['openedCapsules'] as List<dynamic>? ?? [])
         .map((e) => e.toString())
@@ -399,6 +451,7 @@ class AppData {
   AppData copyWith({
     List<MemoryEntry>? entries,
     List<Perspective>? perspectives,
+    List<Profile>? profiles,
     List<String>? openedCapsules,
     String? locale,
     String? themeMode,
@@ -412,6 +465,7 @@ class AppData {
   }) => AppData(
     entries: entries ?? this.entries,
     perspectives: perspectives ?? this.perspectives,
+    profiles: profiles ?? this.profiles,
     openedCapsules: openedCapsules ?? this.openedCapsules,
     locale: locale ?? this.locale,
     themeMode: themeMode ?? this.themeMode,
@@ -441,6 +495,7 @@ class AppData {
     }) => MemoryEntry(
       id: id.isEmpty ? 'seed-$day-$kind-${titleKey ?? title}' : id,
       day: day,
+      authorId: localProfileId,
       kind: kind,
       title: title,
       titleKey: titleKey,
@@ -504,19 +559,20 @@ class AppData {
           recurrence: 'yearly',
         ),
       ],
+      profiles: const [Profile(id: localProfileId)],
       perspectives: const [
         Perspective(
           day: '2026-12-12',
-          author: 'Alex',
+          authorId: localProfileId,
           body: 'I loved how easy today felt. No plans, just us.',
-          bodyKey: 'alexNote',
+          bodyKey: 'demoPerspectiveNote',
           ready: true,
         ),
         Perspective(
           day: '2026-12-12',
-          author: 'Mia',
+          authorId: localPartnerProfileId,
           body: 'Me too. I want to remember this.',
-          bodyKey: 'miaNote',
+          bodyKey: 'demoPerspectiveReply',
         ),
       ],
     );

@@ -32,6 +32,18 @@ Widget testApp(AppDatabase db, AppData data, Widget home) => ProviderScope(
 );
 
 void main() {
+  test('Old demo perspective body keys still localize', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('ro'));
+    expect(
+      localizedEntryText('Stored English', 'alexNote', l10n),
+      l10n.demoPerspectiveNote,
+    );
+    expect(
+      localizedEntryText('Stored English', 'miaNote', l10n),
+      l10n.demoPerspectiveReply,
+    );
+  });
+
   testWidgets('Locked capsule content and photos stay out of Memories', (
     tester,
   ) async {
@@ -62,16 +74,23 @@ void main() {
     expect(find.text('Capsule'), findsNothing);
   });
 
-  testWidgets('Partner perspective stays sealed until both are ready', (
-    tester,
-  ) async {
+  testWidgets('My entry renders with my profile display name', (tester) async {
     final data = AppData(
+      profiles: const [
+        Profile(id: localProfileId, displayName: 'Alexandru'),
+        Profile(id: localPartnerProfileId, displayName: 'Ioana'),
+      ],
       perspectives: const [
-        Perspective(day: '2026-12-12', author: 'Alex', body: 'ALEX DRAFT'),
         Perspective(
           day: '2026-12-12',
-          author: 'Mia',
-          body: 'MIA SECRET',
+          authorId: localProfileId,
+          body: 'MY DRAFT',
+          ready: true,
+        ),
+        Perspective(
+          day: '2026-12-12',
+          authorId: localPartnerProfileId,
+          body: 'PARTNER READY',
           ready: true,
         ),
       ],
@@ -88,9 +107,85 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('ALEX DRAFT'), findsOneWidget);
-    expect(find.text('MIA SECRET'), findsNothing);
-    expect(find.text('Waiting for Mia to mark ready...'), findsWidgets);
+    expect(find.text('Alexandru'), findsOneWidget);
+    expect(find.text('Ioana'), findsOneWidget);
+    expect(find.text('MY DRAFT'), findsOneWidget);
+    expect(find.text('PARTNER READY'), findsOneWidget);
+  });
+
+  testWidgets('Partner perspective stays sealed until both are ready', (
+    tester,
+  ) async {
+    final data = AppData(
+      profiles: const [
+        Profile(id: localProfileId, displayName: 'Alexandru'),
+        Profile(id: localPartnerProfileId, displayName: 'Ioana'),
+      ],
+      perspectives: const [
+        Perspective(
+          day: '2026-12-12',
+          authorId: localProfileId,
+          body: 'MY DRAFT',
+        ),
+        Perspective(
+          day: '2026-12-12',
+          authorId: localPartnerProfileId,
+          body: 'PARTNER SECRET',
+          ready: true,
+        ),
+      ],
+    );
+    final seed = await _seed(data);
+    await tester.pumpWidget(
+      testApp(
+        seed.db,
+        seed.data,
+        const Scaffold(
+          body: SingleChildScrollView(child: DayDetail(day: '2026-12-12')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MY DRAFT'), findsOneWidget);
+    expect(find.text('PARTNER SECRET'), findsNothing);
+    expect(find.text('Waiting for Ioana to mark ready...'), findsWidgets);
+  });
+
+  testWidgets('Local demo falls back to You and Partner labels', (
+    tester,
+  ) async {
+    final data = AppData(
+      profiles: const [Profile(id: localProfileId)],
+      perspectives: const [
+        Perspective(
+          day: '2026-12-12',
+          authorId: localProfileId,
+          body: 'MY DRAFT',
+        ),
+        Perspective(
+          day: '2026-12-12',
+          authorId: localPartnerProfileId,
+          body: 'PARTNER DRAFT',
+        ),
+      ],
+    );
+    final seed = await _seed(data);
+    await tester.pumpWidget(
+      testApp(
+        seed.db,
+        seed.data,
+        const Scaffold(
+          body: SingleChildScrollView(child: DayDetail(day: '2026-12-12')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('You'), findsOneWidget);
+    expect(find.text('Partner'), findsOneWidget);
+    expect(find.text('MY DRAFT'), findsOneWidget);
+    expect(find.text('PARTNER DRAFT'), findsNothing);
   });
 
   testWidgets('Discreet mode hides photo content', (tester) async {

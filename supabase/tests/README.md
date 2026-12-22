@@ -1,141 +1,34 @@
-# RLS tests for the Lovely schema
+# RLS and Storage tests for the Lovely schema
 
-Run these against the **TEST** Supabase project (`TEST-LovelyApp`) only.
+These are **pgTAP** tests. Run them locally or in CI against the Supabase local stack:
 
-## 1. Apply the migration
-
-Paste `supabase/migrations/0001_core.sql` into the dashboard SQL editor and run it.
-Expected result: no errors, and the tables plus the `memories` bucket exist.
-
-## 2. Create three accounts
-
-Use **Authentication → Users → Add user** with email confirmation disabled for
-this test project, or sign up in the app. You need:
-
-| Role | Purpose |
-|---|---|
-| A | first partner |
-| B | second partner |
-| C | outsider who must see nothing |
-
-Copy the three user UUIDs from the Users table.
-
-## 3. Run the checks
-
-Each block is self-contained. Replace the UUIDs, then run one block at a time.
-`set local role authenticated` plus `request.jwt.claims` makes Postgres evaluate
-the policies as that user, which is what the app would do through the API.
-
-```sql
--- Helpers ------------------------------------------------------------------
--- Run once per block before the assertions.
-begin;
-select set_config(
-  'request.jwt.claims',
-  json_build_object('sub', '<USER_A_UUID>', 'role', 'authenticated')::text,
-  true
-);
-set local role authenticated;
+```sh
+supabase start
+supabase test db
+supabase stop
 ```
 
-### A creates the couple space and an invite
+`supabase test db` globs `supabase/tests/*.sql`, so every file in `supabase/tests/` must be a pgTAP test. Tests run in a rolled-back transaction, so nothing survives (`rollback` at the end of each file).
 
-```sql
-select public.create_couple('Varvara & Emi');          -- returns a couple id
-select public.create_invite('<COUPLE_ID>');            -- returns a plain code
-```
+## CI
 
-Expect: two ids, no errors. Run `create_couple` twice as the same user: the
-second call must fail with `already_in_couple`.
+The `supabase` job in `.github/workflows/checks.yml` runs on every change to `supabase/**` (and on `workflow_dispatch`). It installs the Supabase CLI, runs `supabase start`, `supabase test db`, then `supabase stop` (`if: always()`). A broken RLS or storage policy makes the suite red.
 
-### B joins with the invite
+## Files
 
-Re-run the helper block with `<USER_B_UUID>`, then:
+- `supabase/tests/0001_membership_test.sql` — couples, invites, two-member limit, invite single-use and expiry, outsider isolation.
+- `supabase/tests/0002_visibility_test.sql` — private/sealed/secret_capsule visibility, `entry_bodies`/`media_attachments` follow `can_read_entry_body`, reveal path, trash visibility, perspectives, timezone reveal, ownership rewrite blocked.
+- `supabase/tests/0003_storage_test.sql` — read/write/delete policies on `storage.objects` (`memories` bucket), path helpers (`object_couple_id`, `object_ref_id`, `media_attachment_target_ok`), invalid/foreign paths rejected.
+- `supabase/tests/0004_integrity_trash_test.sql` — day-page delete protection, cross-couple integrity triggers, couple-visible shared trash, immutable entry identity and server-side `revision`.
+- `supabase/tests/0005_write_gates_cleanup_cover_test.sql` — trashed shared entries stay read-only for partner comments/reactions/media/uploads, storage reads for deleted shared/private/sealed objects, server-side empty day-page cleanup and day-page cover integrity/clearing.
+- `supabase/tests/0006_two_perspectives_reveal_test.sql` — server-side perspective ready state, mutual unlock when both are ready, author-only early reveal, non-perspective rejection and locked bodies/state after ready.
 
-```sql
-select public.accept_invite('<CODE>');   -- returns the same couple id
-```
+## Manual checks (TEST project only, optional)
 
-Then, still as B, call it again with the same code. Expect `invite_used`.
+The local stack cannot cover everything. Verify in the **TEST** Supabase project dashboard (`TEST-LovelyApp`) only:
 
-### Two member limit
+1. Paste `supabase/migrations/0001_core.sql` into the dashboard SQL editor and run it. Expected: no errors, tables plus the `memories` bucket exist.
+2. Create three accounts (A = first partner, B = second partner, C = outsider) with email confirmation disabled.
+3. Confirm the same scenarios the pgTAP files assert: invite single-use/expiry, two-member limit, visibility matrix, storage read/write/delete, and that nothing is written to production until these pass.
 
-Still as B, call `public.create_invite('<COUPLE_ID>')`. Expect `couple_full`.
-
-### C sees nothing
-
-Re-run the helper block with `<USER_C_UUID>`, then:
-
-```sql
-select count(*) from public.couples;            -- 0
-select count(*) from public.day_pages;          -- 0
-select count(*) from public.memory_entries;     -- 0
-select count(*) from public.entry_bodies;       -- 0
-select count(*) from public.milestones;         -- 0
-select count(*) from public.media_attachments;  -- 0
-```
-
-Every count must be 0. Attempting `insert into public.memberships ...` must be
-rejected: there is no insert policy, memberships are written by RPCs only.
-
-### A writes the four visibility levels
-
-As A, create one day page and four entries, then read them as B.
-
-```sql
-insert into public.day_pages (couple_id, local_date)
-values ('<COUPLE_ID>', current_date)
-returning id;
-```
-
-For each entry insert the row, then its body:
-
-```sql
-insert into public.memory_entries (day_id, couple_id, author_id, visibility, reveal_date)
-values ('<DAY_ID>', '<COUPLE_ID>', auth.uid(), 'sealed', null)
-returning id;
-
-insert into public.entry_bodies (entry_id, body) values ('<ENTRY_ID>', 'secret text');
-```
-
-As B:
-
-| Entry | `memory_entries` visible | `entry_bodies` visible |
-|---|---|---|
-| `shared` | yes | yes |
-| `private` | no | no |
-| `sealed` | yes | no |
-| `secret_capsule` with `reveal_date` in the future | no | no |
-| `secret_capsule` with `reveal_date` today or past | yes | yes |
-
-To check the reveal path as A:
-
-```sql
-update public.memory_entries set revealed_at = now() where id = '<ENTRY_ID>';
-```
-
-After that, B must see the body of the sealed entry.
-
-### Ownership cannot be rewritten
-
-As B, try:
-
-```sql
-update public.memory_entries set author_id = auth.uid() where id = '<ENTRY_ID>';  -- 0 rows
-update public.memory_entries set couple_id = '<OTHER_COUPLE>';                    -- 0 rows
-```
-
-Both must affect 0 rows.
-
-### Storage
-
-As B, upload to `memories/<COUPLE_ID>/test.jpg` through the app or the Storage
-UI: allowed. Upload to `memories/<OTHER_UUID>/test.jpg`: rejected. As C, reading
-`memories/<COUPLE_ID>/test.jpg`: rejected.
-
-Finish every block with `rollback;` so the test project stays clean.
-
-## 4. Only then
-
-When all checks pass, the same migration is applied to the production project.
-Production starts empty: no schema is applied there until this file passes.
+Production starts empty: no schema is applied there until the tests pass on TEST.

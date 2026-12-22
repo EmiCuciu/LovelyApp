@@ -26,6 +26,7 @@ create type public.milestone_recurrence as enum ('none', 'yearly');
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
@@ -257,7 +258,73 @@ create table public.reactions (
   unique (entry_id, author_id, reaction_type)
 );
 
+-- Cover foreign keys with plain indexes for cascades and RLS lookups.
+create index invites_couple_id_idx on public.invites (couple_id);
+create index invites_created_by_idx on public.invites (created_by);
+create index invites_used_by_idx on public.invites (used_by);
+
+create index memberships_user_id_idx on public.memberships (user_id);
+
+create index memory_entries_day_id_idx on public.memory_entries (day_id);
+create index memory_entries_couple_id_idx on public.memory_entries (couple_id);
+create index memory_entries_author_id_idx on public.memory_entries (author_id);
+
+create index media_attachments_couple_id_idx on public.media_attachments (couple_id);
+create index media_attachments_day_id_idx on public.media_attachments (day_id);
+create index media_attachments_entry_id_idx on public.media_attachments (entry_id);
+create index media_attachments_owner_id_idx on public.media_attachments (owner_id);
+create index media_attachments_storage_path_idx on public.media_attachments (storage_path);
+create index media_attachments_thumb_path_idx on public.media_attachments (thumb_path);
+
+create index milestones_couple_id_idx on public.milestones (couple_id);
+
+create index comments_entry_id_idx on public.comments (entry_id);
+create index comments_couple_id_idx on public.comments (couple_id);
+create index comments_author_id_idx on public.comments (author_id);
+
+create index reactions_couple_id_idx on public.reactions (couple_id);
+create index reactions_author_id_idx on public.reactions (author_id);
+
 -- ---------------------------------------------------------------- membership checks
+
+-- Extract the couple id from a storage object path
+-- (<couple_id>/<entry_or_day>/<file>). Non-UUID paths yield null, which
+-- public.is_couple_member treats as false instead of raising a cast error.
+create or replace function public.object_couple_id(p_name text)
+returns uuid
+language sql
+stable
+set search_path = public
+as $$
+  select case
+    when (storage.foldername(p_name))[1]
+      ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then ((storage.foldername(p_name))[1])::uuid
+    else null
+  end;
+$$;
+
+-- Extract the entry or day id from a storage object path
+-- (<couple_id>/<entry_or_day>/<file>). Non-UUID paths yield null instead of
+-- raising a cast error.
+create or replace function public.object_ref_id(p_name text)
+returns uuid
+language sql
+stable
+set search_path = public
+as $$
+  select case
+    when (storage.foldername(p_name))[2]
+      ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then ((storage.foldername(p_name))[2])::uuid
+    else null
+  end;
+$$;
+
+revoke all on function public.object_couple_id(text) from anon, public;
+revoke all on function public.object_ref_id(text) from anon, public;
+grant execute on function public.object_couple_id(text) to authenticated;
+grant execute on function public.object_ref_id(text) to authenticated;
 
 -- SECURITY DEFINER so policies on memberships do not recurse into themselves.
 create or replace function public.is_couple_member(c uuid)
@@ -271,7 +338,7 @@ as $$
     select 1
     from public.memberships m
     where m.couple_id = c
-      and m.user_id = auth.uid()
+      and m.user_id = (select auth.uid())
       and m.status = 'active'
   );
 $$;
@@ -288,7 +355,7 @@ as $$
     e.deleted_at is null
     and public.is_couple_member(e.couple_id)
     and (
-      e.author_id = auth.uid()
+      e.author_id = (select auth.uid())
       or e.visibility = 'shared'
       or (
         e.visibility in ('sealed', 'secret_capsule')
@@ -300,6 +367,59 @@ as $$
     );
 $$;
 
+-- A media row must point at a storage path in its own couple and entry/day
+-- folder, and at an entry the caller can read or a day in the same couple.
+-- Evaluated under the caller's RLS; used by the media_attachments insert and
+-- update checks so a member cannot attach a row to someone else's object.
+create or replace function public.media_attachment_target_ok(
+  p_couple uuid,
+  p_entry uuid,
+  p_day uuid,
+  p_storage_path text,
+  p_thumb_path text
+)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select
+    (storage.foldername(p_storage_path))[1] = p_couple::text
+    and (storage.foldername(p_storage_path))[2] = coalesce(p_entry, p_day)::text
+    and (
+      p_thumb_path is null
+      or (
+        (storage.foldername(p_thumb_path))[1] = p_couple::text
+        and (storage.foldername(p_thumb_path))[2] = coalesce(p_entry, p_day)::text
+      )
+    )
+    and (
+      (
+        p_entry is not null
+        and exists (
+          select 1
+          from public.memory_entries e
+          where e.id = p_entry
+            and e.couple_id = p_couple
+            and public.can_read_entry_body(e)
+        )
+      )
+      or (
+        p_entry is null
+        and p_day is not null
+        and exists (
+          select 1
+          from public.day_pages d
+          where d.id = p_day
+            and d.couple_id = p_couple
+        )
+      )
+    );
+$$;
+
+revoke all on function public.media_attachment_target_ok(uuid, uuid, uuid, text, text) from anon, public;
+grant execute on function public.media_attachment_target_ok(uuid, uuid, uuid, text, text) to authenticated;
+
 -- ---------------------------------------------------------------- write RPCs
 
 create or replace function public.create_couple(p_name text default null)
@@ -310,21 +430,22 @@ set search_path = public
 as $$
 declare
   v_couple uuid;
+  v_uid uuid := (select auth.uid());
 begin
-  if auth.uid() is null then
+  if v_uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
   if exists (
     select 1 from public.memberships
-    where user_id = auth.uid() and status = 'active'
+    where user_id = v_uid and status = 'active'
   ) then
     raise exception 'already_in_couple' using errcode = '23505';
   end if;
 
   insert into public.couples (name) values (p_name) returning id into v_couple;
   insert into public.memberships (couple_id, user_id, status)
-  values (v_couple, auth.uid(), 'active');
+  values (v_couple, v_uid, 'active');
 
   return v_couple;
 end;
@@ -342,8 +463,9 @@ as $$
 declare
   v_code text;
   v_active integer;
+  v_uid uuid := (select auth.uid());
 begin
-  if auth.uid() is null then
+  if v_uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
@@ -365,7 +487,7 @@ begin
   values (
     p_couple_id,
     encode(digest(v_code, 'sha256'), 'hex'),
-    auth.uid(),
+    v_uid,
     now() + p_ttl
   );
 
@@ -382,8 +504,9 @@ set search_path = public, extensions
 as $$
 declare
   v_invite public.invites;
+  v_uid uuid := (select auth.uid());
 begin
-  if auth.uid() is null then
+  if v_uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
 
@@ -405,12 +528,12 @@ begin
   end if;
 
   insert into public.memberships (couple_id, user_id, status)
-  values (v_invite.couple_id, auth.uid(), 'active')
+  values (v_invite.couple_id, v_uid, 'active')
   on conflict (couple_id, user_id)
   do update set status = 'active', joined_at = now();
 
   update public.invites
-  set used_at = now(), used_by = auth.uid()
+  set used_at = now(), used_by = v_uid
   where id = v_invite.id;
 
   return v_invite.couple_id;
@@ -423,10 +546,12 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_uid uuid := (select auth.uid());
 begin
   update public.memberships
   set status = 'left'
-  where couple_id = p_couple_id and user_id = auth.uid() and status = 'active';
+  where couple_id = p_couple_id and user_id = v_uid and status = 'active';
 
   if not found then
     raise exception 'not_a_member' using errcode = '42501';
@@ -460,12 +585,12 @@ alter table public.reactions enable row level security;
 -- Profiles: own row plus the partner's display data inside a shared space.
 create policy profiles_select on public.profiles
   for select using (
-    id = auth.uid()
+    id = (select auth.uid())
     or exists (
       select 1
       from public.memberships mine
       join public.memberships theirs on theirs.couple_id = mine.couple_id
-      where mine.user_id = auth.uid()
+      where mine.user_id = (select auth.uid())
         and mine.status = 'active'
         and theirs.user_id = profiles.id
         and theirs.status = 'active'
@@ -473,7 +598,7 @@ create policy profiles_select on public.profiles
   );
 
 create policy profiles_update on public.profiles
-  for update using (id = auth.uid()) with check (id = auth.uid());
+  for update using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- Couples and memberships: read only from the client, writes go through RPCs.
 create policy couples_select on public.couples
@@ -484,12 +609,12 @@ create policy couples_update on public.couples
   with check (public.is_couple_member(id));
 
 create policy memberships_select on public.memberships
-  for select using (public.is_couple_member(couple_id) or user_id = auth.uid());
+  for select using (public.is_couple_member(couple_id) or user_id = (select auth.uid()));
 
 -- Invites: the creator may list their own couple's invites, nothing else.
 create policy invites_select on public.invites
   for select using (
-    public.is_couple_member(couple_id) and created_by = auth.uid()
+    public.is_couple_member(couple_id) and created_by = (select auth.uid())
   );
 
 -- Day pages and milestones: members only.
@@ -508,7 +633,7 @@ create policy entries_select on public.memory_entries
     deleted_at is null
     and public.is_couple_member(couple_id)
     and (
-      author_id = auth.uid()
+      author_id = (select auth.uid())
       or visibility = 'shared'
       or visibility = 'sealed'
       or (
@@ -521,18 +646,18 @@ create policy entries_select on public.memory_entries
 
 create policy entries_insert on public.memory_entries
   for insert with check (
-    public.is_couple_member(couple_id) and author_id = auth.uid()
+    public.is_couple_member(couple_id) and author_id = (select auth.uid())
   );
 
 create policy entries_update on public.memory_entries
-  for update using (author_id = auth.uid())
+  for update using (author_id = (select auth.uid()))
   with check (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     and public.is_couple_member(couple_id)
   );
 
 create policy entries_delete on public.memory_entries
-  for delete using (author_id = auth.uid());
+  for delete using (author_id = (select auth.uid()));
 
 -- Entry bodies: the actual visibility boundary.
 create policy entry_bodies_select on public.entry_bodies
@@ -549,7 +674,7 @@ create policy entry_bodies_insert on public.entry_bodies
     exists (
       select 1 from public.memory_entries e
       where e.id = entry_bodies.entry_id
-        and e.author_id = auth.uid()
+        and e.author_id = (select auth.uid())
         and public.is_couple_member(e.couple_id)
     )
   );
@@ -559,14 +684,14 @@ create policy entry_bodies_update on public.entry_bodies
     exists (
       select 1 from public.memory_entries e
       where e.id = entry_bodies.entry_id
-        and e.author_id = auth.uid()
+        and e.author_id = (select auth.uid())
     )
   )
   with check (
     exists (
       select 1 from public.memory_entries e
       where e.id = entry_bodies.entry_id
-        and e.author_id = auth.uid()
+        and e.author_id = (select auth.uid())
     )
   );
 
@@ -575,7 +700,7 @@ create policy entry_bodies_delete on public.entry_bodies
     exists (
       select 1 from public.memory_entries e
       where e.id = entry_bodies.entry_id
-        and e.author_id = auth.uid()
+        and e.author_id = (select auth.uid())
     )
   );
 
@@ -585,7 +710,7 @@ create policy media_select on public.media_attachments
     deleted_at is null
     and public.is_couple_member(couple_id)
     and (
-      owner_id = auth.uid()
+      owner_id = (select auth.uid())
       or entry_id is null
       or exists (
         select 1 from public.memory_entries e
@@ -597,15 +722,29 @@ create policy media_select on public.media_attachments
 
 create policy media_insert on public.media_attachments
   for insert with check (
-    public.is_couple_member(couple_id) and owner_id = auth.uid()
+    public.is_couple_member(couple_id)
+    and owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
   );
 
 create policy media_update on public.media_attachments
-  for update using (owner_id = auth.uid())
-  with check (owner_id = auth.uid());
+  for update using (
+    owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
+  )
+  with check (
+    owner_id = (select auth.uid())
+    and public.media_attachment_target_ok(
+      couple_id, entry_id, day_id, storage_path, thumb_path
+    )
+  );
 
 create policy media_delete on public.media_attachments
-  for delete using (owner_id = auth.uid());
+  for delete using (owner_id = (select auth.uid()));
 
 -- Comments and reactions: only on entries the user can read.
 create policy comments_select on public.comments
@@ -620,7 +759,7 @@ create policy comments_select on public.comments
 
 create policy comments_insert on public.comments
   for insert with check (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     and public.is_couple_member(couple_id)
     and exists (
       select 1 from public.memory_entries e
@@ -630,7 +769,7 @@ create policy comments_insert on public.comments
   );
 
 create policy comments_delete on public.comments
-  for delete using (author_id = auth.uid());
+  for delete using (author_id = (select auth.uid()));
 
 create policy reactions_select on public.reactions
   for select using (
@@ -643,7 +782,7 @@ create policy reactions_select on public.reactions
 
 create policy reactions_insert on public.reactions
   for insert with check (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     and public.is_couple_member(couple_id)
     and exists (
       select 1 from public.memory_entries e
@@ -653,30 +792,78 @@ create policy reactions_insert on public.reactions
   );
 
 create policy reactions_delete on public.reactions
-  for delete using (author_id = auth.uid());
+  for delete using (author_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------- storage
 
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('memories', 'memories', false, 10485760)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'memories',
+  'memories',
+  false,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/heic']
+)
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
 -- Object path convention: <couple_id>/<entry_or_day>/<file>
 create policy memories_read on storage.objects
   for select using (
     bucket_id = 'memories'
-    and public.is_couple_member(((storage.foldername(name))[1])::uuid)
+    and public.is_couple_member(public.object_couple_id(name))
+    and (
+      owner_id = (select auth.uid())::text
+      or exists (
+        select 1
+        from public.media_attachments ma
+        where (ma.storage_path = name or ma.thumb_path = name)
+          and ma.deleted_at is null
+          and ma.couple_id = public.object_couple_id(name)
+          and public.object_ref_id(name) = coalesce(ma.entry_id, ma.day_id)
+          and (
+            (
+              ma.entry_id is not null
+              and exists (
+                select 1
+                from public.memory_entries e
+                where e.id = ma.entry_id
+                  and public.can_read_entry_body(e)
+              )
+            )
+            or (ma.entry_id is null and ma.day_id is not null)
+          )
+      )
+    )
   );
 
 create policy memories_write on storage.objects
   for insert with check (
     bucket_id = 'memories'
-    and public.is_couple_member(((storage.foldername(name))[1])::uuid)
+    and public.is_couple_member(public.object_couple_id(name))
+    and (
+      public.object_ref_id(name) is null
+      or exists (
+        select 1
+        from public.memory_entries e
+        where e.id = public.object_ref_id(name)
+          and e.couple_id = public.object_couple_id(name)
+          and public.can_read_entry_body(e)
+      )
+      or exists (
+        select 1
+        from public.day_pages d
+        where d.id = public.object_ref_id(name)
+          and d.couple_id = public.object_couple_id(name)
+      )
+    )
   );
 
 create policy memories_delete on storage.objects
   for delete using (
     bucket_id = 'memories'
-    and owner_id = auth.uid()
-    and public.is_couple_member(((storage.foldername(name))[1])::uuid)
+    and owner_id = (select auth.uid())::text
+    and public.is_couple_member(public.object_couple_id(name))
   );

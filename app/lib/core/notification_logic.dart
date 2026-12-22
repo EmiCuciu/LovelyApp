@@ -286,7 +286,7 @@ List<ScheduledNotification> buildScheduledNotifications(
     if (config.isEnabled(NotificationCategory.perspectivesReady)) {
       final readyAuthors = data.perspectives
           .where((p) => p.day == dayText && p.ready)
-          .map((p) => p.author)
+          .map((p) => p.authorId)
           .toSet();
       if (readyAuthors.length >= 2) {
         add(

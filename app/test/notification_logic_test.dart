@@ -44,19 +44,19 @@ AppData _sampleData() => AppData(
   perspectives: const [
     Perspective(
       day: '2026-12-22',
-      author: 'Alex',
+      authorId: 'alex',
       body: _secretNote,
       ready: true,
     ),
     Perspective(
       day: '2026-12-22',
-      author: 'Mia',
+      authorId: 'mia',
       body: _secretNote,
       ready: true,
     ),
     Perspective(
       day: '2026-12-23',
-      author: 'Alex',
+      authorId: 'alex',
       body: _secretNote,
       ready: true,
     ),

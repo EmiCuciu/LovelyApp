@@ -91,17 +91,25 @@ class AppLocalizationsRo extends AppLocalizations {
   String get sealed => 'Sigilat';
 
   @override
-  String get markReady => 'Marchează Mia gata (demo)';
+  String get markReady => 'Marchează gata';
 
   @override
-  String get waitingForPartner => 'Aștept ca Mia să marcheze gata…';
+  String waitingForPartner(String name) {
+    return 'Aștept ca $name să marcheze gata…';
+  }
 
   @override
-  String get alexNote =>
+  String get you => 'Tu';
+
+  @override
+  String get partner => 'Partener';
+
+  @override
+  String get demoPerspectiveNote =>
       'Mă bucur că am avut această zi. Fără planuri, doar noi.';
 
   @override
-  String get miaNote => 'Și eu. Vreau să-mi amintesc.';
+  String get demoPerspectiveReply => 'Și eu. Vreau să-mi amintesc.';
 
   @override
   String get allReady => 'Ambele perspective dezvăluite';

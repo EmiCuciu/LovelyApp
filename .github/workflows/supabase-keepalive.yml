@@ -1,0 +1,23 @@
+name: supabase-keepalive
+
+on:
+  schedule:
+    - cron: "0 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [TEST, PROD]
+    steps:
+      - name: Query the ${{ matrix.environment }} database
+        env:
+          SUPABASE_URL: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_URL || secrets.SUPABASE_PROD_URL }}
+          SUPABASE_ANON_KEY: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_ANON_KEY || secrets.SUPABASE_PROD_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1"

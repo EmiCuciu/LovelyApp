@@ -2,7 +2,12 @@ name: checks
 
 on:
   push:
+    paths:
+      - 'supabase/**'
   pull_request:
+    paths:
+      - 'supabase/**'
+  workflow_dispatch:
 
 jobs:
   flutter:
@@ -25,3 +30,14 @@ jobs:
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build windows
+  supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - run: supabase start
+      - run: supabase test db
+      - run: supabase stop
+        if: always()

@@ -1944,19 +1944,9 @@ class $MemoryEntriesTable extends MemoryEntries
   late final GeneratedColumn<String> authorId = GeneratedColumn<String>(
     'author_id',
     aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _authorMeta = const VerificationMeta('author');
-  @override
-  late final GeneratedColumn<String> author = GeneratedColumn<String>(
-    'author',
-    aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('Alex'),
+    requiredDuringInsert: true,
   );
   @override
   late final GeneratedColumnWithTypeConverter<EntryKind, String> kind =
@@ -2075,7 +2065,6 @@ class $MemoryEntriesTable extends MemoryEntries
     dayId,
     coupleId,
     authorId,
-    author,
     kind,
     visibility,
     sealedState,
@@ -2137,12 +2126,8 @@ class $MemoryEntriesTable extends MemoryEntries
         _authorIdMeta,
         authorId.isAcceptableOrUnknown(data['author_id']!, _authorIdMeta),
       );
-    }
-    if (data.containsKey('author')) {
-      context.handle(
-        _authorMeta,
-        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
-      );
+    } else if (isInserting) {
+      context.missing(_authorIdMeta);
     }
     if (data.containsKey('sealed_state')) {
       context.handle(
@@ -2236,10 +2221,6 @@ class $MemoryEntriesTable extends MemoryEntries
       authorId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}author_id'],
-      ),
-      author: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}author'],
       )!,
       kind: $MemoryEntriesTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
@@ -2328,8 +2309,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
   final String syncState;
   final String dayId;
   final String coupleId;
-  final String? authorId;
-  final String author;
+  final String authorId;
   final EntryKind kind;
   final Visibility visibility;
   final String? sealedState;
@@ -2349,8 +2329,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     required this.syncState,
     required this.dayId,
     required this.coupleId,
-    this.authorId,
-    required this.author,
+    required this.authorId,
     required this.kind,
     required this.visibility,
     this.sealedState,
@@ -2385,10 +2364,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     map['sync_state'] = Variable<String>(syncState);
     map['day_id'] = Variable<String>(dayId);
     map['couple_id'] = Variable<String>(coupleId);
-    if (!nullToAbsent || authorId != null) {
-      map['author_id'] = Variable<String>(authorId);
-    }
-    map['author'] = Variable<String>(author);
+    map['author_id'] = Variable<String>(authorId);
     {
       map['kind'] = Variable<String>(
         $MemoryEntriesTable.$converterkind.toSql(kind),
@@ -2436,10 +2412,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       syncState: Value(syncState),
       dayId: Value(dayId),
       coupleId: Value(coupleId),
-      authorId: authorId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(authorId),
-      author: Value(author),
+      authorId: Value(authorId),
       kind: Value(kind),
       visibility: Value(visibility),
       sealedState: sealedState == null && nullToAbsent
@@ -2477,8 +2450,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       syncState: serializer.fromJson<String>(json['syncState']),
       dayId: serializer.fromJson<String>(json['dayId']),
       coupleId: serializer.fromJson<String>(json['coupleId']),
-      authorId: serializer.fromJson<String?>(json['authorId']),
-      author: serializer.fromJson<String>(json['author']),
+      authorId: serializer.fromJson<String>(json['authorId']),
       kind: serializer.fromJson<EntryKind>(json['kind']),
       visibility: serializer.fromJson<Visibility>(json['visibility']),
       sealedState: serializer.fromJson<String?>(json['sealedState']),
@@ -2505,8 +2477,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       'syncState': serializer.toJson<String>(syncState),
       'dayId': serializer.toJson<String>(dayId),
       'coupleId': serializer.toJson<String>(coupleId),
-      'authorId': serializer.toJson<String?>(authorId),
-      'author': serializer.toJson<String>(author),
+      'authorId': serializer.toJson<String>(authorId),
       'kind': serializer.toJson<EntryKind>(kind),
       'visibility': serializer.toJson<Visibility>(visibility),
       'sealedState': serializer.toJson<String?>(sealedState),
@@ -2531,8 +2502,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     String? syncState,
     String? dayId,
     String? coupleId,
-    Value<String?> authorId = const Value.absent(),
-    String? author,
+    String? authorId,
     EntryKind? kind,
     Visibility? visibility,
     Value<String?> sealedState = const Value.absent(),
@@ -2552,8 +2522,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     syncState: syncState ?? this.syncState,
     dayId: dayId ?? this.dayId,
     coupleId: coupleId ?? this.coupleId,
-    authorId: authorId.present ? authorId.value : this.authorId,
-    author: author ?? this.author,
+    authorId: authorId ?? this.authorId,
     kind: kind ?? this.kind,
     visibility: visibility ?? this.visibility,
     sealedState: sealedState.present ? sealedState.value : this.sealedState,
@@ -2577,7 +2546,6 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       dayId: data.dayId.present ? data.dayId.value : this.dayId,
       coupleId: data.coupleId.present ? data.coupleId.value : this.coupleId,
       authorId: data.authorId.present ? data.authorId.value : this.authorId,
-      author: data.author.present ? data.author.value : this.author,
       kind: data.kind.present ? data.kind.value : this.kind,
       visibility: data.visibility.present
           ? data.visibility.value
@@ -2615,7 +2583,6 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           ..write('dayId: $dayId, ')
           ..write('coupleId: $coupleId, ')
           ..write('authorId: $authorId, ')
-          ..write('author: $author, ')
           ..write('kind: $kind, ')
           ..write('visibility: $visibility, ')
           ..write('sealedState: $sealedState, ')
@@ -2641,7 +2608,6 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     dayId,
     coupleId,
     authorId,
-    author,
     kind,
     visibility,
     sealedState,
@@ -2666,7 +2632,6 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           other.dayId == this.dayId &&
           other.coupleId == this.coupleId &&
           other.authorId == this.authorId &&
-          other.author == this.author &&
           other.kind == this.kind &&
           other.visibility == this.visibility &&
           other.sealedState == this.sealedState &&
@@ -2688,8 +2653,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
   final Value<String> syncState;
   final Value<String> dayId;
   final Value<String> coupleId;
-  final Value<String?> authorId;
-  final Value<String> author;
+  final Value<String> authorId;
   final Value<EntryKind> kind;
   final Value<Visibility> visibility;
   final Value<String?> sealedState;
@@ -2711,7 +2675,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.dayId = const Value.absent(),
     this.coupleId = const Value.absent(),
     this.authorId = const Value.absent(),
-    this.author = const Value.absent(),
     this.kind = const Value.absent(),
     this.visibility = const Value.absent(),
     this.sealedState = const Value.absent(),
@@ -2733,8 +2696,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.syncState = const Value.absent(),
     required String dayId,
     required String coupleId,
-    this.authorId = const Value.absent(),
-    this.author = const Value.absent(),
+    required String authorId,
     required EntryKind kind,
     required Visibility visibility,
     this.sealedState = const Value.absent(),
@@ -2751,6 +2713,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
        updatedAt = Value(updatedAt),
        dayId = Value(dayId),
        coupleId = Value(coupleId),
+       authorId = Value(authorId),
        kind = Value(kind),
        visibility = Value(visibility);
   static Insertable<MemoryEntryRow> custom({
@@ -2763,7 +2726,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Expression<String>? dayId,
     Expression<String>? coupleId,
     Expression<String>? authorId,
-    Expression<String>? author,
     Expression<String>? kind,
     Expression<String>? visibility,
     Expression<String>? sealedState,
@@ -2786,7 +2748,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       if (dayId != null) 'day_id': dayId,
       if (coupleId != null) 'couple_id': coupleId,
       if (authorId != null) 'author_id': authorId,
-      if (author != null) 'author': author,
       if (kind != null) 'kind': kind,
       if (visibility != null) 'visibility': visibility,
       if (sealedState != null) 'sealed_state': sealedState,
@@ -2811,8 +2772,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Value<String>? syncState,
     Value<String>? dayId,
     Value<String>? coupleId,
-    Value<String?>? authorId,
-    Value<String>? author,
+    Value<String>? authorId,
     Value<EntryKind>? kind,
     Value<Visibility>? visibility,
     Value<String?>? sealedState,
@@ -2835,7 +2795,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       dayId: dayId ?? this.dayId,
       coupleId: coupleId ?? this.coupleId,
       authorId: authorId ?? this.authorId,
-      author: author ?? this.author,
       kind: kind ?? this.kind,
       visibility: visibility ?? this.visibility,
       sealedState: sealedState ?? this.sealedState,
@@ -2886,9 +2845,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     }
     if (authorId.present) {
       map['author_id'] = Variable<String>(authorId.value);
-    }
-    if (author.present) {
-      map['author'] = Variable<String>(author.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -2948,7 +2904,6 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
           ..write('dayId: $dayId, ')
           ..write('coupleId: $coupleId, ')
           ..write('authorId: $authorId, ')
-          ..write('author: $author, ')
           ..write('kind: $kind, ')
           ..write('visibility: $visibility, ')
           ..write('sealedState: $sealedState, ')
@@ -5114,10 +5069,12 @@ class $PerspectivesTable extends Perspectives
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  static const VerificationMeta _authorIdMeta = const VerificationMeta(
+    'authorId',
+  );
   @override
-  late final GeneratedColumn<String> author = GeneratedColumn<String>(
-    'author',
+  late final GeneratedColumn<String> authorId = GeneratedColumn<String>(
+    'author_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -5182,7 +5139,7 @@ class $PerspectivesTable extends Perspectives
     syncState,
     dayId,
     coupleId,
-    author,
+    authorId,
     body,
     bodyKey,
     ready,
@@ -5233,13 +5190,13 @@ class $PerspectivesTable extends Perspectives
     } else if (isInserting) {
       context.missing(_coupleIdMeta);
     }
-    if (data.containsKey('author')) {
+    if (data.containsKey('author_id')) {
       context.handle(
-        _authorMeta,
-        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+        _authorIdMeta,
+        authorId.isAcceptableOrUnknown(data['author_id']!, _authorIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_authorMeta);
+      context.missing(_authorIdMeta);
     }
     if (data.containsKey('body')) {
       context.handle(
@@ -5275,7 +5232,7 @@ class $PerspectivesTable extends Perspectives
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {dayId, author},
+    {dayId, authorId},
   ];
   @override
   PerspectiveRow map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -5319,9 +5276,9 @@ class $PerspectivesTable extends Perspectives
         DriftSqlType.string,
         data['${effectivePrefix}couple_id'],
       )!,
-      author: attachedDatabase.typeMapping.read(
+      authorId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}author'],
+        data['${effectivePrefix}author_id'],
       )!,
       body: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -5366,7 +5323,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
   final String syncState;
   final String dayId;
   final String coupleId;
-  final String author;
+  final String authorId;
   final String body;
   final String? bodyKey;
   final bool ready;
@@ -5380,7 +5337,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
     required this.syncState,
     required this.dayId,
     required this.coupleId,
-    required this.author,
+    required this.authorId,
     required this.body,
     this.bodyKey,
     required this.ready,
@@ -5409,7 +5366,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
     map['sync_state'] = Variable<String>(syncState);
     map['day_id'] = Variable<String>(dayId);
     map['couple_id'] = Variable<String>(coupleId);
-    map['author'] = Variable<String>(author);
+    map['author_id'] = Variable<String>(authorId);
     map['body'] = Variable<String>(body);
     if (!nullToAbsent || bodyKey != null) {
       map['body_key'] = Variable<String>(bodyKey);
@@ -5431,7 +5388,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
       syncState: Value(syncState),
       dayId: Value(dayId),
       coupleId: Value(coupleId),
-      author: Value(author),
+      authorId: Value(authorId),
       body: Value(body),
       bodyKey: bodyKey == null && nullToAbsent
           ? const Value.absent()
@@ -5455,7 +5412,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
       syncState: serializer.fromJson<String>(json['syncState']),
       dayId: serializer.fromJson<String>(json['dayId']),
       coupleId: serializer.fromJson<String>(json['coupleId']),
-      author: serializer.fromJson<String>(json['author']),
+      authorId: serializer.fromJson<String>(json['authorId']),
       body: serializer.fromJson<String>(json['body']),
       bodyKey: serializer.fromJson<String?>(json['bodyKey']),
       ready: serializer.fromJson<bool>(json['ready']),
@@ -5474,7 +5431,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
       'syncState': serializer.toJson<String>(syncState),
       'dayId': serializer.toJson<String>(dayId),
       'coupleId': serializer.toJson<String>(coupleId),
-      'author': serializer.toJson<String>(author),
+      'authorId': serializer.toJson<String>(authorId),
       'body': serializer.toJson<String>(body),
       'bodyKey': serializer.toJson<String?>(bodyKey),
       'ready': serializer.toJson<bool>(ready),
@@ -5491,7 +5448,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
     String? syncState,
     String? dayId,
     String? coupleId,
-    String? author,
+    String? authorId,
     String? body,
     Value<String?> bodyKey = const Value.absent(),
     bool? ready,
@@ -5505,7 +5462,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
     syncState: syncState ?? this.syncState,
     dayId: dayId ?? this.dayId,
     coupleId: coupleId ?? this.coupleId,
-    author: author ?? this.author,
+    authorId: authorId ?? this.authorId,
     body: body ?? this.body,
     bodyKey: bodyKey.present ? bodyKey.value : this.bodyKey,
     ready: ready ?? this.ready,
@@ -5521,7 +5478,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
       syncState: data.syncState.present ? data.syncState.value : this.syncState,
       dayId: data.dayId.present ? data.dayId.value : this.dayId,
       coupleId: data.coupleId.present ? data.coupleId.value : this.coupleId,
-      author: data.author.present ? data.author.value : this.author,
+      authorId: data.authorId.present ? data.authorId.value : this.authorId,
       body: data.body.present ? data.body.value : this.body,
       bodyKey: data.bodyKey.present ? data.bodyKey.value : this.bodyKey,
       ready: data.ready.present ? data.ready.value : this.ready,
@@ -5542,7 +5499,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
           ..write('syncState: $syncState, ')
           ..write('dayId: $dayId, ')
           ..write('coupleId: $coupleId, ')
-          ..write('author: $author, ')
+          ..write('authorId: $authorId, ')
           ..write('body: $body, ')
           ..write('bodyKey: $bodyKey, ')
           ..write('ready: $ready, ')
@@ -5561,7 +5518,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
     syncState,
     dayId,
     coupleId,
-    author,
+    authorId,
     body,
     bodyKey,
     ready,
@@ -5579,7 +5536,7 @@ class PerspectiveRow extends DataClass implements Insertable<PerspectiveRow> {
           other.syncState == this.syncState &&
           other.dayId == this.dayId &&
           other.coupleId == this.coupleId &&
-          other.author == this.author &&
+          other.authorId == this.authorId &&
           other.body == this.body &&
           other.bodyKey == this.bodyKey &&
           other.ready == this.ready &&
@@ -5595,7 +5552,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
   final Value<String> syncState;
   final Value<String> dayId;
   final Value<String> coupleId;
-  final Value<String> author;
+  final Value<String> authorId;
   final Value<String> body;
   final Value<String?> bodyKey;
   final Value<bool> ready;
@@ -5610,7 +5567,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
     this.syncState = const Value.absent(),
     this.dayId = const Value.absent(),
     this.coupleId = const Value.absent(),
-    this.author = const Value.absent(),
+    this.authorId = const Value.absent(),
     this.body = const Value.absent(),
     this.bodyKey = const Value.absent(),
     this.ready = const Value.absent(),
@@ -5626,7 +5583,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
     this.syncState = const Value.absent(),
     required String dayId,
     required String coupleId,
-    required String author,
+    required String authorId,
     this.body = const Value.absent(),
     this.bodyKey = const Value.absent(),
     this.ready = const Value.absent(),
@@ -5637,7 +5594,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
        updatedAt = Value(updatedAt),
        dayId = Value(dayId),
        coupleId = Value(coupleId),
-       author = Value(author);
+       authorId = Value(authorId);
   static Insertable<PerspectiveRow> custom({
     Expression<String>? id,
     Expression<int>? createdAt,
@@ -5647,7 +5604,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
     Expression<String>? syncState,
     Expression<String>? dayId,
     Expression<String>? coupleId,
-    Expression<String>? author,
+    Expression<String>? authorId,
     Expression<String>? body,
     Expression<String>? bodyKey,
     Expression<bool>? ready,
@@ -5663,7 +5620,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
       if (syncState != null) 'sync_state': syncState,
       if (dayId != null) 'day_id': dayId,
       if (coupleId != null) 'couple_id': coupleId,
-      if (author != null) 'author': author,
+      if (authorId != null) 'author_id': authorId,
       if (body != null) 'body': body,
       if (bodyKey != null) 'body_key': bodyKey,
       if (ready != null) 'ready': ready,
@@ -5681,7 +5638,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
     Value<String>? syncState,
     Value<String>? dayId,
     Value<String>? coupleId,
-    Value<String>? author,
+    Value<String>? authorId,
     Value<String>? body,
     Value<String?>? bodyKey,
     Value<bool>? ready,
@@ -5697,7 +5654,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
       syncState: syncState ?? this.syncState,
       dayId: dayId ?? this.dayId,
       coupleId: coupleId ?? this.coupleId,
-      author: author ?? this.author,
+      authorId: authorId ?? this.authorId,
       body: body ?? this.body,
       bodyKey: bodyKey ?? this.bodyKey,
       ready: ready ?? this.ready,
@@ -5739,8 +5696,8 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
     if (coupleId.present) {
       map['couple_id'] = Variable<String>(coupleId.value);
     }
-    if (author.present) {
-      map['author'] = Variable<String>(author.value);
+    if (authorId.present) {
+      map['author_id'] = Variable<String>(authorId.value);
     }
     if (body.present) {
       map['body'] = Variable<String>(body.value);
@@ -5771,7 +5728,7 @@ class PerspectivesCompanion extends UpdateCompanion<PerspectiveRow> {
           ..write('syncState: $syncState, ')
           ..write('dayId: $dayId, ')
           ..write('coupleId: $coupleId, ')
-          ..write('author: $author, ')
+          ..write('authorId: $authorId, ')
           ..write('body: $body, ')
           ..write('bodyKey: $bodyKey, ')
           ..write('ready: $ready, ')
@@ -8151,8 +8108,7 @@ typedef $$MemoryEntriesTableCreateCompanionBuilder =
       Value<String> syncState,
       required String dayId,
       required String coupleId,
-      Value<String?> authorId,
-      Value<String> author,
+      required String authorId,
       required EntryKind kind,
       required Visibility visibility,
       Value<String?> sealedState,
@@ -8175,8 +8131,7 @@ typedef $$MemoryEntriesTableUpdateCompanionBuilder =
       Value<String> syncState,
       Value<String> dayId,
       Value<String> coupleId,
-      Value<String?> authorId,
-      Value<String> author,
+      Value<String> authorId,
       Value<EntryKind> kind,
       Value<Visibility> visibility,
       Value<String?> sealedState,
@@ -8244,11 +8199,6 @@ class $$MemoryEntriesTableFilterComposer
 
   ColumnFilters<String> get authorId => $composableBuilder(
     column: $table.authorId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get author => $composableBuilder(
-    column: $table.author,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8361,11 +8311,6 @@ class $$MemoryEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get author => $composableBuilder(
-    column: $table.author,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get kind => $composableBuilder(
     column: $table.kind,
     builder: (column) => ColumnOrderings(column),
@@ -8453,9 +8398,6 @@ class $$MemoryEntriesTableAnnotationComposer
   GeneratedColumn<String> get authorId =>
       $composableBuilder(column: $table.authorId, builder: (column) => column);
 
-  GeneratedColumn<String> get author =>
-      $composableBuilder(column: $table.author, builder: (column) => column);
-
   GeneratedColumnWithTypeConverter<EntryKind, String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
 
@@ -8541,8 +8483,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String> syncState = const Value.absent(),
                 Value<String> dayId = const Value.absent(),
                 Value<String> coupleId = const Value.absent(),
-                Value<String?> authorId = const Value.absent(),
-                Value<String> author = const Value.absent(),
+                Value<String> authorId = const Value.absent(),
                 Value<EntryKind> kind = const Value.absent(),
                 Value<Visibility> visibility = const Value.absent(),
                 Value<String?> sealedState = const Value.absent(),
@@ -8564,7 +8505,6 @@ class $$MemoryEntriesTableTableManager
                 dayId: dayId,
                 coupleId: coupleId,
                 authorId: authorId,
-                author: author,
                 kind: kind,
                 visibility: visibility,
                 sealedState: sealedState,
@@ -8587,8 +8527,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String> syncState = const Value.absent(),
                 required String dayId,
                 required String coupleId,
-                Value<String?> authorId = const Value.absent(),
-                Value<String> author = const Value.absent(),
+                required String authorId,
                 required EntryKind kind,
                 required Visibility visibility,
                 Value<String?> sealedState = const Value.absent(),
@@ -8610,7 +8549,6 @@ class $$MemoryEntriesTableTableManager
                 dayId: dayId,
                 coupleId: coupleId,
                 authorId: authorId,
-                author: author,
                 kind: kind,
                 visibility: visibility,
                 sealedState: sealedState,
@@ -9663,7 +9601,7 @@ typedef $$PerspectivesTableCreateCompanionBuilder =
       Value<String> syncState,
       required String dayId,
       required String coupleId,
-      required String author,
+      required String authorId,
       Value<String> body,
       Value<String?> bodyKey,
       Value<bool> ready,
@@ -9680,7 +9618,7 @@ typedef $$PerspectivesTableUpdateCompanionBuilder =
       Value<String> syncState,
       Value<String> dayId,
       Value<String> coupleId,
-      Value<String> author,
+      Value<String> authorId,
       Value<String> body,
       Value<String?> bodyKey,
       Value<bool> ready,
@@ -9740,8 +9678,8 @@ class $$PerspectivesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get author => $composableBuilder(
-    column: $table.author,
+  ColumnFilters<String> get authorId => $composableBuilder(
+    column: $table.authorId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9815,8 +9753,8 @@ class $$PerspectivesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get author => $composableBuilder(
-    column: $table.author,
+  ColumnOrderings<String> get authorId => $composableBuilder(
+    column: $table.authorId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9874,8 +9812,8 @@ class $$PerspectivesTableAnnotationComposer
   GeneratedColumn<String> get coupleId =>
       $composableBuilder(column: $table.coupleId, builder: (column) => column);
 
-  GeneratedColumn<String> get author =>
-      $composableBuilder(column: $table.author, builder: (column) => column);
+  GeneratedColumn<String> get authorId =>
+      $composableBuilder(column: $table.authorId, builder: (column) => column);
 
   GeneratedColumn<String> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
@@ -9931,7 +9869,7 @@ class $$PerspectivesTableTableManager
                 Value<String> syncState = const Value.absent(),
                 Value<String> dayId = const Value.absent(),
                 Value<String> coupleId = const Value.absent(),
-                Value<String> author = const Value.absent(),
+                Value<String> authorId = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<String?> bodyKey = const Value.absent(),
                 Value<bool> ready = const Value.absent(),
@@ -9946,7 +9884,7 @@ class $$PerspectivesTableTableManager
                 syncState: syncState,
                 dayId: dayId,
                 coupleId: coupleId,
-                author: author,
+                authorId: authorId,
                 body: body,
                 bodyKey: bodyKey,
                 ready: ready,
@@ -9963,7 +9901,7 @@ class $$PerspectivesTableTableManager
                 Value<String> syncState = const Value.absent(),
                 required String dayId,
                 required String coupleId,
-                required String author,
+                required String authorId,
                 Value<String> body = const Value.absent(),
                 Value<String?> bodyKey = const Value.absent(),
                 Value<bool> ready = const Value.absent(),
@@ -9978,7 +9916,7 @@ class $$PerspectivesTableTableManager
                 syncState: syncState,
                 dayId: dayId,
                 coupleId: coupleId,
-                author: author,
+                authorId: authorId,
                 body: body,
                 bodyKey: bodyKey,
                 ready: ready,
