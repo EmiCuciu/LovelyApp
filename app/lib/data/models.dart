@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../core/notification_logic.dart';
 import 'local/ids.dart';
 
 enum EntryKind { note, capsule, milestone }
@@ -251,6 +252,8 @@ class AppSettings {
   final int viewYear;
   final int viewMonth;
   final int selectedDay;
+  final NotificationSettings notifications;
+  final String? notificationTimezone;
 
   const AppSettings({
     this.locale = 'en',
@@ -260,6 +263,8 @@ class AppSettings {
     this.viewYear = 2026,
     this.viewMonth = 12,
     this.selectedDay = 12,
+    this.notifications = const NotificationSettings(),
+    this.notificationTimezone,
   });
 
   AppSettings copyWith({
@@ -270,6 +275,8 @@ class AppSettings {
     int? viewYear,
     int? viewMonth,
     int? selectedDay,
+    NotificationSettings? notifications,
+    String? notificationTimezone,
   }) => AppSettings(
     locale: locale ?? this.locale,
     themeMode: themeMode ?? this.themeMode,
@@ -278,6 +285,8 @@ class AppSettings {
     viewYear: viewYear ?? this.viewYear,
     viewMonth: viewMonth ?? this.viewMonth,
     selectedDay: selectedDay ?? this.selectedDay,
+    notifications: notifications ?? this.notifications,
+    notificationTimezone: notificationTimezone ?? this.notificationTimezone,
   );
 }
 
@@ -352,6 +361,8 @@ class AppData {
   final int viewYear;
   final int viewMonth;
   final int selectedDay;
+  final NotificationSettings notificationSettings;
+  final String? notificationTimezone;
 
   const AppData({
     this.entries = const [],
@@ -365,6 +376,8 @@ class AppData {
     this.viewYear = 2026,
     this.viewMonth = 12,
     this.selectedDay = 12,
+    this.notificationSettings = const NotificationSettings(),
+    this.notificationTimezone,
   });
 
   /// The device settings part of this state, as stored by the settings table.
@@ -376,6 +389,8 @@ class AppData {
     viewYear: viewYear,
     viewMonth: viewMonth,
     selectedDay: selectedDay,
+    notifications: notificationSettings,
+    notificationTimezone: notificationTimezone,
   );
 
   AppData withSettings(AppSettings settings) => copyWith(
@@ -386,6 +401,8 @@ class AppData {
     viewYear: settings.viewYear,
     viewMonth: settings.viewMonth,
     selectedDay: settings.selectedDay,
+    notificationSettings: settings.notifications,
+    notificationTimezone: settings.notificationTimezone,
   );
 
   Map<String, dynamic> toJson() => {
@@ -401,6 +418,8 @@ class AppData {
     'viewYear': viewYear,
     'viewMonth': viewMonth,
     'selectedDay': selectedDay,
+    'notificationSettings': notificationSettings.toJson(),
+    'notificationTimezone': notificationTimezone,
   };
 
   factory AppData.fromJson(Map<String, dynamic> json) => AppData(
@@ -423,6 +442,10 @@ class AppData {
     viewYear: json['viewYear'] as int? ?? 2026,
     viewMonth: json['viewMonth'] as int? ?? 12,
     selectedDay: json['selectedDay'] as int? ?? 12,
+    notificationSettings: NotificationSettings.fromJson(
+      json['notificationSettings'],
+    ),
+    notificationTimezone: json['notificationTimezone'] as String?,
   );
 
   AppData copyWith({
@@ -437,6 +460,8 @@ class AppData {
     int? viewYear,
     int? viewMonth,
     int? selectedDay,
+    NotificationSettings? notificationSettings,
+    String? notificationTimezone,
   }) => AppData(
     entries: entries ?? this.entries,
     perspectives: perspectives ?? this.perspectives,
@@ -449,6 +474,8 @@ class AppData {
     viewYear: viewYear ?? this.viewYear,
     viewMonth: viewMonth ?? this.viewMonth,
     selectedDay: selectedDay ?? this.selectedDay,
+    notificationSettings: notificationSettings ?? this.notificationSettings,
+    notificationTimezone: notificationTimezone ?? this.notificationTimezone,
   );
 
   factory AppData.seed() {

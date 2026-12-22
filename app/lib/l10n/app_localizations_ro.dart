@@ -466,4 +466,76 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get environmentTestWarning => 'Mediu TEST';
+
+  @override
+  String get notificationsTitle => 'Notificări';
+
+  @override
+  String get notificationsSubtitle =>
+      'Doar mementouri blânde. Fără fotografii, nume sau text de notițe.';
+
+  @override
+  String get notificationCapsuleReady => 'Capsulă gata';
+
+  @override
+  String get notificationPerspectivesReady => 'Perspective gata';
+
+  @override
+  String get notificationMilestoneUpcoming => 'Eveniment viitor';
+
+  @override
+  String get notificationOnThisDay => 'În această zi';
+
+  @override
+  String get notificationSyncNeedsAttention => 'Sincronizare necesită atenție';
+
+  @override
+  String get notificationCapsuleReadyBody => 'Ceva te așteaptă în Lovely';
+
+  @override
+  String get notificationPerspectivesReadyBody =>
+      'Ambele perspective sunt gata';
+
+  @override
+  String get notificationMilestoneUpcomingBody => 'O zi specială se apropie';
+
+  @override
+  String get notificationOnThisDayBody => 'O amintire din alt an este aici';
+
+  @override
+  String get notificationSyncNeedsAttentionBody =>
+      'Lovely are nevoie de atenția ta pentru sincronizare';
+
+  @override
+  String get quietHours => 'Ore liniștite';
+
+  @override
+  String get quietHoursFrom => 'De la';
+
+  @override
+  String get quietHoursTo => 'Până la';
+
+  @override
+  String get quietHoursHint =>
+      'Mementourile așteaptă până se termină orele liniștite.';
+
+  @override
+  String get notificationPermissionsNeeded =>
+      'Permite notificările și alarmele exacte pentru a primi mementouri blânde.';
+
+  @override
+  String get notificationPermissionsAction => 'Permite notificări';
+
+  @override
+  String get dismiss => 'Închide';
+
+  @override
+  String get pressBackAgainToExit => 'Apasă din nou înapoi pentru a ieși';
+
+  @override
+  String get notificationChannelName => 'Mementouri blânde';
+
+  @override
+  String get notificationChannelDescription =>
+      'Mementouri discrete de la Lovely';
 }

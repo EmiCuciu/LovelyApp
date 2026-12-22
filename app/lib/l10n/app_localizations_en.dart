@@ -465,4 +465,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get environmentTestWarning => 'TEST environment';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsSubtitle =>
+      'Gentle reminders only. No photos, names or note text.';
+
+  @override
+  String get notificationCapsuleReady => 'Capsule ready';
+
+  @override
+  String get notificationPerspectivesReady => 'Perspectives ready';
+
+  @override
+  String get notificationMilestoneUpcoming => 'Milestone upcoming';
+
+  @override
+  String get notificationOnThisDay => 'On this day';
+
+  @override
+  String get notificationSyncNeedsAttention => 'Sync needs attention';
+
+  @override
+  String get notificationCapsuleReadyBody =>
+      'Something is waiting for you in Lovely';
+
+  @override
+  String get notificationPerspectivesReadyBody => 'Both perspectives are ready';
+
+  @override
+  String get notificationMilestoneUpcomingBody => 'A special day is coming up';
+
+  @override
+  String get notificationOnThisDayBody => 'A memory from another year is here';
+
+  @override
+  String get notificationSyncNeedsAttentionBody =>
+      'Lovely needs your attention to sync';
+
+  @override
+  String get quietHours => 'Quiet hours';
+
+  @override
+  String get quietHoursFrom => 'From';
+
+  @override
+  String get quietHoursTo => 'To';
+
+  @override
+  String get quietHoursHint => 'Reminders wait until quiet hours end.';
+
+  @override
+  String get notificationPermissionsNeeded =>
+      'Allow notifications and exact alarms to receive gentle reminders.';
+
+  @override
+  String get notificationPermissionsAction => 'Allow notifications';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get pressBackAgainToExit => 'Press back again to exit';
+
+  @override
+  String get notificationChannelName => 'Gentle reminders';
+
+  @override
+  String get notificationChannelDescription => 'Discreet reminders from Lovely';
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/notifications/notification_coordinator.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
@@ -19,6 +22,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(ref.read(notificationCoordinatorProvider).start());
   }
 
   @override
@@ -31,6 +35,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(todayProvider.notifier).refresh();
+      unawaited(ref.read(notificationCoordinatorProvider).onResume());
     }
   }
 

@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(openLocalDatabase());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,13 +58,18 @@ class AppDatabase extends _$AppDatabase {
   /// One step per schema version.
   ///
   /// Version 1 stored the author's display name. Version 2 replaces it with the
-  /// `author_id` profile id on entries and perspectives. Every bump adds
-  /// `if (from < N) { ... }` here together with a new dump produced by
+  /// `author_id` profile id on entries and perspectives. Version 3 adds the
+  /// local notification settings. Every bump adds `if (from < N) { ... }` here
+  /// together with a new dump produced by
   /// `dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/drift_schema_vN.json`
   /// and a test for that step.
   Future<void> _upgrade(Migrator m, int from, int to) async {
     if (from < 2) {
       await _upgradeToV2(m);
+    }
+    if (from < 3) {
+      await m.addColumn(localSettings, localSettings.notificationSettings);
+      await m.addColumn(localSettings, localSettings.notificationTimezone);
     }
   }
 

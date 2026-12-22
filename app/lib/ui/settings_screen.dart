@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
+import '../core/notification_logic.dart';
+import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
@@ -17,6 +21,13 @@ class SettingsScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final data = ref.watch(appDataProvider);
     final environment = ref.watch(appEnvironmentProvider);
+    final permission = ref.watch(notificationPermissionProvider);
+    final settings = data.notificationSettings;
+
+    Future<void> requestNotifications() async {
+      await ref.read(notificationCoordinatorProvider).requestPermissions();
+    }
+
     final currentProfile = ref.watch(currentProfileProvider);
     final partnerProfile = ref.watch(partnerProfileProvider);
     String memberLabel(Profile? profile, String fallback) {
@@ -100,6 +111,83 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: Text(l10n.photoOnly),
                   contentPadding: EdgeInsets.zero,
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionTitle(l10n.notificationsTitle),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.notificationsSubtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                for (final category in NotificationCategory.values)
+                  SwitchListTile(
+                    value: settings.isEnabled(category),
+                    onChanged: (value) {
+                      ref
+                          .read(appDataProvider.notifier)
+                          .setNotificationCategory(category, value);
+                      if (value && permission.needsAttention) {
+                        unawaited(requestNotifications());
+                      }
+                    },
+                    title: Text(_notificationLabel(category, l10n)),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                const Divider(height: 12),
+                SwitchListTile(
+                  value: settings.quietHoursEnabled,
+                  onChanged: (value) => ref
+                      .read(appDataProvider.notifier)
+                      .setQuietHoursEnabled(value),
+                  title: Text(l10n.quietHours),
+                  subtitle: Text(l10n.quietHoursHint),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                if (settings.quietHoursEnabled) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(l10n.quietHoursFrom),
+                      _HourDropdown(
+                        value: settings.quietHoursStart ~/ 60,
+                        onChanged: (hour) => ref
+                            .read(appDataProvider.notifier)
+                            .setQuietHours(start: hour * 60),
+                      ),
+                      Text(l10n.quietHoursTo),
+                      _HourDropdown(
+                        value: settings.quietHoursEnd ~/ 60,
+                        onChanged: (hour) => ref
+                            .read(appDataProvider.notifier)
+                            .setQuietHours(end: hour * 60),
+                      ),
+                    ],
+                  ),
+                ],
+                if (permission.needsAttention) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.notificationPermissionsNeeded,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: requestNotifications,
+                    icon: const Icon(Icons.notifications_none),
+                    label: Text(l10n.notificationPermissionsAction),
+                  ),
+                ],
               ],
             ),
           ),
@@ -243,6 +331,42 @@ String _environmentLabel(AppEnvironment environment, AppLocalizations l10n) =>
       AppEnvMode.production => l10n.environmentProductionLabel,
       AppEnvMode.missing => l10n.environmentMissingLabel,
     };
+
+String _notificationLabel(
+  NotificationCategory category,
+  AppLocalizations l10n,
+) => switch (category) {
+  NotificationCategory.capsuleReady => l10n.notificationCapsuleReady,
+  NotificationCategory.perspectivesReady => l10n.notificationPerspectivesReady,
+  NotificationCategory.milestoneUpcoming => l10n.notificationMilestoneUpcoming,
+  NotificationCategory.onThisDay => l10n.notificationOnThisDay,
+  NotificationCategory.syncNeedsAttention =>
+    l10n.notificationSyncNeedsAttention,
+};
+
+class _HourDropdown extends StatelessWidget {
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  const _HourDropdown({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButton<int>(
+      value: value,
+      onChanged: (hour) {
+        if (hour != null) onChanged(hour);
+      },
+      items: [
+        for (var hour = 0; hour < 24; hour++)
+          DropdownMenuItem<int>(
+            value: hour,
+            child: Text('${hour.toString().padLeft(2, '0')}:00'),
+          ),
+      ],
+    );
+  }
+}
 
 class _SettingRow extends StatelessWidget {
   final String label;

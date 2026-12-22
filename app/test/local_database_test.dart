@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/notification_logic.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/converters.dart';
@@ -559,6 +560,18 @@ void main() {
 
     expect(await settings.load(), isNull);
 
+    const notifications = NotificationSettings(
+      categories: {
+        NotificationCategory.capsuleReady: false,
+        NotificationCategory.perspectivesReady: true,
+        NotificationCategory.milestoneUpcoming: false,
+        NotificationCategory.onThisDay: true,
+        NotificationCategory.syncNeedsAttention: false,
+      },
+      quietHoursEnabled: true,
+      quietHoursStart: 23 * 60,
+      quietHoursEnd: 6 * 60,
+    );
     const saved = AppSettings(
       locale: 'ro',
       themeMode: 'dark',
@@ -567,6 +580,8 @@ void main() {
       viewYear: 2027,
       viewMonth: 2,
       selectedDay: 14,
+      notifications: notifications,
+      notificationTimezone: 'Europe/Bucharest',
     );
     await settings.save(saved, now: DateTime.utc(2026, 1, 1));
 
@@ -579,6 +594,8 @@ void main() {
     expect(loaded.viewYear, 2027);
     expect(loaded.viewMonth, 2);
     expect(loaded.selectedDay, 14);
+    expect(loaded.notifications.toJson(), notifications.toJson());
+    expect(loaded.notificationTimezone, 'Europe/Bucharest');
 
     await settings.save(
       saved.copyWith(themeMode: 'light', selectedDay: 3),
@@ -587,6 +604,7 @@ void main() {
     loaded = await settings.load();
     expect(loaded!.themeMode, 'light');
     expect(loaded.selectedDay, 3);
+    expect(loaded.notifications.toJson(), notifications.toJson());
     expect(await db.select(db.localSettings).get(), hasLength(1));
   });
 
@@ -812,8 +830,45 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      2,
+      3,
     );
+  });
+
+  test('a version 2 database gains the notification settings', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v2');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final schema =
+        jsonDecode(
+              File('drift_schemas/drift_schema_v2.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final db = AppDatabase(
+      NativeDatabase(
+        File('${temp.path}${Platform.pathSeparator}lovely.sqlite'),
+        setup: (raw) {
+          for (final entity in schema['fixed_sql'] as List<dynamic>) {
+            for (final sql
+                in (entity as Map<String, dynamic>)['sql'] as List<dynamic>) {
+              raw.execute((sql as Map<String, dynamic>)['sql'] as String);
+            }
+          }
+          raw.execute('PRAGMA user_version = 2;');
+          raw.execute(
+            "INSERT INTO local_settings (id, updated_at, view_year, "
+            "view_month, selected_day) VALUES ('$localSettingsId', 0, 2026, "
+            "12, 12);",
+          );
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    final settings = await db.select(db.localSettings).getSingle();
+    expect(settings.viewYear, 2026);
+    expect(settings.notificationSettings, '{}');
+    expect(settings.notificationTimezone, isNull);
+    final loaded = await SettingsRepository(db).load();
+    expect(loaded!.notifications.quietHoursStart, 22 * 60);
   });
 
   test('legacy JSON author names map to local profile ids per day', () async {

@@ -1,0 +1,348 @@
+import 'package:flutter/material.dart' show Locale;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/notification_logic.dart';
+import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/l10n/app_localizations.dart';
+
+const _secretNote = 'Private note body about a doctor appointment';
+const _secretTitle = 'Our secret anniversary title';
+
+AppData _sampleData() => AppData(
+  entries: [
+    MemoryEntry(
+      id: 'capsule-1',
+      day: '2026-12-20',
+      kind: EntryKind.capsule,
+      visibility: Visibility.secretCapsule,
+      body: _secretNote,
+      revealDate: '2026-12-23',
+      createdAt: DateTime(2026, 12, 20),
+    ),
+    MemoryEntry(
+      id: 'capsule-open',
+      day: '2026-12-20',
+      kind: EntryKind.capsule,
+      body: 'Already opened',
+      revealDate: '2026-12-23',
+      createdAt: DateTime(2026, 12, 20),
+    ),
+    MemoryEntry(
+      id: 'milestone-1',
+      day: '2023-12-24',
+      kind: EntryKind.milestone,
+      title: _secretTitle,
+      recurrence: 'yearly',
+      createdAt: DateTime(2023, 12, 24),
+    ),
+    MemoryEntry(
+      id: 'memory-1',
+      day: '2022-12-22',
+      body: _secretNote,
+      createdAt: DateTime(2022, 12, 22),
+    ),
+  ],
+  perspectives: const [
+    Perspective(
+      day: '2026-12-22',
+      authorId: 'alex',
+      body: _secretNote,
+      ready: true,
+    ),
+    Perspective(
+      day: '2026-12-22',
+      authorId: 'mia',
+      body: _secretNote,
+      ready: true,
+    ),
+    Perspective(
+      day: '2026-12-23',
+      authorId: 'alex',
+      body: _secretNote,
+      ready: true,
+    ),
+  ],
+);
+
+void main() {
+  final en = lookupAppLocalizations(const Locale('en'));
+  final ro = lookupAppLocalizations(const Locale('ro'));
+  final now = DateTime(2026, 12, 22, 8);
+
+  group('quiet hours', () {
+    const settings = NotificationSettings(
+      quietHoursEnabled: true,
+      quietHoursStart: 22 * 60,
+      quietHoursEnd: 7 * 60,
+    );
+
+    test('detects overnight window with inclusive start and exclusive end', () {
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 22, 21, 59), settings),
+        isFalse,
+      );
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 22, 22, 0), settings),
+        isTrue,
+      );
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 23, 0, 30), settings),
+        isTrue,
+      );
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 23, 6, 59), settings),
+        isTrue,
+      );
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 23, 7, 0), settings),
+        isFalse,
+      );
+      expect(
+        isWithinQuietHours(DateTime(2026, 12, 23, 12, 0), settings),
+        isFalse,
+      );
+    });
+
+    test('detects same-day window', () {
+      const day = NotificationSettings(
+        quietHoursEnabled: true,
+        quietHoursStart: 13 * 60,
+        quietHoursEnd: 15 * 60,
+      );
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 12, 59), day), isFalse);
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 13, 0), day), isTrue);
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 14, 30), day), isTrue);
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 15, 0), day), isFalse);
+    });
+
+    test('disabled or equal start and end never suppress', () {
+      final off = settings.copyWith(quietHoursEnabled: false);
+      final equal = settings.copyWith(
+        quietHoursStart: 9 * 60,
+        quietHoursEnd: 9 * 60,
+      );
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 23), off), isFalse);
+      expect(isWithinQuietHours(DateTime(2026, 12, 22, 23), equal), isFalse);
+      expect(
+        applyQuietHours(DateTime(2026, 12, 22, 23), off),
+        DateTime(2026, 12, 22, 23),
+      );
+    });
+
+    test('moves reminders to the end of the quiet window', () {
+      expect(
+        applyQuietHours(DateTime(2026, 12, 22, 23), settings),
+        DateTime(2026, 12, 23, 7),
+      );
+      expect(
+        applyQuietHours(DateTime(2026, 12, 23, 2), settings),
+        DateTime(2026, 12, 23, 7),
+      );
+      expect(
+        applyQuietHours(DateTime(2026, 12, 22, 9), settings),
+        DateTime(2026, 12, 22, 9),
+      );
+    });
+  });
+
+  group('notification settings serialization', () {
+    test('round trips categories and quiet hours', () {
+      const custom = NotificationSettings(
+        categories: {
+          NotificationCategory.capsuleReady: false,
+          NotificationCategory.perspectivesReady: true,
+          NotificationCategory.milestoneUpcoming: false,
+          NotificationCategory.onThisDay: true,
+          NotificationCategory.syncNeedsAttention: false,
+        },
+        quietHoursEnabled: false,
+        quietHoursStart: 21 * 60,
+        quietHoursEnd: 8 * 60,
+      );
+      expect(
+        NotificationSettings.fromJson(custom.toJson()).toJson(),
+        custom.toJson(),
+      );
+    });
+
+    test('falls back to defaults for missing or malformed data', () {
+      expect(
+        NotificationSettings.fromJson({
+          'categories': {'capsuleReady': false},
+        }).isEnabled(NotificationCategory.capsuleReady),
+        isFalse,
+      );
+      expect(
+        NotificationSettings.fromJson('not a map').toJson(),
+        const NotificationSettings().toJson(),
+      );
+    });
+  });
+
+  group('scheduling', () {
+    test('schedules all five categories with discreet EN and RO text', () {
+      for (final l10n in [en, ro]) {
+        final schedule = buildScheduledNotifications(
+          _sampleData(),
+          now: now,
+          l10n: l10n,
+          settings: const NotificationSettings(
+            categories: {
+              NotificationCategory.capsuleReady: true,
+              NotificationCategory.perspectivesReady: true,
+              NotificationCategory.milestoneUpcoming: true,
+              NotificationCategory.onThisDay: true,
+              NotificationCategory.syncNeedsAttention: true,
+            },
+            quietHoursEnabled: false,
+          ),
+          syncNeedsAttention: true,
+        );
+
+        expect(
+          schedule.map((item) => item.category).toSet(),
+          NotificationCategory.values.toSet(),
+        );
+        for (final item in schedule) {
+          expect(item.scheduledAt.isAfter(now), isTrue);
+          expect(item.id, greaterThan(0));
+          expect(item.body, isNot(contains(_secretNote)));
+          expect(item.body, isNot(contains(_secretTitle)));
+          expect(item.body, isNot(contains('Alex')));
+          expect(item.body, isNot(contains('Mia')));
+          expect(item.payload, isNot(contains(_secretNote)));
+          expect(item.payload, isNot(contains(_secretTitle)));
+        }
+      }
+
+      expect(
+        discreetNotificationBody(NotificationCategory.capsuleReady, en),
+        'Something is waiting for you in Lovely',
+      );
+      expect(
+        discreetNotificationBody(NotificationCategory.capsuleReady, ro),
+        'Ceva te așteaptă în Lovely',
+      );
+    });
+
+    test('respects category switches', () {
+      final schedule = buildScheduledNotifications(
+        _sampleData(),
+        now: now,
+        l10n: en,
+        settings: NotificationSettings(
+          categories: {
+            for (final category in NotificationCategory.values) category: false,
+          },
+          quietHoursEnabled: false,
+        ),
+        syncNeedsAttention: true,
+      );
+      expect(schedule, isEmpty);
+    });
+
+    test('shifts reminders landing inside quiet hours', () {
+      final schedule = buildScheduledNotifications(
+        _sampleData(),
+        now: now,
+        l10n: en,
+        settings: const NotificationSettings(
+          quietHoursEnabled: true,
+          quietHoursStart: 8 * 60,
+          quietHoursEnd: 10 * 60,
+        ),
+        reminderHour: 9,
+      );
+      expect(schedule, isNotEmpty);
+      for (final item in schedule) {
+        expect(item.scheduledAt.hour, 10);
+        expect(
+          isWithinQuietHours(
+            item.scheduledAt,
+            const NotificationSettings(
+              quietHoursEnabled: true,
+              quietHoursStart: 8 * 60,
+              quietHoursEnd: 10 * 60,
+            ),
+          ),
+          isFalse,
+        );
+      }
+    });
+
+    test('ids are deterministic for the same category and key', () {
+      final first = buildScheduledNotifications(
+        _sampleData(),
+        now: now,
+        l10n: en,
+        settings: const NotificationSettings(quietHoursEnabled: false),
+      );
+      final second = buildScheduledNotifications(
+        _sampleData(),
+        now: now,
+        l10n: en,
+        settings: const NotificationSettings(quietHoursEnabled: false),
+      );
+      expect(first.map((item) => item.id), second.map((item) => item.id));
+      final ids = first.map((item) => item.id).toList();
+      expect(ids.toSet(), hasLength(ids.length));
+    });
+
+    test('skips past schedules and respects horizon', () {
+      const settings = NotificationSettings(
+        categories: {
+          NotificationCategory.capsuleReady: true,
+          NotificationCategory.perspectivesReady: true,
+          NotificationCategory.milestoneUpcoming: true,
+          NotificationCategory.onThisDay: true,
+          NotificationCategory.syncNeedsAttention: true,
+        },
+        quietHoursEnabled: false,
+      );
+      expect(
+        buildScheduledNotifications(
+          _sampleData(),
+          now: now,
+          l10n: en,
+          settings: settings,
+          horizonDays: 0,
+          reminderHour: 7,
+        ),
+        isEmpty,
+      );
+      final schedule = buildScheduledNotifications(
+        _sampleData(),
+        now: now,
+        l10n: en,
+        settings: settings,
+        horizonDays: 0,
+        reminderHour: 9,
+      );
+      expect(schedule.map((item) => item.category), [
+        NotificationCategory.perspectivesReady,
+        NotificationCategory.onThisDay,
+      ]);
+    });
+
+    test('surfaces due reminders for in-app display', () {
+      final due = dueInAppReminders(
+        _sampleData(),
+        now: DateTime(2026, 12, 22, 9, 30),
+        l10n: en,
+        settings: const NotificationSettings(
+          categories: {
+            NotificationCategory.capsuleReady: true,
+            NotificationCategory.perspectivesReady: true,
+            NotificationCategory.milestoneUpcoming: true,
+            NotificationCategory.onThisDay: true,
+            NotificationCategory.syncNeedsAttention: true,
+          },
+          quietHoursEnabled: false,
+        ),
+      );
+      expect(due.map((item) => item.category), [
+        NotificationCategory.perspectivesReady,
+        NotificationCategory.onThisDay,
+      ]);
+    });
+  });
+}

@@ -254,6 +254,13 @@ class LocalSettings extends Table {
 
   IntColumn get selectedDay => integer()();
 
+  /// JSON-serialized [NotificationSettings] (issue #29).
+  TextColumn get notificationSettings =>
+      text().withDefault(const Constant('{}'))();
+
+  /// Last known device timezone, used to reschedule on timezone changes.
+  TextColumn get notificationTimezone => text().nullable()();
+
   IntColumn get updatedAt => integer().map(const UtcDateTimeConverter())();
 
   @override

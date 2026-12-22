@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
 import 'add_sheet.dart';
 import 'widgets.dart';
@@ -17,6 +19,7 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final route = GoRouterState.of(context);
     final path = route.uri.path;
     var index = _paths.indexOf(path);
@@ -43,6 +46,9 @@ class MainShell extends ConsumerWidget {
       Icons.people,
     ];
     final data = ref.watch(appDataProvider);
+    final reminder = ref.watch(inAppReminderProvider);
+
+    final wide = MediaQuery.sizeOf(context).width >= 900;
 
     void go(int target) => context.go(_paths[target]);
 
@@ -59,71 +65,136 @@ class MainShell extends ConsumerWidget {
             label: Text(l10n.addMemory),
           );
 
-    return Stack(
-      children: [
-        Scaffold(
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= 900) {
-                return Row(
-                  children: [
-                    NavigationRail(
-                      selectedIndex: index,
-                      onDestinationSelected: go,
-                      labelType: NavigationRailLabelType.all,
-                      leading: Padding(
-                        padding: const EdgeInsets.only(top: 18, bottom: 24),
-                        child: CircleAvatar(
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
-                          child: const Text(
-                            'L',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
+    return _BackHandler(
+      path: path,
+      child: Stack(
+        children: [
+          Scaffold(
+            body: SafeArea(
+              child: wide
+                  ? Row(
+                      children: [
+                        NavigationRail(
+                          selectedIndex: index,
+                          onDestinationSelected: go,
+                          labelType: NavigationRailLabelType.all,
+                          leading: Padding(
+                            padding: const EdgeInsets.only(top: 18, bottom: 24),
+                            child: CircleAvatar(
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              child: const Text(
+                                'L',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ),
+                          destinations: [
+                            for (var i = 0; i < 4; i++)
+                              NavigationRailDestination(
+                                icon: Icon(icons[i]),
+                                selectedIcon: Icon(activeIcons[i]),
+                                label: Text(labels[i]),
+                              ),
+                          ],
                         ),
-                      ),
-                      destinations: [
-                        for (var i = 0; i < 4; i++)
-                          NavigationRailDestination(
-                            icon: Icon(icons[i]),
-                            selectedIcon: Icon(activeIcons[i]),
-                            label: Text(labels[i]),
-                          ),
+                        const VerticalDivider(width: 1),
+                        Expanded(child: child),
                       ],
-                    ),
-                    const VerticalDivider(width: 1),
-                    Expanded(child: child),
-                  ],
-                );
-              }
-              return child;
-            },
+                    )
+                  : child,
+            ),
+            floatingActionButton: fab,
+            bottomNavigationBar: wide
+                ? null
+                : NavigationBar(
+                    selectedIndex: index,
+                    onDestinationSelected: go,
+                    destinations: [
+                      for (var i = 0; i < 4; i++)
+                        NavigationDestination(
+                          icon: Icon(icons[i]),
+                          selectedIcon: Icon(activeIcons[i]),
+                          label: labels[i],
+                        ),
+                    ],
+                  ),
           ),
-          floatingActionButton: fab,
-          bottomNavigationBar: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= 900) return const SizedBox.shrink();
-              return NavigationBar(
-                selectedIndex: index,
-                onDestinationSelected: go,
-                destinations: [
-                  for (var i = 0; i < 4; i++)
-                    NavigationDestination(
-                      icon: Icon(icons[i]),
-                      selectedIcon: Icon(activeIcons[i]),
-                      label: labels[i],
-                    ),
+          if (reminder != null)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 10,
+              left: MediaQuery.paddingOf(context).left + 14,
+              right: MediaQuery.paddingOf(context).right + 14,
+              child: MaterialBanner(
+                backgroundColor: scheme.surfaceContainerHigh,
+                content: Text(reminder.body),
+                actions: [
+                  TextButton(
+                    onPressed: () => ref
+                        .read(notificationCoordinatorProvider)
+                        .dismissInAppReminder(),
+                    child: Text(l10n.dismiss),
+                  ),
                 ],
-              );
-            },
-          ),
-        ),
-        if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
-      ],
+              ),
+            ),
+          if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
+        ],
+      ),
     );
   }
+}
+
+/// Makes the system back button mirror the in-app arrows, and leaves the app
+/// only after two consecutive presses on the home page.
+class _BackHandler extends ConsumerStatefulWidget {
+  final String path;
+  final Widget child;
+
+  const _BackHandler({required this.path, required this.child});
+
+  @override
+  ConsumerState<_BackHandler> createState() => _BackHandlerState();
+}
+
+class _BackHandlerState extends ConsumerState<_BackHandler> {
+  static const _exitWindow = Duration(seconds: 2);
+
+  DateTime? _lastBack;
+
+  void _onBack() {
+    final messenger = ScaffoldMessenger.of(context);
+    if (widget.path != '/') {
+      _lastBack = null;
+      messenger.hideCurrentSnackBar();
+      context.go(widget.path == '/trash' ? '/us' : '/');
+      return;
+    }
+    final now = ref.read(clockProvider)();
+    final last = _lastBack;
+    if (last != null && now.difference(last) <= _exitWindow) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).pressBackAgainToExit),
+        duration: _exitWindow,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _onBack();
+    },
+    child: widget.child,
+  );
 }

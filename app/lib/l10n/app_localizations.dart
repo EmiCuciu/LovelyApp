@@ -961,6 +961,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TEST environment'**
   String get environmentTestWarning;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle reminders only. No photos, names or note text.'**
+  String get notificationsSubtitle;
+
+  /// No description provided for @notificationCapsuleReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Capsule ready'**
+  String get notificationCapsuleReady;
+
+  /// No description provided for @notificationPerspectivesReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Perspectives ready'**
+  String get notificationPerspectivesReady;
+
+  /// No description provided for @notificationMilestoneUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone upcoming'**
+  String get notificationMilestoneUpcoming;
+
+  /// No description provided for @notificationOnThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On this day'**
+  String get notificationOnThisDay;
+
+  /// No description provided for @notificationSyncNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync needs attention'**
+  String get notificationSyncNeedsAttention;
+
+  /// No description provided for @notificationCapsuleReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is waiting for you in Lovely'**
+  String get notificationCapsuleReadyBody;
+
+  /// No description provided for @notificationPerspectivesReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Both perspectives are ready'**
+  String get notificationPerspectivesReadyBody;
+
+  /// No description provided for @notificationMilestoneUpcomingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A special day is coming up'**
+  String get notificationMilestoneUpcomingBody;
+
+  /// No description provided for @notificationOnThisDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A memory from another year is here'**
+  String get notificationOnThisDayBody;
+
+  /// No description provided for @notificationSyncNeedsAttentionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lovely needs your attention to sync'**
+  String get notificationSyncNeedsAttentionBody;
+
+  /// No description provided for @quietHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get quietHours;
+
+  /// No description provided for @quietHoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get quietHoursFrom;
+
+  /// No description provided for @quietHoursTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get quietHoursTo;
+
+  /// No description provided for @quietHoursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders wait until quiet hours end.'**
+  String get quietHoursHint;
+
+  /// No description provided for @notificationPermissionsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications and exact alarms to receive gentle reminders.'**
+  String get notificationPermissionsNeeded;
+
+  /// No description provided for @notificationPermissionsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notificationPermissionsAction;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get pressBackAgainToExit;
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle reminders'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Discreet reminders from Lovely'**
+  String get notificationChannelDescription;
 }
 
 class _AppLocalizationsDelegate
