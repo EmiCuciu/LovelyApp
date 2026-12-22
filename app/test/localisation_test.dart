@@ -12,6 +12,33 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 
 import 'test_support.dart';
 
+const _smallScreen = Size(360, 640);
+const _largeTextScale = 1.3;
+final _referenceDate = DateTime(2026, 12, 12, 12);
+const _referenceYear = 2026;
+const _referenceMonth = 12;
+
+Future<void> _pumpRomanianApp(WidgetTester tester) async {
+  final data = AppData.seed().copyWith(
+    locale: 'ro',
+    welcomeSeen: true,
+    viewYear: _referenceYear,
+    viewMonth: _referenceMonth,
+  );
+  final db = await openMemoryDatabase(seed: data);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(data),
+        clockProvider.overrideWithValue(() => _referenceDate),
+      ],
+      child: const LovelyApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Map<String, dynamic> _readArb(String locale) =>
     jsonDecode(File('lib/l10n/app_$locale.arb').readAsStringSync())
         as Map<String, dynamic>;
@@ -117,14 +144,19 @@ void main() {
 
     test('photo and day counts pick the Romanian form', () async {
       final l10n = await AppLocalizations.delegate.load(const Locale('ro'));
+      expect(l10n.photoCount(0), '0 fotografii');
       expect(l10n.photoCount(1), '1 fotografie');
       expect(l10n.photoCount(2), '2 fotografii');
       expect(l10n.photoCount(19), '19 fotografii');
       expect(l10n.photoCount(20), '20 de fotografii');
       expect(l10n.photoCount(101), '101 fotografii');
+      expect(l10n.countdownDays(0), '0 zile');
       expect(l10n.countdownDays(1), '1 zi');
+      expect(l10n.countdownDays(19), '19 zile');
       expect(l10n.countdownDays(3), '3 zile');
       expect(l10n.countdownDays(20), '20 de zile');
+      expect(l10n.countdownDays(119), '119 zile');
+      expect(l10n.countdownDays(120), '120 de zile');
     });
 
     test('English counts keep singular and plural', () async {
@@ -149,22 +181,11 @@ void main() {
     for (final route in routes) {
       testWidgets('$route has no overflow on a small screen', (tester) async {
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(360, 640);
-        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        tester.view.physicalSize = _smallScreen;
+        tester.platformDispatcher.textScaleFactorTestValue = _largeTextScale;
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
-        final data = AppData.seed().copyWith(locale: 'ro', welcomeSeen: true);
-        final db = await openMemoryDatabase(seed: data);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              databaseProvider.overrideWithValue(db),
-              initialAppDataProvider.overrideWithValue(data),
-            ],
-            child: const LovelyApp(),
-          ),
-        );
-        await tester.pumpAndSettle();
+        await _pumpRomanianApp(tester);
         ProviderScope.containerOf(
           tester.element(find.byType(LovelyApp)),
         ).read(routerProvider).go(route);
@@ -179,18 +200,7 @@ void main() {
     testWidgets('calendar shows the Romanian month and weekdays', (
       tester,
     ) async {
-      final data = AppData.seed().copyWith(locale: 'ro', welcomeSeen: true);
-      final db = await openMemoryDatabase(seed: data);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            initialAppDataProvider.overrideWithValue(data),
-          ],
-          child: const LovelyApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await _pumpRomanianApp(tester);
 
       expect(find.text('Decembrie 2026'), findsOneWidget);
       expect(find.text('Lun.'), findsOneWidget);

@@ -203,15 +203,21 @@ class CalendarScreen extends ConsumerWidget {
   }
 }
 
+const _mondayReferenceYear = 2001;
+
 String _monthName(int month, AppLocalizations l10n) =>
     toBeginningOfSentenceCase(
-      DateFormat.MMMM(l10n.localeName).format(DateTime(2001, month)),
+      DateFormat.MMMM(
+        l10n.localeName,
+      ).format(DateTime(_mondayReferenceYear, month)),
       l10n.localeName,
     )!;
 
 String _weekday(int weekday, AppLocalizations l10n) =>
     toBeginningOfSentenceCase(
-      DateFormat.E(l10n.localeName).format(DateTime(2001, 1, weekday)),
+      DateFormat.E(
+        l10n.localeName,
+      ).format(DateTime(_mondayReferenceYear, 1, weekday)),
       l10n.localeName,
     )!;
 
