@@ -2,6 +2,10 @@ name: build-sqlcipher-windows
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-sqlcipher-windows.yml'
+      - 'app/windows/sqlcipher/build.ps1'
 
 permissions:
   contents: read
