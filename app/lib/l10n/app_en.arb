@@ -171,5 +171,13 @@
   "dismiss": "Dismiss",
   "pressBackAgainToExit": "Press back again to exit",
   "notificationChannelName": "Gentle reminders",
-  "notificationChannelDescription": "Discreet reminders from Lovely"
+  "notificationChannelDescription": "Discreet reminders from Lovely",
+  "errorCoupleFull": "This space already has two people.",
+  "errorInviteUsed": "This invite has already been used.",
+  "errorInviteExpired": "This invite has expired. Ask for a new one.",
+  "errorInviteInvalid": "This invite code is not valid.",
+  "errorAlreadyInCouple": "You are already in a couple space.",
+  "errorNotAMember": "You are not a member of this space.",
+  "errorNotAuthenticated": "Please sign in to continue.",
+  "errorUnknown": "Something went wrong. Please try again."
 }

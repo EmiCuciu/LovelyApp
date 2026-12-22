@@ -538,4 +538,29 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get notificationChannelDescription =>
       'Mementouri discrete de la Lovely';
+
+  @override
+  String get errorCoupleFull => 'Acest spațiu are deja două persoane.';
+
+  @override
+  String get errorInviteUsed => 'Această invitație a fost deja folosită.';
+
+  @override
+  String get errorInviteExpired =>
+      'Această invitație a expirat. Cere una nouă.';
+
+  @override
+  String get errorInviteInvalid => 'Codul de invitație nu este valid.';
+
+  @override
+  String get errorAlreadyInCouple => 'Ești deja într-un spațiu de cuplu.';
+
+  @override
+  String get errorNotAMember => 'Nu ești membru al acestui spațiu.';
+
+  @override
+  String get errorNotAuthenticated => 'Autentifică-te pentru a continua.';
+
+  @override
+  String get errorUnknown => 'Ceva nu a mers bine. Încearcă din nou.';
 }
