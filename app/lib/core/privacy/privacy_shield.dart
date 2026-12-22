@@ -17,8 +17,6 @@ const _desktopPlatforms = {
 const double _shieldBlurSigma = 24;
 const double _shieldTintOpacity = 0.6;
 
-/// Whether the window content must be covered: discreet mode is on, the
-/// platform is a desktop one and the window is not the focused one.
 bool shouldShieldContent({
   required bool discreet,
   required AppLifecycleState lifecycle,
@@ -28,9 +26,6 @@ bool shouldShieldContent({
     _desktopPlatforms.contains(platform) &&
     lifecycle != AppLifecycleState.resumed;
 
-/// Keeps the app switcher and unfocused window from showing private content
-/// while discreet mode is on: it toggles the Android secure flag and blurs
-/// the content on desktop when the window loses focus.
 class PrivacyShield extends ConsumerStatefulWidget {
   const PrivacyShield({super.key, required this.child, this.platform});
 

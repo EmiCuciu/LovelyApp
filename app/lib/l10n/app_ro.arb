@@ -10,7 +10,7 @@
   "today": "Azi",
   "searchHint": "Caută amintiri...",
   "discreet": "Discret",
-  "discreetPreviewHint": "Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul.",
+  "discreetPreviewHint": "Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul. Capturile de ecran sunt blocate și pe Android.",
   "discreetOn": "Discret activ",
   "monthHintDec": "O lună liniștită, plină de lucruri mici.",
   "monthHintJan": "O lună nouă. Adaugă prima amintire.",

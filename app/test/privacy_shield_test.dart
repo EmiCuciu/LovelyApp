@@ -172,6 +172,21 @@ void main() {
       expect(calls.map((call) => call.arguments), [true, false]);
     });
 
+    test('swallows platform and missing plugin errors', () async {
+      for (final error in <Exception>[
+        PlatformException(code: 'failed'),
+        MissingPluginException(),
+      ]) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async => throw error);
+        final gateway = PlatformScreenPrivacyGateway(
+          channel: channel,
+          isAndroid: true,
+        );
+        await gateway.setContentProtected(true);
+      }
+    });
+
     test('does nothing outside Android', () async {
       final gateway = PlatformScreenPrivacyGateway(
         channel: channel,

@@ -40,7 +40,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get discreetPreviewHint =>
-      'Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul.';
+      'Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul. Capturile de ecran sunt blocate și pe Android.';
 
   @override
   String get discreetOn => 'Discret activ';

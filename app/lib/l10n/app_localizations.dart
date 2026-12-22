@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @discreetPreviewHint.
   ///
   /// In en, this message translates to:
-  /// **'Hides the app preview in the app switcher and blurs the window when it loses focus.'**
+  /// **'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.'**
   String get discreetPreviewHint;
 
   /// No description provided for @discreetOn.

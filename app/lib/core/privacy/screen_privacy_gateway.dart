@@ -26,7 +26,13 @@ class PlatformScreenPrivacyGateway implements ScreenPrivacyGateway {
   @override
   Future<void> setContentProtected(bool protected) async {
     if (!_isAndroid) return;
-    await _channel.invokeMethod<void>(setSecureMethod, protected);
+    try {
+      await _channel.invokeMethod<void>(setSecureMethod, protected);
+    } on PlatformException catch (error) {
+      debugPrint('Lovely: could not update screen privacy: $error');
+    } on MissingPluginException catch (error) {
+      debugPrint('Lovely: screen privacy channel is missing: $error');
+    }
   }
 }
 
