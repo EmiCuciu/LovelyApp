@@ -39,6 +39,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discreet => 'Discreet';
 
   @override
+  String get discreetPreviewHint =>
+      'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.';
+
+  @override
   String get discreetOn => 'Discreet on';
 
   @override
@@ -208,7 +212,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photoCount(int count) {
-    return '$count photos';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '$count photo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -232,7 +242,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String countdownDays(int count) {
-    return '$count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -547,4 +563,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationChannelDescription => 'Discreet reminders from Lovely';
+
+  @override
+  String get errorCoupleFull => 'This space already has two people.';
+
+  @override
+  String get errorInviteUsed => 'This invite has already been used.';
+
+  @override
+  String get errorInviteExpired =>
+      'This invite has expired. Ask for a new one.';
+
+  @override
+  String get errorInviteInvalid => 'This invite code is not valid.';
+
+  @override
+  String get errorAlreadyInCouple => 'You are already in a couple space.';
+
+  @override
+  String get errorNotAMember => 'You are not a member of this space.';
+
+  @override
+  String get errorNotAuthenticated => 'Please sign in to continue.';
+
+  @override
+  String get errorUnknown => 'Something went wrong. Please try again.';
 }

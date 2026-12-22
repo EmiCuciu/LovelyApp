@@ -39,6 +39,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get discreet => 'Discret';
 
   @override
+  String get discreetPreviewHint =>
+      'Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul. Capturile de ecran sunt blocate și pe Android.';
+
+  @override
   String get discreetOn => 'Discret activ';
 
   @override
@@ -208,7 +212,14 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String photoCount(int count) {
-    return '$count fotografii';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de fotografii',
+      few: '$count fotografii',
+      one: '$count fotografie',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -232,7 +243,14 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String countdownDays(int count) {
-    return '$count zile';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de zile',
+      few: '$count zile',
+      one: '$count zi',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -550,4 +568,29 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get notificationChannelDescription =>
       'Mementouri discrete de la Lovely';
+
+  @override
+  String get errorCoupleFull => 'Acest spațiu are deja două persoane.';
+
+  @override
+  String get errorInviteUsed => 'Această invitație a fost deja folosită.';
+
+  @override
+  String get errorInviteExpired =>
+      'Această invitație a expirat. Cere una nouă.';
+
+  @override
+  String get errorInviteInvalid => 'Codul de invitație nu este valid.';
+
+  @override
+  String get errorAlreadyInCouple => 'Ești deja într-un spațiu de cuplu.';
+
+  @override
+  String get errorNotAMember => 'Nu ești membru al acestui spațiu.';
+
+  @override
+  String get errorNotAuthenticated => 'Autentifică-te pentru a continua.';
+
+  @override
+  String get errorUnknown => 'Ceva nu a mers bine. Încearcă din nou.';
 }

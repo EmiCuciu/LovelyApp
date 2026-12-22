@@ -4,9 +4,11 @@ on:
   push:
     paths:
       - 'supabase/**'
+      - 'app/**'
   pull_request:
     paths:
       - 'supabase/**'
+      - 'app/**'
   workflow_dispatch:
 
 jobs:

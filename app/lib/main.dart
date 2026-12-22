@@ -10,6 +10,8 @@ import 'data/local/encryption/cipher_engine.dart';
 import 'data/local/legacy_import.dart';
 import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
+import 'data/remote/supabase_couple_repository.dart';
+import 'data/remote/supabase_gateway.dart';
 import 'ui/startup_error_screen.dart';
 
 Future<void> main() async {
@@ -19,6 +21,7 @@ Future<void> main() async {
     runApp(const StartupErrorApp());
     return;
   }
+  final gateway = await SupabaseGateway.tryInitialize(environment);
   final prefs = await SharedPreferences.getInstance();
   final LocalStore store;
   try {
@@ -36,6 +39,7 @@ Future<void> main() async {
         localKeyLostProvider.overrideWithValue(store.keyLost),
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
+        if (gateway != null) supabaseGatewayProvider.overrideWithValue(gateway),
       ],
       child: const LovelyApp(),
     ),

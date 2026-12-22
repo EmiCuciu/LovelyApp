@@ -95,7 +95,7 @@ class SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),
-        ?trailing,
+        if (trailing != null) Flexible(child: trailing!),
       ],
     );
   }

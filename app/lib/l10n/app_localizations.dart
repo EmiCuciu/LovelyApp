@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Discreet'**
   String get discreet;
 
+  /// No description provided for @discreetPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the app preview in the app switcher and blurs the window when it loses focus. Screenshots are also blocked on Android.'**
+  String get discreetPreviewHint;
+
   /// No description provided for @discreetOn.
   ///
   /// In en, this message translates to:
@@ -485,7 +491,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} photos'**
+  /// **'{count, plural, =1{{count} photo} other{{count} photos}}'**
   String photoCount(int count);
 
   /// No description provided for @memoriesTitle.
@@ -527,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @countdownDays.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
+  /// **'{count, plural, =1{{count} day} other{{count} days}}'**
   String countdownDays(int count);
 
   /// No description provided for @milestoneKind.
@@ -1111,6 +1117,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discreet reminders from Lovely'**
   String get notificationChannelDescription;
+
+  /// No description provided for @errorCoupleFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This space already has two people.'**
+  String get errorCoupleFull;
+
+  /// No description provided for @errorInviteUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite has already been used.'**
+  String get errorInviteUsed;
+
+  /// No description provided for @errorInviteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite has expired. Ask for a new one.'**
+  String get errorInviteExpired;
+
+  /// No description provided for @errorInviteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite code is not valid.'**
+  String get errorInviteInvalid;
+
+  /// No description provided for @errorAlreadyInCouple.
+  ///
+  /// In en, this message translates to:
+  /// **'You are already in a couple space.'**
+  String get errorAlreadyInCouple;
+
+  /// No description provided for @errorNotAMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not a member of this space.'**
+  String get errorNotAMember;
+
+  /// No description provided for @errorNotAuthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to continue.'**
+  String get errorNotAuthenticated;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorUnknown;
 }
 
 class _AppLocalizationsDelegate

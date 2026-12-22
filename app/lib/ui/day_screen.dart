@@ -344,7 +344,13 @@ class _PerspectiveCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(author, style: Theme.of(context).textTheme.titleSmall),
+              Flexible(
+                child: Text(
+                  author,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
               const SizedBox(width: 10),
               Chip(
                 label: Text(ready ? l10n.ready : l10n.sealed),
