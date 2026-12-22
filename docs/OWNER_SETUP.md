@@ -95,16 +95,11 @@ Planul Free include 500 MB bază de date, 1 GB Storage, 50 MB per fișier, 50k M
 
 Proiectele Free se pot pauza după 7 zile de activitate redusă și pot fi restaurate timp de până la 1 an. Pentru doi utilizatori activi riscul este mic, dar nu trata planul ca pe un SLA. Păstrează exportul ZIP la zi și testează restaurarea.
 
-### 3.4 Nu aplica în producție migrația înainte de teste
+### 3.4 Migrații versionate (TEST → PRODUCTION)
 
-Schema draft `supabase/schema.sql` a fost eliminată; migrația curentă este `supabase/migrations/0001_core.sql` și rulează mai întâi doar în proiectul de test. Înainte de aplicare trebuie finalizate modelul canonic, politicile pentru capsule sigilate, vizibilitatea media, invitațiile și limita de exact doi membri.
+Nu aplica SQL manual în dashboard pentru schimbări de schemă. Fluxul complet (CLI, `supabase migration list`, `db push` pe TEST apoi pe PRODUCTION, regulile „nu edita migrații aplicate”, backup înainte de producție) este în [`docs/MIGRATIONS.md`](MIGRATIONS.md).
 
-Nu aplica schema actuală peste un proiect cu date reale. Când migrația este finalizată:
-
-1. Fă un backup sau un snapshot al proiectului.
-2. Aplică migrația mai întâi într-un proiect Supabase separat de test.
-3. Rulează testele cu două conturi și verifică politicile RLS.
-4. Abia apoi aplică aceeași migrație versionată în proiectul de producție.
+Rezumat: fișier nou în `supabase/migrations/` → teste CI (`supabase test db`) → push pe `TEST-LovelyApp` + verificare manuală → backup → push pe `lovely` (producție, goală până la go-live #47). Referințele de proiect/credite rămân doar în password manager / secrete CI / `.temp` local (gitignored), nu în repo.
 
 ### 3.5 Reguli pentru repository-ul public
 

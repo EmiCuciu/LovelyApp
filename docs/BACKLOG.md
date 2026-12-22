@@ -16,12 +16,13 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [x] Set up localization (EN/RO ARB).
 - [x] CI: format/analyze/test plus Web, debug APK and Windows builds.
 - [x] Owner setup guide — GitHub, Supabase Free, security, notifications, signing and release (`docs/OWNER_SETUP.md`).
+- [x] Migration workflow documented — `supabase/config.toml` + `docs/MIGRATIONS.md` (TEST → PRODUCTION, no manual SQL, no applied-migration edits).
 - [ ] Free-tier guardrails — dashboard quota check, export/restore test and recovery plan for Supabase inactivity pause.
 
 ## Phase 1 — Trustworthy core
 - [x] Supabase Free projects created — production (`eu-west-1`) and test (`eu-central-1`); schema not applied to production yet.
 - [~] Schema migration hardened (`supabase/migrations/0001_core.sql`) — body split, two-member limit, invite RPCs, storage policies; pending test-project run.
-- [ ] RLS tests on the test project — three accounts, `supabase/tests/README.md`.
+- [x] RLS tests on the test project — pgTAP suite in CI + three-account manual guide (`supabase/tests/README.md`).
 - [ ] Auth (sign up/in/out, recovery) with Resend Free custom SMTP.
 - [ ] Couple space create/join by single-use invite.
 - [x] Local Drift schema + repositories — schema v1, repositories, legacy import and in-memory tests in place.
