@@ -18,7 +18,7 @@ Future<void> main() async {
     runApp(const StartupErrorApp());
     return;
   }
-  final gateway = await SupabaseGateway.initialize(environment);
+  final gateway = await SupabaseGateway.tryInitialize(environment);
   final prefs = await SharedPreferences.getInstance();
   final database = AppDatabase.open();
   final initial = await openAppData(database, prefs);
@@ -28,7 +28,7 @@ Future<void> main() async {
         databaseProvider.overrideWithValue(database),
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
-        supabaseGatewayProvider.overrideWithValue(gateway),
+        if (gateway != null) supabaseGatewayProvider.overrideWithValue(gateway),
       ],
       child: const LovelyApp(),
     ),

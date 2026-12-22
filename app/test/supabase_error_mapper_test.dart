@@ -59,6 +59,26 @@ void main() {
       expect(mapped.code, AppErrorCode.notAuthenticated);
     });
 
+    test('maps a rejected or missing auth session to not authenticated', () {
+      final errors = <AuthException>[
+        const AuthException('Invalid Refresh Token', statusCode: '401'),
+        const AuthException('forbidden', statusCode: '403'),
+        AuthSessionMissingException(),
+      ];
+
+      for (final error in errors) {
+        expect(mapSupabaseError(error).code, AppErrorCode.notAuthenticated);
+      }
+    });
+
+    test('maps other auth failures to unknown', () {
+      final mapped = mapSupabaseError(
+        const AuthException('rate limited', statusCode: '429'),
+      );
+
+      expect(mapped.code, AppErrorCode.unknown);
+    });
+
     test('maps unrecognised postgres errors to unknown', () {
       final mapped = mapSupabaseError(
         const PostgrestException(message: 'cross_couple_mismatch'),

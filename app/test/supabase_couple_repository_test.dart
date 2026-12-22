@@ -91,6 +91,60 @@ void main() {
     });
   });
 
+  group('SupabaseCoupleRepository unexpected results', () {
+    for (final result in <Object?>[null, 42]) {
+      test('reports $result as an unknown app error', () async {
+        final repository = SupabaseCoupleRepository(
+          _FakeGateway((name, params) => result),
+        );
+
+        for (final call in [
+          () => repository.createCouple(),
+          () => repository.createInvite('couple-1'),
+          () => repository.acceptInvite('ABC123'),
+        ]) {
+          await expectLater(
+            call(),
+            throwsA(
+              isA<AppException>().having(
+                (e) => e.code,
+                'code',
+                AppErrorCode.unknown,
+              ),
+            ),
+          );
+        }
+      });
+    }
+  });
+
+  group('SupabaseGateway.tryInitialize', () {
+    final environment = AppEnvironment.fromDefines(
+      url: 'https://test-ref.supabase.co',
+      anonKey: 'test-anon-key',
+    );
+
+    test('returns null when initialisation throws', () async {
+      final gateway = await SupabaseGateway.tryInitialize(
+        environment,
+        initializer: (_) async => throw StateError('storage unreadable'),
+      );
+
+      expect(gateway, isNull);
+    });
+
+    test('returns the gateway when initialisation succeeds', () async {
+      final expected = _FakeGateway((name, params) => null);
+
+      final gateway = await SupabaseGateway.tryInitialize(
+        environment,
+        initializer: (_) async => expected,
+      );
+
+      expect(gateway, same(expected));
+    });
+  });
+
   group('SupabaseGateway.initialize', () {
     test('refuses to start without configuration', () async {
       final missing = AppEnvironment.fromDefines(url: '', anonKey: '');
