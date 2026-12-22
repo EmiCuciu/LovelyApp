@@ -1076,6 +1076,12 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get dismiss;
 
+  /// No description provided for @keyLossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.'**
+  String get keyLossWarning;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In en, this message translates to:

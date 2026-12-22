@@ -32,6 +32,21 @@ final databaseProvider = Provider<AppDatabase>(
   (ref) => throw UnimplementedError(),
 );
 
+/// Whether the encryption key was lost and the local database was recreated.
+final localKeyLostProvider = Provider<bool>((ref) => false);
+
+/// Shows the key-loss warning until the user dismisses it.
+class KeyLossNoticeNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(localKeyLostProvider);
+
+  void dismiss() => state = false;
+}
+
+final keyLossNoticeProvider = NotifierProvider<KeyLossNoticeNotifier, bool>(
+  KeyLossNoticeNotifier.new,
+);
+
 /// State loaded from the database before `runApp`.
 ///
 /// The notifier keeps the UI synchronous: the database is read once during

@@ -169,6 +169,7 @@
   "notificationPermissionsNeeded": "Permite notificările și alarmele exacte pentru a primi mementouri blânde.",
   "notificationPermissionsAction": "Permite notificări",
   "dismiss": "Închide",
+  "keyLossWarning": "Cheia privată de pe acest dispozitiv s-a pierdut, așa că memoria locală a fost resetată. Amintirile sincronizate se vor descărca din nou, dar tot ce nu a fost trimis încă pe server s-a pierdut.",
   "pressBackAgainToExit": "Apasă din nou înapoi pentru a ieși",
   "notificationChannelName": "Mementouri blânde",
   "notificationChannelDescription": "Mementouri discrete de la Lovely"

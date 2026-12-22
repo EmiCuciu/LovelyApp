@@ -530,6 +530,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get dismiss => 'Închide';
 
   @override
+  String get keyLossWarning =>
+      'Cheia privată de pe acest dispozitiv s-a pierdut, așa că memoria locală a fost resetată. Amintirile sincronizate se vor descărca din nou, dar tot ce nu a fost trimis încă pe server s-a pierdut.';
+
+  @override
   String get pressBackAgainToExit => 'Apasă din nou înapoi pentru a ieși';
 
   @override

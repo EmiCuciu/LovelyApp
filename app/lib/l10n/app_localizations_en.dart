@@ -528,6 +528,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismiss => 'Dismiss';
 
   @override
+  String get keyLossWarning =>
+      'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.';
+
+  @override
   String get pressBackAgainToExit => 'Press back again to exit';
 
   @override
