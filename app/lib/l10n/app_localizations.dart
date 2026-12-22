@@ -491,7 +491,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} photos'**
+  /// **'{count, plural, =1{{count} photo} other{{count} photos}}'**
   String photoCount(int count);
 
   /// No description provided for @memoriesTitle.
@@ -533,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @countdownDays.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
+  /// **'{count, plural, =1{{count} day} other{{count} days}}'**
   String countdownDays(int count);
 
   /// No description provided for @milestoneKind.

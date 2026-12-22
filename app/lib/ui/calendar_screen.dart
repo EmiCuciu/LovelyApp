@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../core/date_logic.dart';
 import '../data/app_state.dart';
@@ -202,45 +203,23 @@ class CalendarScreen extends ConsumerWidget {
   }
 }
 
-String _monthName(int month, AppLocalizations l10n) {
-  final namesEn = [
-    '',
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  final namesRo = [
-    '',
-    'Ianuarie',
-    'Februarie',
-    'Martie',
-    'Aprilie',
-    'Mai',
-    'Iunie',
-    'Iulie',
-    'August',
-    'Septembrie',
-    'Octombrie',
-    'Noiembrie',
-    'Decembrie',
-  ];
-  return (l10n.localeName.startsWith('ro') ? namesRo : namesEn)[month];
-}
+const _mondayReferenceYear = 2001;
 
-String _weekday(int weekday, AppLocalizations l10n) {
-  final en = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  final ro = ['', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
-  return (l10n.localeName.startsWith('ro') ? ro : en)[weekday];
-}
+String _monthName(int month, AppLocalizations l10n) =>
+    toBeginningOfSentenceCase(
+      DateFormat.MMMM(
+        l10n.localeName,
+      ).format(DateTime(_mondayReferenceYear, month)),
+      l10n.localeName,
+    )!;
+
+String _weekday(int weekday, AppLocalizations l10n) =>
+    toBeginningOfSentenceCase(
+      DateFormat.E(
+        l10n.localeName,
+      ).format(DateTime(_mondayReferenceYear, 1, weekday)),
+      l10n.localeName,
+    )!;
 
 class _DayCell extends StatelessWidget {
   final int day;
