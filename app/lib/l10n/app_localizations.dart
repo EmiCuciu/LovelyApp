@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Discreet'**
   String get discreet;
 
+  /// No description provided for @discreetPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the app preview in the app switcher and blurs the window when it loses focus.'**
+  String get discreetPreviewHint;
+
   /// No description provided for @discreetOn.
   ///
   /// In en, this message translates to:

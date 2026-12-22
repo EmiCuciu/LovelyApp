@@ -39,6 +39,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get discreet => 'Discret';
 
   @override
+  String get discreetPreviewHint =>
+      'Ascunde previzualizarea aplicației din lista de aplicații recente și estompează fereastra când pierde focusul.';
+
+  @override
   String get discreetOn => 'Discret activ';
 
   @override

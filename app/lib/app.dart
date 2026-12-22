@@ -5,6 +5,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/notifications/notification_coordinator.dart';
+import 'core/privacy/privacy_shield.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
@@ -49,6 +50,8 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
       title: 'Lovely',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
+      builder: (context, child) =>
+          PrivacyShield(child: child ?? const SizedBox.shrink()),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
