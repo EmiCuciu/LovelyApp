@@ -450,6 +450,14 @@ class AppLocalizationsRo extends AppLocalizations {
       'flutter run --dart-define-from-file=env/test.json';
 
   @override
+  String get startupEncryptionUnavailableTitle =>
+      'Stocarea securizată nu este disponibilă';
+
+  @override
+  String get startupEncryptionUnavailableBody =>
+      'Lovely nu a putut încărca biblioteca de criptare pentru baza de date locală, așa că nu a pornit, pentru a-ți păstra amintirile protejate. Reinstalează aplicația sau instalează ultima versiune. Datele tale nu au fost modificate.';
+
+  @override
   String get aboutTitle => 'Despre';
 
   @override

@@ -28,9 +28,10 @@ class PreparedStore {
 /// - An existing plaintext database is exported into an encrypted copy, the
 ///   copy is verified, and only then replaces the original, which is deleted.
 ///   A failure at any point leaves the plaintext file in place.
-/// - An encrypted file whose key is gone cannot be read. It is discarded and
+/// - An encrypted file whose key is gone cannot be read. It is set aside and
 ///   [PreparedStore.keyLost] is set: everything synced is rebuilt from the
-///   server, only unsent outbox items are lost.
+///   server, only unsent outbox items are lost. The unreadable file is renamed to
+///   `.keylost-<timestamp>`, not deleted, so it can still be recovered.
 class EncryptedStoreOpener {
   EncryptedStoreOpener({
     required DatabaseKeyStore keyStore,
@@ -54,9 +55,10 @@ class EncryptedStoreOpener {
   Future<PreparedStore> prepare() async {
     _engine.ensureAvailable();
     final file = File(_path);
-    final state = await _inspect(file);
     final stored = await _keyStore.read();
     final storedKey = DatabaseKey.isValid(stored) ? stored : null;
+    await _recoverInterruptedMigration(file, storedKey);
+    final state = await _inspect(file);
 
     switch (state) {
       case _FileState.missing:
@@ -70,12 +72,45 @@ class EncryptedStoreOpener {
             _engine.canOpen(path: file.path, key: storedKey)) {
           return PreparedStore(file: file, key: storedKey);
         }
-        await _deleteDatabase(file);
+        await _setAsideUnreadable(file);
         return PreparedStore(
           file: file,
           key: await _createKey(),
           keyLost: true,
         );
+    }
+  }
+
+  Future<void> _recoverInterruptedMigration(
+    File file,
+    String? storedKey,
+  ) async {
+    final backupFile = File('${file.path}.plaintext-backup');
+    final encryptedFile = File('${file.path}.encrypting');
+    if (await backupFile.exists()) {
+      if (!await file.exists()) {
+        await backupFile.rename(file.path);
+      } else if (await _isUsable(file, storedKey)) {
+        await backupFile.delete();
+      }
+    }
+    if (await file.exists()) await _deleteIfExists(encryptedFile);
+  }
+
+  Future<bool> _isUsable(File file, String? storedKey) async {
+    final header = await _readHeader(file);
+    if (String.fromCharCodes(header) == sqliteHeader) return true;
+    return storedKey != null &&
+        _engine.canOpen(path: file.path, key: storedKey);
+  }
+
+  Future<void> _setAsideUnreadable(File file) async {
+    final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final suffix = '.keylost-$stamp';
+    await file.rename('${file.path}$suffix');
+    for (final sidecar in _sidecarSuffixes) {
+      final extra = File('${file.path}$sidecar');
+      if (await extra.exists()) await extra.rename('${extra.path}$suffix');
     }
   }
 
@@ -89,7 +124,7 @@ class EncryptedStoreOpener {
     if (!await file.exists()) return _FileState.missing;
     final header = await _readHeader(file);
     if (header.isEmpty) {
-      await _deleteDatabase(file);
+      await _deleteIfExists(file);
       return _FileState.missing;
     }
     return String.fromCharCodes(header) == sqliteHeader
@@ -137,11 +172,6 @@ class EncryptedStoreOpener {
       rethrow;
     }
     await _deleteIfExists(backupFile);
-  }
-
-  Future<void> _deleteDatabase(File file) async {
-    await _deleteIfExists(file);
-    await _deleteSidecars(file);
   }
 
   Future<void> _deleteSidecars(File file) async {

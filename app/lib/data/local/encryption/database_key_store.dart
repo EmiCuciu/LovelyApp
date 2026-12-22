@@ -3,7 +3,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Platform boundary for the key that encrypts the local database.
 ///
 /// Android keeps it behind the Android Keystore and Windows behind DPAPI, both
-/// through `flutter_secure_storage`; tests use an in-memory fake.
+/// through `flutter_secure_storage`. Android never resets the storage on a
+/// decrypt error: the error propagates so a transient Keystore failure cannot
+/// destroy the key; tests use an in-memory fake.
 abstract class DatabaseKeyStore {
   Future<String?> read();
 
@@ -14,7 +16,9 @@ abstract class DatabaseKeyStore {
 
 class SecureDatabaseKeyStore implements DatabaseKeyStore {
   const SecureDatabaseKeyStore({
-    FlutterSecureStorage storage = const FlutterSecureStorage(),
+    FlutterSecureStorage storage = const FlutterSecureStorage(
+      aOptions: AndroidOptions(resetOnError: false),
+    ),
   }) : _storage = storage;
 
   static const storageKey = 'lovely_local_database_key_v1';

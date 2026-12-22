@@ -6,7 +6,9 @@ import 'app.dart';
 import 'core/app_env.dart';
 import 'data/app_state.dart';
 import 'data/local/database.dart';
+import 'data/local/encryption/cipher_engine.dart';
 import 'data/local/legacy_import.dart';
+import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
 import 'ui/startup_error_screen.dart';
 
@@ -18,7 +20,13 @@ Future<void> main() async {
     return;
   }
   final prefs = await SharedPreferences.getInstance();
-  final store = await openLocalStore();
+  final LocalStore store;
+  try {
+    store = await openLocalStore();
+  } on LocalEncryptionUnavailableException {
+    runApp(const StartupErrorApp(home: EncryptionUnavailableScreen()));
+    return;
+  }
   final database = AppDatabase(store.executor);
   final initial = await openAppData(database, prefs);
   runApp(

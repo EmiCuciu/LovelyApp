@@ -93,6 +93,11 @@ if(EXISTS "${SQLCIPHER_WINDOWS_DLL}")
     COMPONENT Runtime)
 else()
   message(WARNING "windows/sqlcipher/sqlcipher.dll is missing: the app cannot open its encrypted database on Windows. See docs/DECISIONS.md.")
+  install(CODE "
+    if(\"\${CMAKE_INSTALL_CONFIG_NAME}\" STREQUAL \"Release\")
+      message(FATAL_ERROR \"windows/sqlcipher/sqlcipher.dll is required for Release builds. See docs/DECISIONS.md.\")
+    endif()
+  " COMPONENT Runtime)
 endif()
 
 # Copy the native assets provided by the build.dart from all packages.

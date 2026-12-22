@@ -926,6 +926,18 @@ abstract class AppLocalizations {
   /// **'flutter run --dart-define-from-file=env/test.json'**
   String get startupConfigMissingCommand;
 
+  /// No description provided for @startupEncryptionUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure storage is unavailable'**
+  String get startupEncryptionUnavailableTitle;
+
+  /// No description provided for @startupEncryptionUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lovely could not load the encryption library for its local database, so it did not start to keep your memories protected. Reinstall the app or install the latest version. Your data was not changed.'**
+  String get startupEncryptionUnavailableBody;
+
   /// No description provided for @aboutTitle.
   ///
   /// In en, this message translates to:

@@ -12,10 +12,14 @@ class FakeKeyStore implements DatabaseKeyStore {
   FakeKeyStore([this.value]);
 
   String? value;
+  Object? readError;
   int writes = 0;
 
   @override
-  Future<String?> read() async => value;
+  Future<String?> read() async {
+    if (readError != null) throw readError!;
+    return value;
+  }
 
   @override
   Future<void> write(String key) async {
@@ -28,12 +32,19 @@ class FakeKeyStore implements DatabaseKeyStore {
 }
 
 class FakeCipherEngine implements CipherEngine {
-  FakeCipherEngine({this.available = true, this.failExport = false});
+  FakeCipherEngine({
+    this.available = true,
+    this.failExport = false,
+    this.canOpenError,
+    this.removeCopyAfterVerify = false,
+  });
 
   static const encryptedMarker = 'ENCRYPTED:';
 
   final bool available;
   final bool failExport;
+  final Object? canOpenError;
+  final bool removeCopyAfterVerify;
   int exports = 0;
 
   @override
@@ -54,8 +65,15 @@ class FakeCipherEngine implements CipherEngine {
   }
 
   @override
-  bool canOpen({required String path, required String key}) =>
-      File(path).readAsStringSync().startsWith('$encryptedMarker$key:');
+  bool canOpen({required String path, required String key}) {
+    if (canOpenError != null) throw canOpenError!;
+    final file = File(path);
+    final opens = file.readAsStringSync().startsWith('$encryptedMarker$key:');
+    if (opens && removeCopyAfterVerify && path.endsWith('.encrypting')) {
+      file.deleteSync();
+    }
+    return opens;
+  }
 }
 
 void main() {
@@ -74,6 +92,11 @@ void main() {
         engine: engine,
         directory: directory,
       );
+
+  List<FileSystemEntity> keylostFiles() => directory
+      .listSync()
+      .where((e) => p.basename(e.path).contains('.keylost-'))
+      .toList();
 
   void writePlaintext(String content) => database.writeAsStringSync(
     '${EncryptedStoreOpener.sqliteHeader}$content',
@@ -175,6 +198,7 @@ void main() {
 
     expect(prepared.keyLost, isTrue);
     expect(database.existsSync(), isFalse);
+    expect(keylostFiles(), hasLength(1));
     expect(keys.value, prepared.key);
   });
 
@@ -186,6 +210,7 @@ void main() {
     expect(prepared.keyLost, isTrue);
     expect(prepared.key, isNot('b' * 64));
     expect(database.existsSync(), isFalse);
+    expect(keylostFiles(), hasLength(1));
   });
 
   test('without SQLCipher the store refuses to open', () async {
@@ -200,5 +225,116 @@ void main() {
       database.readAsStringSync(),
       '${EncryptedStoreOpener.sqliteHeader}secret memories',
     );
+  });
+
+  test('a non-NOTADB error while opening deletes nothing', () async {
+    final key = DatabaseKey.generate(random: Random(3));
+    database.writeAsStringSync('ENCRYPTED:$key:data');
+    final engine = FakeCipherEngine(
+      canOpenError: const FileSystemException('disk I/O error'),
+    );
+
+    await expectLater(
+      opener(FakeKeyStore(key), engine).prepare(),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(database.readAsStringSync(), 'ENCRYPTED:$key:data');
+    expect(keylostFiles(), isEmpty);
+  });
+
+  test('a short non-empty file is set aside, not deleted', () async {
+    database.writeAsBytesSync(const [1, 2, 3]);
+    final prepared = await opener(
+      FakeKeyStore('c' * 64),
+      FakeCipherEngine(),
+    ).prepare();
+
+    expect(prepared.keyLost, isTrue);
+    expect(keylostFiles(), hasLength(1));
+    expect((keylostFiles().single as File).readAsBytesSync(), [1, 2, 3]);
+  });
+
+  test('a key store read error deletes nothing', () async {
+    database.writeAsStringSync('ENCRYPTED:${'a' * 64}:data');
+    final keys = FakeKeyStore()..readError = StateError('keystore failure');
+
+    await expectLater(
+      opener(keys, FakeCipherEngine()).prepare(),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(database.existsSync(), isTrue);
+    expect(keylostFiles(), isEmpty);
+    expect(keys.writes, 0);
+  });
+
+  group('crash recovery', () {
+    late File backup;
+    late File copy;
+
+    setUp(() {
+      backup = File('${database.path}.plaintext-backup');
+      copy = File('${database.path}.encrypting');
+    });
+
+    void writeBackup() => backup.writeAsStringSync(
+      '${EncryptedStoreOpener.sqliteHeader}secret memories',
+    );
+
+    test('restores the backup when the database file is missing', () async {
+      writeBackup();
+      copy.writeAsStringSync('partial');
+      final prepared = await opener(
+        FakeKeyStore(),
+        FakeCipherEngine(),
+      ).prepare();
+
+      expect(prepared.migrated, isTrue);
+      expect(database.readAsStringSync(), contains('secret memories'));
+      expect(backup.existsSync(), isFalse);
+      expect(copy.existsSync(), isFalse);
+    });
+
+    test('deletes both leftovers when the database is valid', () async {
+      final key = DatabaseKey.generate(random: Random(4));
+      database.writeAsStringSync('ENCRYPTED:$key:data');
+      writeBackup();
+      copy.writeAsStringSync('partial');
+      final prepared = await opener(
+        FakeKeyStore(key),
+        FakeCipherEngine(),
+      ).prepare();
+
+      expect(prepared.keyLost, isFalse);
+      expect(database.readAsStringSync(), 'ENCRYPTED:$key:data');
+      expect(backup.existsSync(), isFalse);
+      expect(copy.existsSync(), isFalse);
+    });
+
+    test('keeps the backup when the database is not usable', () async {
+      database.writeAsStringSync('ENCRYPTED:${'a' * 64}:data');
+      writeBackup();
+      await opener(FakeKeyStore('b' * 64), FakeCipherEngine()).prepare();
+
+      expect(backup.existsSync(), isTrue);
+    });
+
+    test('a failed second rename restores the plaintext database', () async {
+      writePlaintext('secret memories');
+      final engine = FakeCipherEngine(removeCopyAfterVerify: true);
+
+      await expectLater(
+        opener(FakeKeyStore(), engine).prepare(),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(
+        database.readAsStringSync(),
+        '${EncryptedStoreOpener.sqliteHeader}secret memories',
+      );
+      expect(backup.existsSync(), isFalse);
+      expect(copy.existsSync(), isFalse);
+    });
   });
 }

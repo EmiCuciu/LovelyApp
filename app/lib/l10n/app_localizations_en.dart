@@ -449,6 +449,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'flutter run --dart-define-from-file=env/test.json';
 
   @override
+  String get startupEncryptionUnavailableTitle =>
+      'Secure storage is unavailable';
+
+  @override
+  String get startupEncryptionUnavailableBody =>
+      'Lovely could not load the encryption library for its local database, so it did not start to keep your memories protected. Reinstall the app or install the latest version. Your data was not changed.';
+
+  @override
   String get aboutTitle => 'About';
 
   @override

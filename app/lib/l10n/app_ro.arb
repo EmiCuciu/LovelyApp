@@ -144,6 +144,8 @@
   "startupConfigMissingBody": "Lovely are nevoie de URL-ul Supabase și de cheia anon pentru a porni. Nimic nu este inclus în aplicație, așa că buildul trebuie să le injecteze.",
   "startupConfigMissingHint": "Creează env/test.json cu valorile proiectului TEST, apoi pornește aplicația cu:",
   "startupConfigMissingCommand": "flutter run --dart-define-from-file=env/test.json",
+  "startupEncryptionUnavailableTitle": "Stocarea securizată nu este disponibilă",
+  "startupEncryptionUnavailableBody": "Lovely nu a putut încărca biblioteca de criptare pentru baza de date locală, așa că nu a pornit, pentru a-ți păstra amintirile protejate. Reinstalează aplicația sau instalează ultima versiune. Datele tale nu au fost modificate.",
   "aboutTitle": "Despre",
   "aboutEnvironment": "Mediu",
   "environmentTestLabel": "TEST",

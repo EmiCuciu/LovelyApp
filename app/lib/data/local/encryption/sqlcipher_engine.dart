@@ -24,6 +24,8 @@ Future<void> configureSqlCipher() async {
   }
 }
 
+const sqliteNotADatabase = 26;
+
 const sqlCipherWindowsLibrary = 'sqlcipher.dll';
 
 String rawKeyPragma(final String key) => "PRAGMA key = \"x'$key'\"";
@@ -33,7 +35,14 @@ class SqlCipherEngine implements CipherEngine {
 
   @override
   void ensureAvailable() {
-    final database = sqlite3.openInMemory();
+    final Database database;
+    try {
+      database = sqlite3.openInMemory();
+    } on ArgumentError {
+      throw const LocalEncryptionUnavailableException();
+    } on UnsupportedError {
+      throw const LocalEncryptionUnavailableException();
+    }
     try {
       if (database.select('PRAGMA cipher_version').isEmpty) {
         throw const LocalEncryptionUnavailableException();
@@ -71,8 +80,9 @@ class SqlCipherEngine implements CipherEngine {
       database.execute(rawKeyPragma(key));
       database.select('SELECT count(*) FROM sqlite_master');
       return true;
-    } on SqliteException {
-      return false;
+    } on SqliteException catch (error) {
+      if (error.resultCode == sqliteNotADatabase) return false;
+      rethrow;
     } finally {
       database.dispose();
     }
