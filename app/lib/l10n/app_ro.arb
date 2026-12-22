@@ -172,5 +172,13 @@
   "dismiss": "Închide",
   "pressBackAgainToExit": "Apasă din nou înapoi pentru a ieși",
   "notificationChannelName": "Mementouri blânde",
-  "notificationChannelDescription": "Mementouri discrete de la Lovely"
+  "notificationChannelDescription": "Mementouri discrete de la Lovely",
+  "errorCoupleFull": "Acest spațiu are deja două persoane.",
+  "errorInviteUsed": "Această invitație a fost deja folosită.",
+  "errorInviteExpired": "Această invitație a expirat. Cere una nouă.",
+  "errorInviteInvalid": "Codul de invitație nu este valid.",
+  "errorAlreadyInCouple": "Ești deja într-un spațiu de cuplu.",
+  "errorNotAMember": "Nu ești membru al acestui spațiu.",
+  "errorNotAuthenticated": "Autentifică-te pentru a continua.",
+  "errorUnknown": "Ceva nu a mers bine. Încearcă din nou."
 }
