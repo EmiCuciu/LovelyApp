@@ -53,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(openLocalDatabase());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -63,10 +63,15 @@ class AppDatabase extends _$AppDatabase {
 
   /// One step per schema version.
   ///
-  /// Version 1 is the first schema, so there is nothing to upgrade yet. Every
-  /// later bump adds `if (from < N) { ... }` here together with a new dump
-  /// produced by
+  /// Version 2 adds the local notification settings (issue #29). Every later
+  /// bump adds `if (from < N) { ... }` here together with a new dump produced
+  /// by
   /// `dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/drift_schema_vN.json`
   /// and a test for that step.
-  Future<void> _upgrade(Migrator m, int from, int to) async {}
+  Future<void> _upgrade(Migrator m, int from, int to) async {
+    if (from < 2) {
+      await m.addColumn(localSettings, localSettings.notificationSettings);
+      await m.addColumn(localSettings, localSettings.notificationTimezone);
+    }
+  }
 }

@@ -6402,6 +6402,29 @@ class $LocalSettingsTable extends LocalSettings
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _notificationSettingsMeta =
+      const VerificationMeta('notificationSettings');
+  @override
+  late final GeneratedColumn<String> notificationSettings =
+      GeneratedColumn<String>(
+        'notification_settings',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _notificationTimezoneMeta =
+      const VerificationMeta('notificationTimezone');
+  @override
+  late final GeneratedColumn<String> notificationTimezone =
+      GeneratedColumn<String>(
+        'notification_timezone',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
       GeneratedColumn<int>(
@@ -6421,6 +6444,8 @@ class $LocalSettingsTable extends LocalSettings
     viewYear,
     viewMonth,
     selectedDay,
+    notificationSettings,
+    notificationTimezone,
     updatedAt,
   ];
   @override
@@ -6494,6 +6519,24 @@ class $LocalSettingsTable extends LocalSettings
     } else if (isInserting) {
       context.missing(_selectedDayMeta);
     }
+    if (data.containsKey('notification_settings')) {
+      context.handle(
+        _notificationSettingsMeta,
+        notificationSettings.isAcceptableOrUnknown(
+          data['notification_settings']!,
+          _notificationSettingsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notification_timezone')) {
+      context.handle(
+        _notificationTimezoneMeta,
+        notificationTimezone.isAcceptableOrUnknown(
+          data['notification_timezone']!,
+          _notificationTimezoneMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6535,6 +6578,14 @@ class $LocalSettingsTable extends LocalSettings
         DriftSqlType.int,
         data['${effectivePrefix}selected_day'],
       )!,
+      notificationSettings: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notification_settings'],
+      )!,
+      notificationTimezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notification_timezone'],
+      ),
       updatedAt: $LocalSettingsTable.$converterupdatedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -6563,6 +6614,12 @@ class LocalSettingsRow extends DataClass
   final int viewYear;
   final int viewMonth;
   final int selectedDay;
+
+  /// JSON-serialized [NotificationSettings] (issue #29).
+  final String notificationSettings;
+
+  /// Last known device timezone, used to reschedule on timezone changes.
+  final String? notificationTimezone;
   final DateTime updatedAt;
   const LocalSettingsRow({
     required this.id,
@@ -6573,6 +6630,8 @@ class LocalSettingsRow extends DataClass
     required this.viewYear,
     required this.viewMonth,
     required this.selectedDay,
+    required this.notificationSettings,
+    this.notificationTimezone,
     required this.updatedAt,
   });
   @override
@@ -6586,6 +6645,10 @@ class LocalSettingsRow extends DataClass
     map['view_year'] = Variable<int>(viewYear);
     map['view_month'] = Variable<int>(viewMonth);
     map['selected_day'] = Variable<int>(selectedDay);
+    map['notification_settings'] = Variable<String>(notificationSettings);
+    if (!nullToAbsent || notificationTimezone != null) {
+      map['notification_timezone'] = Variable<String>(notificationTimezone);
+    }
     {
       map['updated_at'] = Variable<int>(
         $LocalSettingsTable.$converterupdatedAt.toSql(updatedAt),
@@ -6604,6 +6667,10 @@ class LocalSettingsRow extends DataClass
       viewYear: Value(viewYear),
       viewMonth: Value(viewMonth),
       selectedDay: Value(selectedDay),
+      notificationSettings: Value(notificationSettings),
+      notificationTimezone: notificationTimezone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notificationTimezone),
       updatedAt: Value(updatedAt),
     );
   }
@@ -6622,6 +6689,12 @@ class LocalSettingsRow extends DataClass
       viewYear: serializer.fromJson<int>(json['viewYear']),
       viewMonth: serializer.fromJson<int>(json['viewMonth']),
       selectedDay: serializer.fromJson<int>(json['selectedDay']),
+      notificationSettings: serializer.fromJson<String>(
+        json['notificationSettings'],
+      ),
+      notificationTimezone: serializer.fromJson<String?>(
+        json['notificationTimezone'],
+      ),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -6637,6 +6710,8 @@ class LocalSettingsRow extends DataClass
       'viewYear': serializer.toJson<int>(viewYear),
       'viewMonth': serializer.toJson<int>(viewMonth),
       'selectedDay': serializer.toJson<int>(selectedDay),
+      'notificationSettings': serializer.toJson<String>(notificationSettings),
+      'notificationTimezone': serializer.toJson<String?>(notificationTimezone),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -6650,6 +6725,8 @@ class LocalSettingsRow extends DataClass
     int? viewYear,
     int? viewMonth,
     int? selectedDay,
+    String? notificationSettings,
+    Value<String?> notificationTimezone = const Value.absent(),
     DateTime? updatedAt,
   }) => LocalSettingsRow(
     id: id ?? this.id,
@@ -6660,6 +6737,10 @@ class LocalSettingsRow extends DataClass
     viewYear: viewYear ?? this.viewYear,
     viewMonth: viewMonth ?? this.viewMonth,
     selectedDay: selectedDay ?? this.selectedDay,
+    notificationSettings: notificationSettings ?? this.notificationSettings,
+    notificationTimezone: notificationTimezone.present
+        ? notificationTimezone.value
+        : this.notificationTimezone,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   LocalSettingsRow copyWithCompanion(LocalSettingsCompanion data) {
@@ -6676,6 +6757,12 @@ class LocalSettingsRow extends DataClass
       selectedDay: data.selectedDay.present
           ? data.selectedDay.value
           : this.selectedDay,
+      notificationSettings: data.notificationSettings.present
+          ? data.notificationSettings.value
+          : this.notificationSettings,
+      notificationTimezone: data.notificationTimezone.present
+          ? data.notificationTimezone.value
+          : this.notificationTimezone,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -6691,6 +6778,8 @@ class LocalSettingsRow extends DataClass
           ..write('viewYear: $viewYear, ')
           ..write('viewMonth: $viewMonth, ')
           ..write('selectedDay: $selectedDay, ')
+          ..write('notificationSettings: $notificationSettings, ')
+          ..write('notificationTimezone: $notificationTimezone, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -6706,6 +6795,8 @@ class LocalSettingsRow extends DataClass
     viewYear,
     viewMonth,
     selectedDay,
+    notificationSettings,
+    notificationTimezone,
     updatedAt,
   );
   @override
@@ -6720,6 +6811,8 @@ class LocalSettingsRow extends DataClass
           other.viewYear == this.viewYear &&
           other.viewMonth == this.viewMonth &&
           other.selectedDay == this.selectedDay &&
+          other.notificationSettings == this.notificationSettings &&
+          other.notificationTimezone == this.notificationTimezone &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -6732,6 +6825,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
   final Value<int> viewYear;
   final Value<int> viewMonth;
   final Value<int> selectedDay;
+  final Value<String> notificationSettings;
+  final Value<String?> notificationTimezone;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const LocalSettingsCompanion({
@@ -6743,6 +6838,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     this.viewYear = const Value.absent(),
     this.viewMonth = const Value.absent(),
     this.selectedDay = const Value.absent(),
+    this.notificationSettings = const Value.absent(),
+    this.notificationTimezone = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6755,6 +6852,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     required int viewYear,
     required int viewMonth,
     required int selectedDay,
+    this.notificationSettings = const Value.absent(),
+    this.notificationTimezone = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6771,6 +6870,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     Expression<int>? viewYear,
     Expression<int>? viewMonth,
     Expression<int>? selectedDay,
+    Expression<String>? notificationSettings,
+    Expression<String>? notificationTimezone,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -6783,6 +6884,10 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
       if (viewYear != null) 'view_year': viewYear,
       if (viewMonth != null) 'view_month': viewMonth,
       if (selectedDay != null) 'selected_day': selectedDay,
+      if (notificationSettings != null)
+        'notification_settings': notificationSettings,
+      if (notificationTimezone != null)
+        'notification_timezone': notificationTimezone,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6797,6 +6902,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     Value<int>? viewYear,
     Value<int>? viewMonth,
     Value<int>? selectedDay,
+    Value<String>? notificationSettings,
+    Value<String?>? notificationTimezone,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -6809,6 +6916,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
       viewYear: viewYear ?? this.viewYear,
       viewMonth: viewMonth ?? this.viewMonth,
       selectedDay: selectedDay ?? this.selectedDay,
+      notificationSettings: notificationSettings ?? this.notificationSettings,
+      notificationTimezone: notificationTimezone ?? this.notificationTimezone,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6841,6 +6950,16 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     if (selectedDay.present) {
       map['selected_day'] = Variable<int>(selectedDay.value);
     }
+    if (notificationSettings.present) {
+      map['notification_settings'] = Variable<String>(
+        notificationSettings.value,
+      );
+    }
+    if (notificationTimezone.present) {
+      map['notification_timezone'] = Variable<String>(
+        notificationTimezone.value,
+      );
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(
         $LocalSettingsTable.$converterupdatedAt.toSql(updatedAt.value),
@@ -6863,6 +6982,8 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
           ..write('viewYear: $viewYear, ')
           ..write('viewMonth: $viewMonth, ')
           ..write('selectedDay: $selectedDay, ')
+          ..write('notificationSettings: $notificationSettings, ')
+          ..write('notificationTimezone: $notificationTimezone, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -10168,6 +10289,8 @@ typedef $$LocalSettingsTableCreateCompanionBuilder =
       required int viewYear,
       required int viewMonth,
       required int selectedDay,
+      Value<String> notificationSettings,
+      Value<String?> notificationTimezone,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -10181,6 +10304,8 @@ typedef $$LocalSettingsTableUpdateCompanionBuilder =
       Value<int> viewYear,
       Value<int> viewMonth,
       Value<int> selectedDay,
+      Value<String> notificationSettings,
+      Value<String?> notificationTimezone,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -10231,6 +10356,16 @@ class $$LocalSettingsTableFilterComposer
 
   ColumnFilters<int> get selectedDay => $composableBuilder(
     column: $table.selectedDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notificationSettings => $composableBuilder(
+    column: $table.notificationSettings,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notificationTimezone => $composableBuilder(
+    column: $table.notificationTimezone,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10290,6 +10425,16 @@ class $$LocalSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get notificationSettings => $composableBuilder(
+    column: $table.notificationSettings,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notificationTimezone => $composableBuilder(
+    column: $table.notificationTimezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -10330,6 +10475,16 @@ class $$LocalSettingsTableAnnotationComposer
 
   GeneratedColumn<int> get selectedDay => $composableBuilder(
     column: $table.selectedDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notificationSettings => $composableBuilder(
+    column: $table.notificationSettings,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notificationTimezone => $composableBuilder(
+    column: $table.notificationTimezone,
     builder: (column) => column,
   );
 
@@ -10380,6 +10535,8 @@ class $$LocalSettingsTableTableManager
                 Value<int> viewYear = const Value.absent(),
                 Value<int> viewMonth = const Value.absent(),
                 Value<int> selectedDay = const Value.absent(),
+                Value<String> notificationSettings = const Value.absent(),
+                Value<String?> notificationTimezone = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalSettingsCompanion(
@@ -10391,6 +10548,8 @@ class $$LocalSettingsTableTableManager
                 viewYear: viewYear,
                 viewMonth: viewMonth,
                 selectedDay: selectedDay,
+                notificationSettings: notificationSettings,
+                notificationTimezone: notificationTimezone,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -10404,6 +10563,8 @@ class $$LocalSettingsTableTableManager
                 required int viewYear,
                 required int viewMonth,
                 required int selectedDay,
+                Value<String> notificationSettings = const Value.absent(),
+                Value<String?> notificationTimezone = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => LocalSettingsCompanion.insert(
@@ -10415,6 +10576,8 @@ class $$LocalSettingsTableTableManager
                 viewYear: viewYear,
                 viewMonth: viewMonth,
                 selectedDay: selectedDay,
+                notificationSettings: notificationSettings,
+                notificationTimezone: notificationTimezone,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

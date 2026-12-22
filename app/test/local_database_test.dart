@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/notification_logic.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/converters.dart';
@@ -144,6 +145,24 @@ class _FailingWriteDatabase extends AppDatabase {
   }
 }
 
+class _VersionOneDatabase extends AppDatabase {
+  _VersionOneDatabase(super.e);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      // Strip the two columns added in v2 so this file starts as a v1 database.
+      await m.dropColumn(localSettings, 'notification_settings');
+      await m.dropColumn(localSettings, 'notification_timezone');
+    },
+    onUpgrade: (m, from, to) async {},
+  );
+}
+
 class _VersionTwoDatabase extends AppDatabase {
   _VersionTwoDatabase(super.e);
 
@@ -151,13 +170,8 @@ class _VersionTwoDatabase extends AppDatabase {
   int? upgradedTo;
 
   @override
-  int get schemaVersion => 2;
-
-  @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async {
-      await super.migration.onCreate(m);
-    },
+    onCreate: (m) async => super.migration.onCreate(m),
     onUpgrade: (m, from, to) async {
       upgradedFrom = from;
       upgradedTo = to;
@@ -544,6 +558,18 @@ void main() {
 
     expect(await settings.load(), isNull);
 
+    const notifications = NotificationSettings(
+      categories: {
+        NotificationCategory.capsuleReady: false,
+        NotificationCategory.perspectivesReady: true,
+        NotificationCategory.milestoneUpcoming: false,
+        NotificationCategory.onThisDay: true,
+        NotificationCategory.syncNeedsAttention: false,
+      },
+      quietHoursEnabled: true,
+      quietHoursStart: 23 * 60,
+      quietHoursEnd: 6 * 60,
+    );
     const saved = AppSettings(
       locale: 'ro',
       themeMode: 'dark',
@@ -552,6 +578,8 @@ void main() {
       viewYear: 2027,
       viewMonth: 2,
       selectedDay: 14,
+      notifications: notifications,
+      notificationTimezone: 'Europe/Bucharest',
     );
     await settings.save(saved, now: DateTime.utc(2026, 1, 1));
 
@@ -564,6 +592,8 @@ void main() {
     expect(loaded.viewYear, 2027);
     expect(loaded.viewMonth, 2);
     expect(loaded.selectedDay, 14);
+    expect(loaded.notifications.toJson(), notifications.toJson());
+    expect(loaded.notificationTimezone, 'Europe/Bucharest');
 
     await settings.save(
       saved.copyWith(themeMode: 'light', selectedDay: 3),
@@ -572,6 +602,7 @@ void main() {
     loaded = await settings.load();
     expect(loaded!.themeMode, 'light');
     expect(loaded.selectedDay, 3);
+    expect(loaded.notifications.toJson(), notifications.toJson());
     expect(await db.select(db.localSettings).get(), hasLength(1));
   });
 
@@ -710,7 +741,7 @@ void main() {
     addTearDown(() => temp.deleteSync(recursive: true));
     final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
 
-    final first = AppDatabase(NativeDatabase(file));
+    final first = _VersionOneDatabase(NativeDatabase(file));
     await first
         .into(first.localSettings)
         .insert(
@@ -731,7 +762,16 @@ void main() {
     final settings = await second.select(second.localSettings).getSingle();
     expect(settings.id, localSettingsId);
     expect(settings.viewYear, 2026);
+    expect(settings.notificationSettings, '{}');
+    expect(settings.notificationTimezone, isNull);
     expect(second.upgradedFrom, 1);
     expect(second.upgradedTo, 2);
+
+    final loaded = await SettingsRepository(second).load();
+    expect(
+      loaded!.notifications.isEnabled(NotificationCategory.capsuleReady),
+      isTrue,
+    );
+    expect(loaded.notifications.quietHoursStart, 22 * 60);
   });
 }

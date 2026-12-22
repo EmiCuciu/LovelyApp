@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/notification_logic.dart';
 import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
@@ -285,12 +286,40 @@ class AppDataNotifier extends Notifier<AppData> {
       _setSettings(state.settings.copyWith(viewYear: year, viewMonth: month));
   void setSelectedDay(int day) =>
       _setSettings(state.settings.copyWith(selectedDay: day));
+  void setNotificationCategory(NotificationCategory category, bool enabled) =>
+      _setSettings(
+        state.settings.copyWith(
+          notifications: state.notificationSettings.withCategory(
+            category,
+            enabled,
+          ),
+        ),
+      );
+  void setQuietHoursEnabled(bool enabled) => _setSettings(
+    state.settings.copyWith(
+      notifications: state.notificationSettings.copyWith(
+        quietHoursEnabled: enabled,
+      ),
+    ),
+  );
+  void setQuietHours({int? start, int? end}) => _setSettings(
+    state.settings.copyWith(
+      notifications: state.notificationSettings.copyWith(
+        quietHoursStart: start,
+        quietHoursEnd: end,
+      ),
+    ),
+  );
+  void setNotificationTimezone(String timezone) =>
+      _setSettings(state.settings.copyWith(notificationTimezone: timezone));
 
   void reset() {
     final fresh = AppData.seed().copyWith(
       locale: state.locale,
       themeMode: state.themeMode,
       welcomeSeen: true,
+      notificationSettings: state.notificationSettings,
+      notificationTimezone: state.notificationTimezone,
     );
     _set(fresh);
     _schedule(() => replaceAll(_db, fresh));

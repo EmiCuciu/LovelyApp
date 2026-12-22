@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart' hide Visibility;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/export_io.dart';
 import 'package:lovely_app/app.dart';
+import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/models.dart';
@@ -45,6 +47,101 @@ void main() {
     expect(find.text('Start exploring'), findsNothing);
     final loaded = await loadAppData(db);
     expect(loaded!.welcomeSeen, isTrue);
+  });
+
+  for (final size in const [Size(400, 800), Size(950, 420)]) {
+    testWidgets('content stays clear of system bars at $size', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      tester.view.padding = const FakeViewPadding(top: 48, left: 30);
+      addTearDown(tester.view.reset);
+      final data = AppData.seed();
+      final db = await openMemoryDatabase(seed: data);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            initialAppDataProvider.overrideWithValue(data),
+          ],
+          child: const LovelyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = tester.getTopLeft(find.text('December 2026'));
+      expect(title.dy, greaterThanOrEqualTo(48));
+      expect(title.dx, greaterThanOrEqualTo(30));
+    });
+  }
+
+  testWidgets('system back follows the arrows and exits on a double press', (
+    tester,
+  ) async {
+    var exits = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') exits++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    var now = DateTime(2026, 12, 22, 12);
+    final data = AppData.seed();
+    final db = await openMemoryDatabase(seed: data);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+          clockProvider.overrideWithValue(() => now),
+        ],
+        child: const LovelyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start exploring'));
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(LovelyApp)),
+    ).read(routerProvider);
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    for (final (from, to) in const [
+      ('/day/2026-12-22', '/'),
+      ('/memories', '/'),
+      ('/trash', '/us'),
+    ]) {
+      router.go(from);
+      await tester.pumpAndSettle();
+      await back();
+      expect(path(), to);
+    }
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.pumpAndSettle();
+    await back();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Press back again to exit'), findsNothing);
+
+    await back();
+    expect(find.text('Press back again to exit'), findsOneWidget);
+    now = now.add(const Duration(seconds: 3));
+    await back();
+    expect(exits, 0);
+    await back();
+    expect(exits, 1);
   });
 
   test('AppData round trip keeps entries, visibility and capsules', () {

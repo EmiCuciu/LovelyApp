@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
+import '../../core/notification_logic.dart';
 import '../local/database.dart';
 import '../models.dart';
 
-/// Device settings: language, theme, discreet mode and the calendar position.
+/// Device settings: language, theme, discreet mode, the calendar position and
+/// notification preferences.
 ///
 /// They live in one row that is never synced, so a write only touches this
 /// device. Everything the old JSON blob stored outside entries and perspectives
@@ -27,6 +31,8 @@ class SettingsRepository {
       viewYear: row.viewYear,
       viewMonth: row.viewMonth,
       selectedDay: row.selectedDay,
+      notifications: _decode(row.notificationSettings),
+      notificationTimezone: row.notificationTimezone,
     );
   }
 
@@ -46,7 +52,19 @@ class SettingsRepository {
             viewYear: settings.viewYear,
             viewMonth: settings.viewMonth,
             selectedDay: settings.selectedDay,
+            notificationSettings: Value(
+              jsonEncode(settings.notifications.toJson()),
+            ),
+            notificationTimezone: Value(settings.notificationTimezone),
           ),
         );
+  }
+
+  NotificationSettings _decode(String raw) {
+    try {
+      return NotificationSettings.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return const NotificationSettings();
+    }
   }
 }
