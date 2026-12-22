@@ -138,6 +138,15 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 - `importLegacyState` copies `lovely_app_state_v1` into Drift in one transaction and removes the key afterwards, only when the database is still empty, so a leftover key can never overwrite newer data. An unparseable blob is left in place so no data is lost; a failed key removal is logged.
 - Web builds use Drift's wasm/IndexedDB backend. `app/web/sqlite3.wasm` (from the pinned Drift release) and `app/web/drift_worker.js` (compiled from `WasmDatabase.workerMainForOpen()` against the pinned Drift package) are committed because the web build does not download them at runtime.
 
+## 2026-12-22 — Server-side two-perspectives reveal (issue #9)
+
+**Decision:** the two perspectives of a day are paired by the same `day_id` with `kind = 'perspective'` and `visibility = 'sealed'`, one authored by each partner; no separate `perspective_group` column is added.
+
+- `mark_perspective_ready(entry_id)` is author-only. It sets the entry to `ready`; when the partner's perspective for the same day is also ready or already revealed, both entries get `revealed_at = now()` and `sealed_state = 'revealed'` in the same transaction. The day's perspective rows are locked in id order so simultaneous ready calls cannot miss each other.
+- `reveal_my_perspective(entry_id)` is author-only and reveals only the caller's own entry. A partner or outsider calling either RPC for someone else's entry is rejected with `42501`.
+- Sealed perspectives unlock only through `revealed_at`; a `reveal_date` on a sealed perspective does not expose the body. Secret capsules keep the `reveal_date` rule.
+- **Body editing:** a perspective body is locked once its entry is `ready` or `revealed` (updates and deletes raise `perspective_body_locked`), and a ready/revealed entry cannot move back to `draft` or lose `revealed_at`. Draft perspectives remain editable.
+
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
