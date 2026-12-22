@@ -64,7 +64,36 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_entry public.memory_entries;
 begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  if p_uid is null or p_uid <> v_uid then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  if not public.is_couple_member(p_couple_id) then
+    raise exception 'not_a_member' using errcode = '42501';
+  end if;
+
+  select * into v_entry
+  from public.memory_entries e
+  where e.id = p_entry_id
+    and e.author_id = v_uid
+    and e.day_id = p_day_id
+    and e.couple_id = p_couple_id
+    and e.kind = 'perspective'
+    and e.visibility = 'sealed'
+    and e.deleted_at is null;
+
+  if not found then
+    raise exception 'not_entry_author' using errcode = '42501';
+  end if;
+
   if exists (
     select 1
     from public.memory_entries p
@@ -72,7 +101,7 @@ begin
       and p.couple_id = p_couple_id
       and p.kind = 'perspective'
       and p.visibility = 'sealed'
-      and p.author_id <> p_uid
+      and p.author_id <> v_uid
       and p.deleted_at is null
       and (
         p.sealed_state in ('ready', 'revealed')
@@ -88,7 +117,7 @@ begin
          and e.couple_id = p_couple_id
          and e.kind = 'perspective'
          and e.visibility = 'sealed'
-         and e.author_id <> p_uid
+         and e.author_id <> v_uid
          and e.deleted_at is null
          and (
            e.sealed_state in ('ready', 'revealed')
@@ -99,7 +128,8 @@ begin
 end;
 $$;
 
-revoke all on function public.reveal_ready_perspective_pair(uuid, uuid, uuid, uuid) from anon, public;
+revoke all on function public.reveal_ready_perspective_pair(uuid, uuid, uuid, uuid)
+  from anon, authenticated, service_role, public;
 
 -- Author marks their own perspective ready. When the partner's perspective for
 -- the same day is also ready (or already revealed), both entries are revealed

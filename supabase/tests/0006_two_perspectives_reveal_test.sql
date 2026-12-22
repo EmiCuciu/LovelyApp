@@ -6,7 +6,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(37);
+select plan(38);
 
 create function pg_temp.dml_count(q text) returns int language plpgsql as $f$
 declare n int;
@@ -104,6 +104,17 @@ select throws_ok(
   '42501',
   'not_entry_author',
   'B cannot reveal A perspective early'
+);
+select throws_ok(
+  $$select public.reveal_ready_perspective_pair(
+    'a1111111-1111-4111-8111-111111111111'::uuid,
+    '11111111-1111-4111-8111-111111111111'::uuid,
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid,
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+  )$$,
+  '42501',
+  null::text,
+  'authenticated cannot call the internal perspective unlock helper'
 );
 
 -- B marks their own perspective ready while A is still draft.

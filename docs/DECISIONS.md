@@ -143,7 +143,7 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 **Decision:** the two perspectives of a day are paired by the same `day_id` with `kind = 'perspective'` and `visibility = 'sealed'`, one authored by each partner; no separate `perspective_group` column is added.
 
 - `mark_perspective_ready(entry_id)` is author-only. It sets the entry to `ready`; when the partner's perspective for the same day is also ready or already revealed, both entries get `revealed_at = now()` and `sealed_state = 'revealed'` in the same transaction. The day's perspective rows are locked in id order so simultaneous ready calls cannot miss each other.
-- `reveal_my_perspective(entry_id)` is author-only and reveals only the caller's own entry. A partner or outsider calling either RPC for someone else's entry is rejected with `42501`.
+- `reveal_my_perspective(entry_id)` is author-only. It reveals the caller's own entry early; if the partner's perspective is already ready or revealed, both entries unlock through the same mutual-unlock rule. A partner or outsider calling either RPC for someone else's entry is rejected with `42501`.
 - Sealed perspectives unlock only through `revealed_at`; a `reveal_date` on a sealed perspective does not expose the body. Secret capsules keep the `reveal_date` rule.
 - **Body editing:** a perspective body is locked once its entry is `ready` or `revealed` (updates and deletes raise `perspective_body_locked`), and a ready/revealed entry cannot move back to `draft` or lose `revealed_at`. Draft perspectives remain editable.
 
