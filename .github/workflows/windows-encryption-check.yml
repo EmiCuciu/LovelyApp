@@ -1,0 +1,75 @@
+name: windows-encryption-check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/windows/**'
+      - 'app/pubspec.yaml'
+      - 'app/pubspec.lock'
+      - '.github/workflows/windows-encryption-check.yml'
+      - 'app/lib/data/local/**'
+  push:
+    paths:
+      - 'app/windows/**'
+      - 'app/pubspec.yaml'
+      - 'app/pubspec.lock'
+      - '.github/workflows/windows-encryption-check.yml'
+      - 'app/lib/data/local/**'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.5
+          cache: true
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-openssl-${{ runner.os }}-${{ hashFiles('app/windows/setup-openssl.ps1') }}
+      - name: Install static OpenSSL for the SQLCipher plugin
+        shell: pwsh
+        run: ./windows/setup-openssl.ps1
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+
+      - name: Build Windows release
+        shell: pwsh
+        run: flutter build windows --release --dart-define=SUPABASE_URL=https://example.supabase.co --dart-define=SUPABASE_ANON_KEY=ci-check
+
+      - name: Bundled libraries
+        shell: pwsh
+        run: |
+          Get-ChildItem build/windows/x64/runner/Release -Filter *.dll | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" }
+
+      - name: Start the app and inspect the database it creates
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build/windows/x64/runner/Release -Filter *.exe | Select-Object -First 1
+          $process = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 15
+          if ($process.HasExited) { throw "The app exited early with code $($process.ExitCode)" }
+          $documents = [Environment]::GetFolderPath('MyDocuments')
+          $database = Join-Path $documents 'lovely.sqlite'
+          if (-not (Test-Path $database)) { throw "No database at $database" }
+          $stream = [System.IO.File]::Open($database, 'Open', 'Read', 'ReadWrite')
+          $bytes = New-Object byte[] 15
+          [void]$stream.Read($bytes, 0, 15)
+          $stream.Close()
+          $header = [System.Text.Encoding]::ASCII.GetString($bytes)
+          Write-Host "Database header: $header"
+          Stop-Process $process -Force
+          if ($header -eq 'SQLite format 3') { throw 'The database is plaintext' }

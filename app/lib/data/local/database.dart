@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 
 // Imported for the generated part file, which uses the converters and models.
 import '../models.dart';
@@ -10,20 +9,6 @@ import 'tables.dart';
 export 'ids.dart';
 
 part 'database.g.dart';
-
-/// Opens the database used by the app on Android, Windows and the web.
-///
-/// The web build reads `web/sqlite3.wasm` and `web/drift_worker.js` (see
-/// `docs/DECISIONS.md`); on native platforms drift keeps the file in the
-/// application documents directory and shares it across isolates.
-QueryExecutor openLocalDatabase({String name = 'lovely'}) => driftDatabase(
-  name: name,
-  native: const DriftNativeOptions(shareAcrossIsolates: true),
-  web: DriftWebOptions(
-    sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-    driftWorker: Uri.parse('drift_worker.js'),
-  ),
-);
 
 @DriftDatabase(
   tables: [
@@ -42,9 +27,6 @@ QueryExecutor openLocalDatabase({String name = 'lovely'}) => driftDatabase(
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-
-  /// Opens the platform database; tests use `NativeDatabase.memory()` instead.
-  AppDatabase.open() : super(openLocalDatabase());
 
   @override
   int get schemaVersion => 3;

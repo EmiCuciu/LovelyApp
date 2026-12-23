@@ -465,6 +465,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'flutter run --dart-define-from-file=env/test.json';
 
   @override
+  String get startupEncryptionUnavailableTitle =>
+      'Secure storage is unavailable';
+
+  @override
+  String get startupEncryptionUnavailableBody =>
+      'Lovely could not load the encryption library for its local database, so it did not start to keep your memories protected. Reinstall the app or install the latest version. Your data was not changed.';
+
+  @override
   String get aboutTitle => 'About';
 
   @override
@@ -542,6 +550,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismiss => 'Dismiss';
+
+  @override
+  String get keyLossWarning =>
+      'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.';
 
   @override
   String get pressBackAgainToExit => 'Press back again to exit';

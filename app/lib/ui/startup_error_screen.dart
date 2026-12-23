@@ -9,7 +9,9 @@ import 'widgets.dart';
 /// It keeps the user out of the main app instead of letting a backend call
 /// crash on a null URL.
 class StartupErrorApp extends StatelessWidget {
-  const StartupErrorApp({super.key});
+  const StartupErrorApp({super.key, this.home = const StartupErrorScreen()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +22,7 @@ class StartupErrorApp extends StatelessWidget {
       darkTheme: AppTheme.dark(),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: const StartupErrorScreen(),
+      home: home,
     );
   }
 }
@@ -86,6 +88,48 @@ class StartupErrorScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Explains that the encrypted local database cannot be opened on this build.
+class EncryptionUnavailableScreen extends StatelessWidget {
+  const EncryptionUnavailableScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(Icons.lock_outline, size: 42, color: scheme.error),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.startupEncryptionUnavailableTitle,
+                  style: textTheme.headlineMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.startupEncryptionUnavailableBody,
+                  style: textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),

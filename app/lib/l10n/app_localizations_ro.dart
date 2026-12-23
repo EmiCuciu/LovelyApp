@@ -468,6 +468,14 @@ class AppLocalizationsRo extends AppLocalizations {
       'flutter run --dart-define-from-file=env/test.json';
 
   @override
+  String get startupEncryptionUnavailableTitle =>
+      'Stocarea securizată nu este disponibilă';
+
+  @override
+  String get startupEncryptionUnavailableBody =>
+      'Lovely nu a putut încărca biblioteca de criptare pentru baza de date locală, așa că nu a pornit, pentru a-ți păstra amintirile protejate. Reinstalează aplicația sau instalează ultima versiune. Datele tale nu au fost modificate.';
+
+  @override
   String get aboutTitle => 'Despre';
 
   @override
@@ -546,6 +554,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get dismiss => 'Închide';
+
+  @override
+  String get keyLossWarning =>
+      'Cheia privată de pe acest dispozitiv s-a pierdut, așa că memoria locală a fost resetată. Amintirile sincronizate se vor descărca din nou, dar tot ce nu a fost trimis încă pe server s-a pierdut.';
 
   @override
   String get pressBackAgainToExit => 'Apasă din nou înapoi pentru a ieși';

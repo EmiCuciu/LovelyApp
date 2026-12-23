@@ -47,6 +47,7 @@ class MainShell extends ConsumerWidget {
     ];
     final data = ref.watch(appDataProvider);
     final reminder = ref.watch(inAppReminderProvider);
+    final keyLost = ref.watch(keyLossNoticeProvider);
 
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
@@ -137,6 +138,23 @@ class MainShell extends ConsumerWidget {
                     onPressed: () => ref
                         .read(notificationCoordinatorProvider)
                         .dismissInAppReminder(),
+                    child: Text(l10n.dismiss),
+                  ),
+                ],
+              ),
+            ),
+          if (keyLost)
+            Positioned(
+              bottom: MediaQuery.paddingOf(context).bottom + 90,
+              left: MediaQuery.paddingOf(context).left + 14,
+              right: MediaQuery.paddingOf(context).right + 14,
+              child: MaterialBanner(
+                backgroundColor: scheme.errorContainer,
+                content: Text(l10n.keyLossWarning),
+                actions: [
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(keyLossNoticeProvider.notifier).dismiss(),
                     child: Text(l10n.dismiss),
                   ),
                 ],

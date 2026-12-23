@@ -932,6 +932,18 @@ abstract class AppLocalizations {
   /// **'flutter run --dart-define-from-file=env/test.json'**
   String get startupConfigMissingCommand;
 
+  /// No description provided for @startupEncryptionUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure storage is unavailable'**
+  String get startupEncryptionUnavailableTitle;
+
+  /// No description provided for @startupEncryptionUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lovely could not load the encryption library for its local database, so it did not start to keep your memories protected. Reinstall the app or install the latest version. Your data was not changed.'**
+  String get startupEncryptionUnavailableBody;
+
   /// No description provided for @aboutTitle.
   ///
   /// In en, this message translates to:
@@ -1081,6 +1093,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get dismiss;
+
+  /// No description provided for @keyLossWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.'**
+  String get keyLossWarning;
 
   /// No description provided for @pressBackAgainToExit.
   ///
