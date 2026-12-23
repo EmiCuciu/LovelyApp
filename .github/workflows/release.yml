@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/cache@v4
         with:
-          path: ${{ env.LOCALAPPDATA }}cpkgrchives
+          path: ~/AppData/Local/vcpkg/archives
           key: vcpkg-openssl-${{ runner.os }}-${{ hashFiles('app/windows/setup-openssl.ps1') }}
       - name: Install static OpenSSL for the SQLCipher plugin
         shell: pwsh
