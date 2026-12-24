@@ -80,7 +80,6 @@
   "milestoneKind": "Eveniment",
   "yearly": "anual",
   "monthly": "lunar",
-  "savedLocallyShort": "salvat local",
   "milestoneAnniversary": "Aniversarea noastră",
   "milestoneTrip": "Călătorie",
   "milestoneFirstDate": "Prima întâlnire",
@@ -184,5 +183,14 @@
   "errorAlreadyInCouple": "Ești deja într-un spațiu de cuplu.",
   "errorNotAMember": "Nu ești membru al acestui spațiu.",
   "errorNotAuthenticated": "Autentifică-te pentru a continua.",
-  "errorUnknown": "Ceva nu a mers bine. Încearcă din nou."
+  "errorUnknown": "Ceva nu a mers bine. Încearcă din nou.",
+  "errorPermissionDenied": "Serverul nu a permis această modificare.",
+  "errorInvalidData": "Serverul nu a putut accepta acest conținut.",
+  "syncSavedOnDevice": "Salvat pe acest dispozitiv",
+  "syncSyncing": "Se sincronizează",
+  "syncSynced": "Sincronizat",
+  "syncNeedsAttention": "Necesită atenție",
+  "syncFailedBanner": "Unele modificări nu au putut fi sincronizate. {reason}",
+  "@syncFailedBanner": { "placeholders": { "reason": { "type": "String" } } },
+  "syncRetry": "Încearcă din nou"
 }

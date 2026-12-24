@@ -560,12 +560,6 @@ abstract class AppLocalizations {
   /// **'monthly'**
   String get monthly;
 
-  /// No description provided for @savedLocallyShort.
-  ///
-  /// In en, this message translates to:
-  /// **'saved locally'**
-  String get savedLocallyShort;
-
   /// No description provided for @milestoneAnniversary.
   ///
   /// In en, this message translates to:
@@ -1171,6 +1165,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get errorUnknown;
+
+  /// No description provided for @errorPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not allow this change.'**
+  String get errorPermissionDenied;
+
+  /// No description provided for @errorInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not accept this content.'**
+  String get errorInvalidData;
+
+  /// No description provided for @syncSavedOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device'**
+  String get syncSavedOnDevice;
+
+  /// No description provided for @syncSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get syncSyncing;
+
+  /// No description provided for @syncSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncSynced;
+
+  /// No description provided for @syncNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get syncNeedsAttention;
+
+  /// No description provided for @syncFailedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes could not be synced. {reason}'**
+  String syncFailedBanner(String reason);
+
+  /// No description provided for @syncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get syncRetry;
 }
 
 class _AppLocalizationsDelegate

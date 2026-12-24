@@ -266,9 +266,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get monthly => 'lunar';
 
   @override
-  String get savedLocallyShort => 'salvat local';
-
-  @override
   String get milestoneAnniversary => 'Aniversarea noastră';
 
   @override
@@ -596,4 +593,31 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Ceva nu a mers bine. Încearcă din nou.';
+
+  @override
+  String get errorPermissionDenied =>
+      'Serverul nu a permis această modificare.';
+
+  @override
+  String get errorInvalidData => 'Serverul nu a putut accepta acest conținut.';
+
+  @override
+  String get syncSavedOnDevice => 'Salvat pe acest dispozitiv';
+
+  @override
+  String get syncSyncing => 'Se sincronizează';
+
+  @override
+  String get syncSynced => 'Sincronizat';
+
+  @override
+  String get syncNeedsAttention => 'Necesită atenție';
+
+  @override
+  String syncFailedBanner(String reason) {
+    return 'Unele modificări nu au putut fi sincronizate. $reason';
+  }
+
+  @override
+  String get syncRetry => 'Încearcă din nou';
 }

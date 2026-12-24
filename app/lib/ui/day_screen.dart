@@ -7,6 +7,7 @@ import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
+import 'sync_state_label.dart';
 import 'widgets.dart';
 
 class DayScreen extends ConsumerWidget {
@@ -141,12 +142,14 @@ class DayDetail extends ConsumerWidget {
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (milestone.isNotEmpty)
               Chip(
                 label: Text(l10n.milestoneBanner),
                 backgroundColor: scheme.secondaryContainer,
               ),
+            for (final entry in milestone) SyncStateLabel.entry(entry.id),
           ],
         ),
         const SizedBox(height: 20),
@@ -154,13 +157,7 @@ class DayDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(
-                l10n.sharedNote,
-                trailing: Text(
-                  data.discreet ? '' : l10n.savedLocallyShort,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+              SectionTitle(l10n.sharedNote),
               const SizedBox(height: 10),
               if (note.isEmpty)
                 Text(
@@ -177,6 +174,7 @@ class DayDetail extends ConsumerWidget {
                     '${profileLabel(entry.authorId)} · ${visibilityLabel(entry.visibility, l10n)}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  SyncStateLabel.entry(entry.id),
                   const SizedBox(height: 10),
                 ],
             ],
@@ -242,6 +240,7 @@ class DayDetail extends ConsumerWidget {
                           .markPerspectiveReady(day, currentUserId),
                 revealLabel: l10n.markReady,
               ),
+              if (myP != null) SyncStateLabel.perspective((day, currentUserId)),
               const SizedBox(height: 10),
               _PerspectiveCard(
                 author: partnerName,
@@ -264,6 +263,7 @@ class DayDetail extends ConsumerWidget {
             children: [
               SectionTitle(l10n.capsule),
               const SizedBox(height: 10),
+              if (capsule != null) SyncStateLabel.entry(capsule.id),
               if (capsule == null)
                 Text(
                   l10n.noCapsuleSub,

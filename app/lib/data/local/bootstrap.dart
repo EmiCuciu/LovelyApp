@@ -60,7 +60,9 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     await db.delete(db.memoryEntries).go();
     await db.delete(db.perspectives).go();
     await db.delete(db.openedCapsules).go();
-    await db.delete(db.syncOperations).go();
+    await (db.delete(
+      db.syncOperations,
+    )..where((t) => t.operation.equals('delete').not())).go();
     await db.delete(db.dayPages).go();
     await db.delete(db.profiles).go();
 

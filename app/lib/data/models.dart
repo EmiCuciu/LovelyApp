@@ -344,9 +344,14 @@ class SyncOperation {
     required this.operation,
     this.payload,
     this.attemptCount = 0,
+    this.nextAttemptAt,
+    this.failure,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  final DateTime? nextAttemptAt;
+  final String? failure;
 }
 
 class AppData {

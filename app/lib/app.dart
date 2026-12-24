@@ -9,6 +9,7 @@ import 'core/privacy/privacy_shield.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
+import 'data/sync/sync_providers.dart';
 
 class LovelyApp extends ConsumerStatefulWidget {
   const LovelyApp({super.key});
@@ -24,6 +25,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(ref.read(notificationCoordinatorProvider).start());
+    unawaited(ref.read(syncEngineProvider)?.start());
   }
 
   @override
@@ -37,6 +39,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(todayProvider.notifier).refresh();
       unawaited(ref.read(notificationCoordinatorProvider).onResume());
+      unawaited(ref.read(syncEngineProvider)?.resume());
     }
   }
 

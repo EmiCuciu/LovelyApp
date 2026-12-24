@@ -2054,6 +2054,21 @@ class $MemoryEntriesTable extends MemoryEntries
     requiredDuringInsert: false,
     defaultValue: const Constant('none'),
   );
+  static const VerificationMeta _wasPushedMeta = const VerificationMeta(
+    'wasPushed',
+  );
+  @override
+  late final GeneratedColumn<bool> wasPushed = GeneratedColumn<bool>(
+    'was_pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("was_pushed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2075,6 +2090,7 @@ class $MemoryEntriesTable extends MemoryEntries
     titleKey,
     capsuleVisibleToPartner,
     recurrence,
+    wasPushed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2169,6 +2185,12 @@ class $MemoryEntriesTable extends MemoryEntries
       context.handle(
         _recurrenceMeta,
         recurrence.isAcceptableOrUnknown(data['recurrence']!, _recurrenceMeta),
+      );
+    }
+    if (data.containsKey('was_pushed')) {
+      context.handle(
+        _wasPushedMeta,
+        wasPushed.isAcceptableOrUnknown(data['was_pushed']!, _wasPushedMeta),
       );
     }
     return context;
@@ -2270,6 +2292,10 @@ class $MemoryEntriesTable extends MemoryEntries
         DriftSqlType.string,
         data['${effectivePrefix}recurrence'],
       )!,
+      wasPushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}was_pushed'],
+      )!,
     );
   }
 
@@ -2320,6 +2346,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
   final String? titleKey;
   final bool capsuleVisibleToPartner;
   final String recurrence;
+  final bool wasPushed;
   const MemoryEntryRow({
     required this.id,
     required this.createdAt,
@@ -2340,6 +2367,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     this.titleKey,
     required this.capsuleVisibleToPartner,
     required this.recurrence,
+    required this.wasPushed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2397,6 +2425,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     }
     map['capsule_visible_to_partner'] = Variable<bool>(capsuleVisibleToPartner);
     map['recurrence'] = Variable<String>(recurrence);
+    map['was_pushed'] = Variable<bool>(wasPushed);
     return map;
   }
 
@@ -2433,6 +2462,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           : Value(titleKey),
       capsuleVisibleToPartner: Value(capsuleVisibleToPartner),
       recurrence: Value(recurrence),
+      wasPushed: Value(wasPushed),
     );
   }
 
@@ -2463,6 +2493,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
         json['capsuleVisibleToPartner'],
       ),
       recurrence: serializer.fromJson<String>(json['recurrence']),
+      wasPushed: serializer.fromJson<bool>(json['wasPushed']),
     );
   }
   @override
@@ -2490,6 +2521,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
         capsuleVisibleToPartner,
       ),
       'recurrence': serializer.toJson<String>(recurrence),
+      'wasPushed': serializer.toJson<bool>(wasPushed),
     };
   }
 
@@ -2513,6 +2545,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     Value<String?> titleKey = const Value.absent(),
     bool? capsuleVisibleToPartner,
     String? recurrence,
+    bool? wasPushed,
   }) => MemoryEntryRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2534,6 +2567,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     capsuleVisibleToPartner:
         capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
     recurrence: recurrence ?? this.recurrence,
+    wasPushed: wasPushed ?? this.wasPushed,
   );
   MemoryEntryRow copyWithCompanion(MemoryEntriesCompanion data) {
     return MemoryEntryRow(
@@ -2568,6 +2602,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       recurrence: data.recurrence.present
           ? data.recurrence.value
           : this.recurrence,
+      wasPushed: data.wasPushed.present ? data.wasPushed.value : this.wasPushed,
     );
   }
 
@@ -2592,7 +2627,8 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           ..write('title: $title, ')
           ..write('titleKey: $titleKey, ')
           ..write('capsuleVisibleToPartner: $capsuleVisibleToPartner, ')
-          ..write('recurrence: $recurrence')
+          ..write('recurrence: $recurrence, ')
+          ..write('wasPushed: $wasPushed')
           ..write(')'))
         .toString();
   }
@@ -2618,6 +2654,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     titleKey,
     capsuleVisibleToPartner,
     recurrence,
+    wasPushed,
   );
   @override
   bool operator ==(Object other) =>
@@ -2641,7 +2678,8 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           other.title == this.title &&
           other.titleKey == this.titleKey &&
           other.capsuleVisibleToPartner == this.capsuleVisibleToPartner &&
-          other.recurrence == this.recurrence);
+          other.recurrence == this.recurrence &&
+          other.wasPushed == this.wasPushed);
 }
 
 class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
@@ -2664,6 +2702,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
   final Value<String?> titleKey;
   final Value<bool> capsuleVisibleToPartner;
   final Value<String> recurrence;
+  final Value<bool> wasPushed;
   final Value<int> rowid;
   const MemoryEntriesCompanion({
     this.id = const Value.absent(),
@@ -2685,6 +2724,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.titleKey = const Value.absent(),
     this.capsuleVisibleToPartner = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MemoryEntriesCompanion.insert({
@@ -2707,6 +2747,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.titleKey = const Value.absent(),
     this.capsuleVisibleToPartner = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2736,6 +2777,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Expression<String>? titleKey,
     Expression<bool>? capsuleVisibleToPartner,
     Expression<String>? recurrence,
+    Expression<bool>? wasPushed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2759,6 +2801,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       if (capsuleVisibleToPartner != null)
         'capsule_visible_to_partner': capsuleVisibleToPartner,
       if (recurrence != null) 'recurrence': recurrence,
+      if (wasPushed != null) 'was_pushed': wasPushed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2783,6 +2826,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Value<String?>? titleKey,
     Value<bool>? capsuleVisibleToPartner,
     Value<String>? recurrence,
+    Value<bool>? wasPushed,
     Value<int>? rowid,
   }) {
     return MemoryEntriesCompanion(
@@ -2806,6 +2850,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       capsuleVisibleToPartner:
           capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
       recurrence: recurrence ?? this.recurrence,
+      wasPushed: wasPushed ?? this.wasPushed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2886,6 +2931,9 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     if (recurrence.present) {
       map['recurrence'] = Variable<String>(recurrence.value);
     }
+    if (wasPushed.present) {
+      map['was_pushed'] = Variable<bool>(wasPushed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2914,6 +2962,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
           ..write('titleKey: $titleKey, ')
           ..write('capsuleVisibleToPartner: $capsuleVisibleToPartner, ')
           ..write('recurrence: $recurrence, ')
+          ..write('wasPushed: $wasPushed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5829,6 +5878,26 @@ class $SyncOperationsTable extends SyncOperations
         requiredDuringInsert: true,
       ).withConverter<DateTime>($SyncOperationsTable.$converterupdatedAt);
   @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> nextAttemptAt =
+      GeneratedColumn<int>(
+        'next_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SyncOperationsTable.$converternextAttemptAtn);
+  static const VerificationMeta _failureMeta = const VerificationMeta(
+    'failure',
+  );
+  @override
+  late final GeneratedColumn<String> failure = GeneratedColumn<String>(
+    'failure',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     entityType,
@@ -5838,6 +5907,8 @@ class $SyncOperationsTable extends SyncOperations
     attemptCount,
     createdAt,
     updatedAt,
+    nextAttemptAt,
+    failure,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5895,6 +5966,12 @@ class $SyncOperationsTable extends SyncOperations
         ),
       );
     }
+    if (data.containsKey('failure')) {
+      context.handle(
+        _failureMeta,
+        failure.isAcceptableOrUnknown(data['failure']!, _failureMeta),
+      );
+    }
     return context;
   }
 
@@ -5940,6 +6017,16 @@ class $SyncOperationsTable extends SyncOperations
           data['${effectivePrefix}updated_at'],
         )!,
       ),
+      nextAttemptAt: $SyncOperationsTable.$converternextAttemptAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}next_attempt_at'],
+        ),
+      ),
+      failure: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure'],
+      ),
     );
   }
 
@@ -5952,6 +6039,10 @@ class $SyncOperationsTable extends SyncOperations
       const UtcDateTimeConverter();
   static TypeConverter<DateTime, int> $converterupdatedAt =
       const UtcDateTimeConverter();
+  static TypeConverter<DateTime, int> $converternextAttemptAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime?, int?> $converternextAttemptAtn =
+      NullAwareTypeConverter.wrap($converternextAttemptAt);
 }
 
 class SyncOperationRow extends DataClass
@@ -5964,6 +6055,8 @@ class SyncOperationRow extends DataClass
   final int attemptCount;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime? nextAttemptAt;
+  final String? failure;
   const SyncOperationRow({
     required this.id,
     required this.entityType,
@@ -5973,6 +6066,8 @@ class SyncOperationRow extends DataClass
     required this.attemptCount,
     required this.createdAt,
     required this.updatedAt,
+    this.nextAttemptAt,
+    this.failure,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5995,6 +6090,14 @@ class SyncOperationRow extends DataClass
         $SyncOperationsTable.$converterupdatedAt.toSql(updatedAt),
       );
     }
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<int>(
+        $SyncOperationsTable.$converternextAttemptAtn.toSql(nextAttemptAt),
+      );
+    }
+    if (!nullToAbsent || failure != null) {
+      map['failure'] = Variable<String>(failure);
+    }
     return map;
   }
 
@@ -6010,6 +6113,12 @@ class SyncOperationRow extends DataClass
       attemptCount: Value(attemptCount),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      nextAttemptAt: nextAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextAttemptAt),
+      failure: failure == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failure),
     );
   }
 
@@ -6027,6 +6136,8 @@ class SyncOperationRow extends DataClass
       attemptCount: serializer.fromJson<int>(json['attemptCount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
+      failure: serializer.fromJson<String?>(json['failure']),
     );
   }
   @override
@@ -6041,6 +6152,8 @@ class SyncOperationRow extends DataClass
       'attemptCount': serializer.toJson<int>(attemptCount),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
+      'failure': serializer.toJson<String?>(failure),
     };
   }
 
@@ -6053,6 +6166,8 @@ class SyncOperationRow extends DataClass
     int? attemptCount,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<DateTime?> nextAttemptAt = const Value.absent(),
+    Value<String?> failure = const Value.absent(),
   }) => SyncOperationRow(
     id: id ?? this.id,
     entityType: entityType ?? this.entityType,
@@ -6062,6 +6177,10 @@ class SyncOperationRow extends DataClass
     attemptCount: attemptCount ?? this.attemptCount,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    nextAttemptAt: nextAttemptAt.present
+        ? nextAttemptAt.value
+        : this.nextAttemptAt,
+    failure: failure.present ? failure.value : this.failure,
   );
   SyncOperationRow copyWithCompanion(SyncOperationsCompanion data) {
     return SyncOperationRow(
@@ -6077,6 +6196,10 @@ class SyncOperationRow extends DataClass
           : this.attemptCount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+      failure: data.failure.present ? data.failure.value : this.failure,
     );
   }
 
@@ -6090,7 +6213,9 @@ class SyncOperationRow extends DataClass
           ..write('payload: $payload, ')
           ..write('attemptCount: $attemptCount, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('failure: $failure')
           ..write(')'))
         .toString();
   }
@@ -6105,6 +6230,8 @@ class SyncOperationRow extends DataClass
     attemptCount,
     createdAt,
     updatedAt,
+    nextAttemptAt,
+    failure,
   );
   @override
   bool operator ==(Object other) =>
@@ -6117,7 +6244,9 @@ class SyncOperationRow extends DataClass
           other.payload == this.payload &&
           other.attemptCount == this.attemptCount &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.nextAttemptAt == this.nextAttemptAt &&
+          other.failure == this.failure);
 }
 
 class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
@@ -6129,6 +6258,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
   final Value<int> attemptCount;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<DateTime?> nextAttemptAt;
+  final Value<String?> failure;
   final Value<int> rowid;
   const SyncOperationsCompanion({
     this.id = const Value.absent(),
@@ -6139,6 +6270,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     this.attemptCount = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.failure = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncOperationsCompanion.insert({
@@ -6150,6 +6283,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     this.attemptCount = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.nextAttemptAt = const Value.absent(),
+    this.failure = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        entityType = Value(entityType),
@@ -6166,6 +6301,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     Expression<int>? attemptCount,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
+    Expression<int>? nextAttemptAt,
+    Expression<String>? failure,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6177,6 +6314,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
       if (attemptCount != null) 'attempt_count': attemptCount,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (failure != null) 'failure': failure,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6190,6 +6329,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     Value<int>? attemptCount,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<DateTime?>? nextAttemptAt,
+    Value<String?>? failure,
     Value<int>? rowid,
   }) {
     return SyncOperationsCompanion(
@@ -6201,6 +6342,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
       attemptCount: attemptCount ?? this.attemptCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      failure: failure ?? this.failure,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6236,6 +6379,16 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
         $SyncOperationsTable.$converterupdatedAt.toSql(updatedAt.value),
       );
     }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<int>(
+        $SyncOperationsTable.$converternextAttemptAtn.toSql(
+          nextAttemptAt.value,
+        ),
+      );
+    }
+    if (failure.present) {
+      map['failure'] = Variable<String>(failure.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6253,6 +6406,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
           ..write('attemptCount: $attemptCount, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('failure: $failure, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8119,6 +8274,7 @@ typedef $$MemoryEntriesTableCreateCompanionBuilder =
       Value<String?> titleKey,
       Value<bool> capsuleVisibleToPartner,
       Value<String> recurrence,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 typedef $$MemoryEntriesTableUpdateCompanionBuilder =
@@ -8142,6 +8298,7 @@ typedef $$MemoryEntriesTableUpdateCompanionBuilder =
       Value<String?> titleKey,
       Value<bool> capsuleVisibleToPartner,
       Value<String> recurrence,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 
@@ -8255,6 +8412,11 @@ class $$MemoryEntriesTableFilterComposer
     column: $table.recurrence,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MemoryEntriesTableOrderingComposer
@@ -8360,6 +8522,11 @@ class $$MemoryEntriesTableOrderingComposer
     column: $table.recurrence,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MemoryEntriesTableAnnotationComposer
@@ -8442,6 +8609,9 @@ class $$MemoryEntriesTableAnnotationComposer
     column: $table.recurrence,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get wasPushed =>
+      $composableBuilder(column: $table.wasPushed, builder: (column) => column);
 }
 
 class $$MemoryEntriesTableTableManager
@@ -8494,6 +8664,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String?> titleKey = const Value.absent(),
                 Value<bool> capsuleVisibleToPartner = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MemoryEntriesCompanion(
                 id: id,
@@ -8515,6 +8686,7 @@ class $$MemoryEntriesTableTableManager
                 titleKey: titleKey,
                 capsuleVisibleToPartner: capsuleVisibleToPartner,
                 recurrence: recurrence,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8538,6 +8710,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String?> titleKey = const Value.absent(),
                 Value<bool> capsuleVisibleToPartner = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MemoryEntriesCompanion.insert(
                 id: id,
@@ -8559,6 +8732,7 @@ class $$MemoryEntriesTableTableManager
                 titleKey: titleKey,
                 capsuleVisibleToPartner: capsuleVisibleToPartner,
                 recurrence: recurrence,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9958,6 +10132,8 @@ typedef $$SyncOperationsTableCreateCompanionBuilder =
       Value<int> attemptCount,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<DateTime?> nextAttemptAt,
+      Value<String?> failure,
       Value<int> rowid,
     });
 typedef $$SyncOperationsTableUpdateCompanionBuilder =
@@ -9970,6 +10146,8 @@ typedef $$SyncOperationsTableUpdateCompanionBuilder =
       Value<int> attemptCount,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<DateTime?> nextAttemptAt,
+      Value<String?> failure,
       Value<int> rowid,
     });
 
@@ -10023,6 +10201,17 @@ class $$SyncOperationsTableFilterComposer
         column: $table.updatedAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get nextAttemptAt =>
+      $composableBuilder(
+        column: $table.nextAttemptAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get failure => $composableBuilder(
+    column: $table.failure,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SyncOperationsTableOrderingComposer
@@ -10073,6 +10262,16 @@ class $$SyncOperationsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failure => $composableBuilder(
+    column: $table.failure,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncOperationsTableAnnotationComposer
@@ -10111,6 +10310,15 @@ class $$SyncOperationsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get nextAttemptAt =>
+      $composableBuilder(
+        column: $table.nextAttemptAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get failure =>
+      $composableBuilder(column: $table.failure, builder: (column) => column);
 }
 
 class $$SyncOperationsTableTableManager
@@ -10158,6 +10366,8 @@ class $$SyncOperationsTableTableManager
                 Value<int> attemptCount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<String?> failure = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOperationsCompanion(
                 id: id,
@@ -10168,6 +10378,8 @@ class $$SyncOperationsTableTableManager
                 attemptCount: attemptCount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                nextAttemptAt: nextAttemptAt,
+                failure: failure,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10180,6 +10392,8 @@ class $$SyncOperationsTableTableManager
                 Value<int> attemptCount = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<String?> failure = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOperationsCompanion.insert(
                 id: id,
@@ -10190,6 +10404,8 @@ class $$SyncOperationsTableTableManager
                 attemptCount: attemptCount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                nextAttemptAt: nextAttemptAt,
+                failure: failure,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

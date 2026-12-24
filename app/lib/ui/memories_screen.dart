@@ -7,6 +7,7 @@ import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'day_screen.dart';
+import 'sync_state_label.dart';
 import 'widgets.dart';
 
 final memorySearchFocusProvider = Provider<FocusNode>((ref) {
@@ -269,6 +270,7 @@ class _MemoryRow extends StatelessWidget {
                       formatDay(entry.day, l10n.localeName),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    SyncStateLabel.entry(entry.id),
                   ],
                 ),
               ),
