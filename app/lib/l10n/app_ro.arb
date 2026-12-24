@@ -192,5 +192,14 @@
   "syncNeedsAttention": "Necesită atenție",
   "syncFailedBanner": "Unele modificări nu au putut fi sincronizate. {reason}",
   "@syncFailedBanner": { "placeholders": { "reason": { "type": "String" } } },
-  "syncRetry": "Încearcă din nou"
+  "syncRetry": "Încearcă din nou",
+  "filterDates": "Perioadă",
+  "filterAuthor": "Autor",
+  "filterAnyAuthor": "Oricine",
+  "filterVisibility": "Vizibilitate",
+  "filterAnyVisibility": "Orice vizibilitate",
+  "filterHasPhotos": "Cu fotografii",
+  "filterMilestones": "Momente importante",
+  "clearFilters": "Șterge filtrele",
+  "noResults": "Nicio amintire nu se potrivește căutării."
 }

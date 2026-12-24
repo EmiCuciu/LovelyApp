@@ -12,6 +12,13 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
+typedef ExportSaver = Future<String?> Function(String content, AppData data);
+
+final exportSaverProvider = Provider<ExportSaver>(
+  (ref) =>
+      (content, data) => saveExportFile(content, data),
+);
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -42,7 +49,11 @@ class SettingsScreen extends ConsumerWidget {
 
     Future<void> exportArchive() async {
       try {
-        final path = await saveExportFile(data.encode(), data);
+        final visible = ref.read(exportDataProvider);
+        final path = await ref.read(exportSaverProvider)(
+          visible.encode(),
+          visible,
+        );
         if (path != null && context.mounted) {
           ScaffoldMessenger.of(
             context,

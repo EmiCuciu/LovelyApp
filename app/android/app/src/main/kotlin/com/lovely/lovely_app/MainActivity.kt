@@ -2,6 +2,7 @@ package com.lovely.lovely_app
 
 import android.app.Activity
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -70,20 +71,29 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun copyExport(export: PendingExport, target: Uri) {
+        val createdByDialog = documentSize(target) == 0L
         try {
-            val output = checkNotNull(contentResolver.openOutputStream(target))
+            val output = checkNotNull(contentResolver.openOutputStream(target, "wt"))
             output.use { sink -> export.source.inputStream().use { it.copyTo(sink) } }
             val savedName = displayName(target) ?: export.name
             runOnUiThread { export.result.success(savedName) }
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(contentResolver, target) }
+            if (createdByDialog) {
+                runCatching { DocumentsContract.deleteDocument(contentResolver, target) }
+            }
             runOnUiThread { export.result.error(EXPORT_ERROR, error.message, null) }
         }
     }
 
-    private fun displayName(uri: Uri): String? = runCatching {
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    private fun displayName(uri: Uri): String? =
+        queryDocument(uri, OpenableColumns.DISPLAY_NAME) { it.getString(0) }
+
+    private fun documentSize(uri: Uri): Long? =
+        queryDocument(uri, OpenableColumns.SIZE) { if (it.isNull(0)) null else it.getLong(0) }
+
+    private fun <T> queryDocument(uri: Uri, column: String, read: (Cursor) -> T?): T? = runCatching {
+        contentResolver.query(uri, arrayOf(column), null, null, null)
+            ?.use { if (it.moveToFirst()) read(it) else null }
     }.getOrNull()
 
     private fun setSecureWindow(secure: Boolean) {

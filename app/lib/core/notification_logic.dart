@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart' show Locale;
 
+import '../data/local/ids.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import 'date_logic.dart';
+import 'memory_access.dart';
 
 /// The five gentle notification categories from APP_DESIGN.md §15.
 ///
@@ -240,6 +242,7 @@ List<ScheduledNotification> buildScheduledNotifications(
   int horizonDays = 7,
   int reminderHour = 9,
   bool syncNeedsAttention = false,
+  String currentUserId = localProfileId,
 }) {
   final config = settings ?? data.settings.notifications;
   final hour = reminderHour.clamp(0, 23);
@@ -263,9 +266,14 @@ List<ScheduledNotification> buildScheduledNotifications(
   for (var offset = 0; offset <= horizonDays; offset++) {
     final day = today.add(Duration(days: offset));
     final dayText = dateOnlyText(day);
+    final visible = visibleAppData(
+      data,
+      currentUserId: currentUserId,
+      today: day,
+    );
 
     if (config.isEnabled(NotificationCategory.capsuleReady)) {
-      for (final entry in data.entries) {
+      for (final entry in visible.entries) {
         if (entry.isDeleted ||
             entry.kind != EntryKind.capsule ||
             data.openedCapsules.contains(entry.id)) {
@@ -298,7 +306,7 @@ List<ScheduledNotification> buildScheduledNotifications(
     }
 
     if (config.isEnabled(NotificationCategory.milestoneUpcoming)) {
-      for (final entry in data.entries) {
+      for (final entry in visible.entries) {
         if (entry.isDeleted || entry.kind != EntryKind.milestone) continue;
         if (daysUntilNext(entry, day) == 1) {
           add(
@@ -311,7 +319,10 @@ List<ScheduledNotification> buildScheduledNotifications(
     }
 
     if (config.isEnabled(NotificationCategory.onThisDay) &&
-        memoriesOnThisDay(data.entries, day).isNotEmpty) {
+        memoriesOnThisDay(
+          visible.entries.where((entry) => !entry.isDeleted),
+          day,
+        ).isNotEmpty) {
       add(
         NotificationCategory.onThisDay,
         dayText,
@@ -345,6 +356,7 @@ List<ScheduledNotification> dueInAppReminders(
   required AppLocalizations l10n,
   NotificationSettings? settings,
   bool syncNeedsAttention = false,
+  String currentUserId = localProfileId,
 }) {
   final startOfToday = DateTime(now.year, now.month, now.day);
   final all = buildScheduledNotifications(
@@ -354,6 +366,7 @@ List<ScheduledNotification> dueInAppReminders(
     settings: settings,
     horizonDays: 0,
     syncNeedsAttention: syncNeedsAttention,
+    currentUserId: currentUserId,
   );
   return all
       .where((notification) => !notification.scheduledAt.isAfter(now))

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'day_screen.dart';
@@ -44,8 +45,9 @@ class CalendarScreen extends ConsumerWidget {
     final offset = first.weekday - 1;
     final today = ref.watch(todayProvider);
     final todayKey = dayKey(today);
+    final access = ref.watch(entryAccessProvider);
     final photoEntries = entries
-        .where((entry) => isCapsuleRevealed(entry, data.openedCapsules, today))
+        .where((entry) => access(entry) == MemoryAccess.readable)
         .toList();
 
     final upcoming =

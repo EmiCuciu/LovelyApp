@@ -236,11 +236,14 @@ Workflow-ul se oprește dacă lipsește un secret sau variabila. După fiecare r
 
 **O singură dată:** un build semnat cu cheia de debug (de exemplu un release local mai vechi) nu poate fi actualizat cu APK-ul semnat cu cheia de upload. Buildurile de dinainte de #31 salvează exportul în spațiul privat al aplicației, unde nu îl poți deschide, deci **nu** dezinstala înainte de acești pași:
 
+Toate comenzile se rulează din directorul `app/`. Dacă buildul nou nu se construiește, nu se instalează sau nu pornește, **nu dezinstala și nu șterge datele aplicației**.
+
 1. Pe același PC care a semnat buildul vechi, construiește din codul actual un APK semnat tot cu cheia de debug: `flutter build apk --debug --dart-define-from-file=env/test.json` (folosește fișierul `env` al buildului vechi).
 2. Instalează-l **peste** cel vechi, fără dezinstalare: `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Dacă instalarea este refuzată, oprește-te și nu dezinstala.
 3. În aplicație apasă **export** și alege în dialog un loc al tău (de exemplu Downloads sau Drive).
-4. Deschide ZIP-ul și verifică jurnalul și fotografiile.
-5. Abia apoi dezinstalează buildul vechi (dezinstalarea șterge datele locale) și instalează APK-ul nou.
+4. Copiază ZIP-ul pe alt dispozitiv (de exemplu PC-ul), deschide-l acolo și verifică jurnalul și fotografiile.
+5. Exportul **nu** include conținutul ascuns pentru tine (de exemplu capsulele partenerului încă nedezvăluite), iar dezinstalarea îl șterge de pe telefon. Dacă vrei să-l păstrezi, nu dezinstala încă.
+6. Abia apoi dezinstalează buildul vechi (dezinstalarea șterge datele locale) și instalează APK-ul nou.
 
 Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console sau de primul APK distribuit direct.
 

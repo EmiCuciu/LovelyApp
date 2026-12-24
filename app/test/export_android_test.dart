@@ -1,9 +1,11 @@
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/export_io.dart';
+import 'package:lovely_app/data/models.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 void main() {
@@ -62,6 +64,43 @@ void main() {
     );
     expect(temp.listSync(), isEmpty);
   });
+
+  test('Android removes leftover exports before the next one', () async {
+    File('${temp.path}/lovely-export-1.zip').writeAsBytesSync([1]);
+    final other = File('${temp.path}/keep.zip')..writeAsBytesSync([1]);
+    messenger.setMockMethodCallHandler(exportChannel, (call) async => null);
+
+    await saveExportFile('{}', null, true);
+
+    expect(temp.listSync().map((item) => item.uri), [other.uri]);
+  });
+
+  test('Android removes its copy when building the ZIP fails', () async {
+    final data = AppData(
+      entries: [
+        MemoryEntry(
+          id: 'broken',
+          day: '2026-12-12',
+          photos: _UnreadablePhotos(),
+          createdAt: DateTime.utc(2026, 12, 12),
+        ),
+      ],
+    );
+
+    await expectLater(saveExportFile('{}', data, true), throwsStateError);
+    expect(temp.listSync(), isEmpty);
+  });
+}
+
+class _UnreadablePhotos extends ListBase<String> {
+  @override
+  int length = 1;
+
+  @override
+  String operator [](int index) => throw StateError('unreadable');
+
+  @override
+  void operator []=(int index, String value) {}
 }
 
 class _TemporaryPathProvider extends PathProviderPlatform {
