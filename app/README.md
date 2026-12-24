@@ -48,7 +48,8 @@ private service key never ships in `app/`.
 `flutter build apk --release` signs with the key described in `android/key.properties`
 (`../docs/OWNER_SETUP.md` §8.2). Without that file the APK is unsigned and cannot be
 installed; to try a release build on a device, create the file first. The `release`
-workflow takes the build number from the Actions run number.
+workflow takes the build number from the Actions run number. It publishes a GitHub Release
+for a `v*` tag (`../docs/OWNER_SETUP.md` §9.1); a manual run is a dry run.
 
 ## Windows release
 

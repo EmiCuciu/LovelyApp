@@ -2,18 +2,25 @@ name: checks
 
 on:
   push:
+    branches:
+      - '**'
     paths:
       - 'supabase/**'
       - 'app/**'
       - 'ops/**'
       - 'docs/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/release.yml'
   pull_request:
     paths:
       - 'supabase/**'
       - 'app/**'
       - 'ops/**'
       - 'docs/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -44,6 +51,9 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
+      - name: Test the release scripts
+        shell: pwsh
+        run: ../ops/release/tests.ps1
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build apk --release

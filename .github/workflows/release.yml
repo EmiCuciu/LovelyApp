@@ -10,8 +10,42 @@ permissions:
   contents: read
 
 jobs:
+  notes:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: release
+        shell: pwsh
+        run: |
+          . ./ops/release/lib.ps1
+          $tag = $env:GITHUB_REF_NAME
+          if ($env:GITHUB_EVENT_NAME -ne 'push') {
+            $declared = (Select-String -Path app/pubspec.yaml -Pattern '^version:\s*(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
+            $tag = "v$declared-dryrun"
+          }
+          $release = Get-ReleaseVersion $tag app/pubspec.yaml
+          Get-ReleaseNotes $release.Base CHANGELOG.md | Set-Content -Path release-notes.md
+          "version=$($release.Version)" >> $env:GITHUB_OUTPUT
+          "prerelease=$($release.IsPrerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lovely-release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  checks:
+    needs: notes
+    uses: ./.github/workflows/checks.yml
+
   build:
+    needs: [notes, checks]
     runs-on: windows-latest
+    environment: ${{ github.event_name == 'push' && 'production' || '' }}
     defaults:
       run:
         working-directory: app
@@ -34,20 +68,20 @@ jobs:
 
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter test
 
-      # The generated file stays in $RUNNER_TEMP and is never printed. Both
-      # values are masked before anything else runs, and the step fails when a
-      # secret is missing instead of shipping a production build without a
-      # backend.
       - name: Prepare production configuration
         shell: pwsh
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_PROD_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PROD_ANON_KEY }}
+          SUPABASE_URL: ${{ github.event_name == 'push' && secrets.SUPABASE_PROD_URL || '' }}
+          SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && secrets.SUPABASE_PROD_ANON_KEY || '' }}
         run: |
-          Write-Host "::add-mask::$env:SUPABASE_URL"
-          Write-Host "::add-mask::$env:SUPABASE_ANON_KEY"
+          if ($env:GITHUB_EVENT_NAME -ne 'push') {
+            $env:SUPABASE_URL = 'https://example.supabase.co'
+            $env:SUPABASE_ANON_KEY = 'dry-run'
+          } else {
+            Write-Host "::add-mask::$env:SUPABASE_URL"
+            Write-Host "::add-mask::$env:SUPABASE_ANON_KEY"
+          }
           if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:SUPABASE_ANON_KEY)) {
             throw 'SUPABASE_PROD_URL and SUPABASE_PROD_ANON_KEY secrets are required for release builds.'
           }
@@ -63,19 +97,36 @@ jobs:
       - name: Prepare Android signing
         shell: pwsh
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_SYMBOLS_PASSWORD: ${{ secrets.ANDROID_SYMBOLS_PASSWORD }}
-          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+          ANDROID_KEYSTORE_BASE64: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_SYMBOLS_PASSWORD: ${{ github.event_name == 'push' && secrets.ANDROID_SYMBOLS_PASSWORD || '' }}
+          ANDROID_SIGNER_SHA256: ${{ github.event_name == 'push' && vars.ANDROID_SIGNER_SHA256 || '' }}
         run: |
+          $keystore = Join-Path $env:RUNNER_TEMP 'upload.jks'
+          if ($env:GITHUB_EVENT_NAME -ne 'push') {
+            $keytool = Join-Path $env:JAVA_HOME 'bin/keytool.exe'
+            $password = [guid]::NewGuid().ToString('N')
+            $certificate = Join-Path $env:RUNNER_TEMP 'dry-run.der'
+            & $keytool -genkeypair -keystore $keystore -alias dry-run -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Dry Run' -storepass $password -keypass $password
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the dry-run key.' }
+            & $keytool -exportcert -keystore $keystore -alias dry-run -storepass $password -file $certificate
+            if ($LASTEXITCODE -ne 0) { throw 'Could not export the dry-run certificate.' }
+            $env:ANDROID_KEYSTORE_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($keystore))
+            $env:ANDROID_KEYSTORE_PASSWORD = $password
+            $env:ANDROID_KEY_ALIAS = 'dry-run'
+            $env:ANDROID_KEY_PASSWORD = $password
+            $env:ANDROID_SYMBOLS_PASSWORD = $password
+            $env:ANDROID_SIGNER_SHA256 = (Get-FileHash $certificate -Algorithm SHA256).Hash
+            "ANDROID_SYMBOLS_PASSWORD=$password" >> $env:GITHUB_ENV
+          }
           $missing = 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD', 'ANDROID_SYMBOLS_PASSWORD', 'ANDROID_SIGNER_SHA256' |
             Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
           if ($missing) {
             throw "Missing Actions secrets or variables for release signing: $($missing -join ', ') (docs/OWNER_SETUP.md section 8.2)."
           }
-          $keystore = Join-Path $env:RUNNER_TEMP 'upload.jks'
+          "EXPECTED_SIGNER_SHA256=$env:ANDROID_SIGNER_SHA256" >> $env:GITHUB_ENV
           [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:ANDROID_KEYSTORE_BASE64))
           function ConvertTo-PropertyValue($value) { $value.Replace('\', '\\') }
           @(
@@ -91,23 +142,19 @@ jobs:
 
       - name: Verify Android signature
         shell: pwsh
-        env:
-          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
         run: |
+          . ../ops/release/lib.ps1
           $buildTools = Get-ChildItem "$env:ANDROID_HOME/build-tools" | Sort-Object { [version]($_.Name -replace '-.*') } | Select-Object -Last 1
           $certificates = & "$($buildTools.FullName)/apksigner.bat" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
           if ($LASTEXITCODE -ne 0) { throw 'The release APK is not signed.' }
-          $actual = @($certificates | Select-String 'certificate SHA-256 digest: ([0-9a-f]{64})' | ForEach-Object { $_.Matches[0].Groups[1].Value })
-          $expected = ($env:ANDROID_SIGNER_SHA256 -replace '[:\s]').ToLowerInvariant()
-          if ($actual.Count -ne 1 -or $actual[0] -ne $expected) {
-            throw 'The APK signer does not match the ANDROID_SIGNER_SHA256 repository variable.'
-          }
+          Assert-ApkSigner $certificates $env:EXPECTED_SIGNER_SHA256
 
       - name: Encrypt Android symbols
         shell: pwsh
         env:
-          ANDROID_SYMBOLS_PASSWORD: ${{ secrets.ANDROID_SYMBOLS_PASSWORD }}
+          SYMBOLS_PASSWORD_SECRET: ${{ github.event_name == 'push' && secrets.ANDROID_SYMBOLS_PASSWORD || '' }}
         run: |
+          if ($env:SYMBOLS_PASSWORD_SECRET) { $env:ANDROID_SYMBOLS_PASSWORD = $env:SYMBOLS_PASSWORD_SECRET }
           7z a -mhe=on "-p$env:ANDROID_SYMBOLS_PASSWORD" build/android-symbols.7z ./build/symbols ./build/app/outputs/mapping/release/mapping.txt
           if ($LASTEXITCODE -ne 0) { throw 'Could not archive the Android symbols.' }
 
@@ -119,27 +166,38 @@ jobs:
         shell: pwsh
         run: ./windows/installer/build-installer.ps1 -BuildNumber ${{ github.run_number }}
 
-      - name: Upload Android artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: lovely-android
-          path: app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+      - name: Assemble release assets
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.notes.outputs.version }}
+        run: |
+          . ../ops/release/lib.ps1
+          $installer = (Get-Item build/installer/VarvaraEmi-Setup-*.exe).FullName
+          New-ReleaseAssets build/app/outputs/flutter-apk/app-release.apk $installer "VarvaraEmi-$env:RELEASE_VERSION.${{ github.run_number }}.apk" build/release
+          Get-Content build/release/SHA256SUMS.txt
 
       - name: Upload Android symbols
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: lovely-android-symbols
           path: app/build/android-symbols.7z
           if-no-files-found: error
 
-      - name: Upload Windows artifact
+      - name: Upload release assets
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: lovely-windows
-          path: |
-            app/build/installer/*.exe
-            app/build/installer/*.sha256
+          name: lovely-release
+          path: app/build/release/
+          if-no-files-found: error
+
+      - name: Upload dry-run checksums
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovely-dry-run-checksums
+          path: app/build/release/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Remove signing material
@@ -154,3 +212,30 @@ jobs:
           if ($env:APP_ENV_FILE -and (Test-Path $env:APP_ENV_FILE)) {
             Remove-Item $env:APP_ENV_FILE -Force
           }
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [notes, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lovely-release
+          path: assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lovely-release-notes
+
+      - name: Verify checksums
+        working-directory: assets
+        run: sha256sum --check --strict SHA256SUMS.txt
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.notes.outputs.prerelease }}
+        run: gh release create "$GITHUB_REF_NAME" assets/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md --prerelease="$PRERELEASE"

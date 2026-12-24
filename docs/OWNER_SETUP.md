@@ -209,7 +209,12 @@ keyPassword=<PAROLA_CHEIE>
 
 Nu publica acest fișier. Fără el, `flutter build apk --release` produce un APK **nesemnat**, care nu se poate instala.
 
-Pentru workflow-ul `release` adaugă în GitHub → Settings → Secrets and variables → Actions:
+Pentru workflow-ul `release` creează **înainte de primul tag** environment-ul `production` în GitHub → Settings → Environments:
+
+1. **Required reviewers:** tu (owner). Fiecare release așteaptă aprobarea ta.
+2. **Deployment branches and tags** → *Selected branches and tags* → regulă de tip **tag** `v*`.
+
+Dacă environment-ul nu există, GitHub îl creează singur **fără protecție**. Adaugă apoi, ca **environment secrets** în `production`:
 
 | Secret | Valoare |
 |---|---|
@@ -219,7 +224,7 @@ Pentru workflow-ul `release` adaugă în GitHub → Settings → Secrets and var
 | `ANDROID_KEY_PASSWORD` | parola cheii |
 | `ANDROID_SYMBOLS_PASSWORD` | parolă separată, lungă și aleatoare, pentru arhiva de simboluri |
 
-Adaugă și **variabila** de repository (tab-ul *Variables*) `ANDROID_SIGNER_SHA256`: amprenta SHA-256 a certificatului de upload, cu sau fără `:`. Workflow-ul verifică APK-ul semnat cu ea.
+Adaugă și **variabila** de repository (Settings → Secrets and variables → Actions → *Variables*) `ANDROID_SIGNER_SHA256`: amprenta SHA-256 a certificatului de upload, cu sau fără `:`. Workflow-ul verifică APK-ul semnat cu ea.
 
 ```powershell
 keytool -list -v -keystore C:\SecureKeys\lovely-upload.jks -alias lovely-upload
@@ -227,10 +232,10 @@ gh variable set ANDROID_SIGNER_SHA256 --body "<SHA256>"
 ```
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\SecureKeys\lovely-upload.jks')) | gh secret set ANDROID_KEYSTORE_BASE64
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\SecureKeys\lovely-upload.jks')) | gh secret set ANDROID_KEYSTORE_BASE64 --env production
 ```
 
-Workflow-ul folosește pentru backend secretele `SUPABASE_PROD_URL` și `SUPABASE_PROD_ANON_KEY`.
+Workflow-ul folosește pentru backend secretele de repository `SUPABASE_PROD_URL` și `SUPABASE_PROD_ANON_KEY`; lasă-le la nivel de repository, le folosește și `supabase-keepalive`.
 
 Workflow-ul se oprește dacă lipsește un secret sau variabila. După fiecare release descarcă artefactul `lovely-android-symbols` (arhivă 7z criptată cu `ANDROID_SYMBOLS_PASSWORD`, expiră odată cu artefactele Actions) și păstrează-l privat: fără el nu poți citi stack trace-urile din acel build (`flutter symbolize`). Deoarece repository-ul este public, parola trebuie să fie generată aleator și păstrată în password manager.
 
@@ -261,15 +266,22 @@ Distribuția V1 este un installer descărcabil din GitHub Releases (2026-12-19, 
 
 ### 9.1 Ce produce workflow-ul `release`
 
-Artefactul `lovely-windows` conține `VarvaraEmi-Setup-<versiune>.exe` și suma lui de control `.sha256`. Versiunea vine din `app/pubspec.yaml` plus numărul rulării; crește versiunea din `pubspec.yaml` înainte de fiecare release. Workflow-ul nu creează singur GitHub Release. Pune întâi tag-ul pe commitul dorit și trimite-l (asta pornește workflow-ul), apoi descarcă artefactul **din acea rulare** și atașează ambele fișiere.
+La un tag `v*`, workflow-ul rulează verificările, construiește buildurile și, după aprobarea ta în environment-ul `production`, publică un GitHub Release cu `VarvaraEmi-<versiune>.<rulare>.apk`, `VarvaraEmi-Setup-<versiune>.<rulare>.exe` și `SHA256SUMS.txt`. Un tag cu sufix (de exemplu `v1.0.0-rc.1`) devine *pre-release*.
+
+Înainte de fiecare release:
+
+- `version` din `app/pubspec.yaml` trebuie să fie egală cu numărul din tag (fără sufix);
+- `CHANGELOG.md` trebuie să aibă secțiunea `## <versiune>` (fără sufix); textul ei devine notele release-ului.
 
 ```powershell
-git tag v1.0.0 <COMMIT>
-git push origin v1.0.0
-gh run list --workflow release --branch v1.0.0
-gh run download <RUN_ID> --name lovely-windows --dir release-windows
-gh release create v1.0.0 --verify-tag release-windows\VarvaraEmi-Setup-*
+git tag v1.0.0-rc.1 <COMMIT>
+git push origin v1.0.0-rc.1
+gh run list --workflow release
 ```
+
+Aprobă rularea în Actions (*Review deployments*). Nu muta și nu refolosi un tag publicat.
+
+*Run workflow* (`gh workflow run release.yml --ref <branch>`) este doar un **dry run**: folosește o cheie Android de unică folosință și un backend fictiv, nu citește secretele, nu publică nimic și păstrează doar sumele de control.
 
 Local (cu Inno Setup 6 instalat și `OPENSSL_ROOT_DIR` setat ca în `app/windows/setup-openssl.ps1`): `flutter build windows --release --dart-define-from-file=<fișier>`, apoi `./windows/installer/build-installer.ps1` din `app/`.
 
@@ -280,6 +292,8 @@ Nu există certificat de semnare (unul cumpărat are cost), deci Windows SmartSc
 ```powershell
 Get-FileHash .\VarvaraEmi-Setup-<versiune>.exe -Algorithm SHA256
 ```
+
+Compară rezultatul cu linia fișierului din `SHA256SUMS.txt`.
 
 Pe un PC cu **Smart App Control** activ, installerul nesemnat este blocat fără opțiunea „Run anyway”.
 
