@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/notification_logic.dart';
+import 'package:lovely_app/data/local/ids.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 
@@ -343,6 +344,41 @@ void main() {
         NotificationCategory.perspectivesReady,
         NotificationCategory.onThisDay,
       ]);
+    });
+  });
+
+  test('partner content the member cannot read never schedules', () {
+    MemoryEntry partner(EntryKind kind, Visibility visibility) => MemoryEntry(
+      id: '${kind.name}-${visibility.name}',
+      day: '2026-12-14',
+      authorId: localPartnerProfileId,
+      kind: kind,
+      visibility: visibility,
+      revealDate: kind == EntryKind.capsule ? '2026-12-14' : null,
+      createdAt: DateTime(2026),
+    );
+    List<ScheduledNotification> schedule(Visibility visibility) =>
+        buildScheduledNotifications(
+          AppData(
+            entries: [
+              partner(EntryKind.capsule, visibility),
+              partner(EntryKind.milestone, visibility),
+            ],
+          ),
+          now: DateTime(2026, 12, 12),
+          l10n: en,
+          settings: const NotificationSettings(
+            categories: {
+              NotificationCategory.capsuleReady: true,
+              NotificationCategory.milestoneUpcoming: true,
+            },
+          ),
+        );
+
+    expect(schedule(Visibility.private), isEmpty);
+    expect(schedule(Visibility.shared).map((item) => item.category).toSet(), {
+      NotificationCategory.capsuleReady,
+      NotificationCategory.milestoneUpcoming,
     });
   });
 

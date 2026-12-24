@@ -43,13 +43,13 @@ jobs:
       - name: Prepare production configuration
         shell: pwsh
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROD_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PROD_ANON_KEY }}
         run: |
           Write-Host "::add-mask::$env:SUPABASE_URL"
           Write-Host "::add-mask::$env:SUPABASE_ANON_KEY"
           if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:SUPABASE_ANON_KEY)) {
-            throw 'SUPABASE_URL and SUPABASE_ANON_KEY secrets are required for release builds.'
+            throw 'SUPABASE_PROD_URL and SUPABASE_PROD_ANON_KEY secrets are required for release builds.'
           }
           $config = [ordered]@{
             SUPABASE_URL      = $env:SUPABASE_URL
@@ -60,9 +60,56 @@ jobs:
           Set-Content -Path $path -Value $config -Encoding utf8NoBOM
           "APP_ENV_FILE=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8NoBOM
 
+      - name: Prepare Android signing
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SYMBOLS_PASSWORD: ${{ secrets.ANDROID_SYMBOLS_PASSWORD }}
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          $missing = 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD', 'ANDROID_SYMBOLS_PASSWORD', 'ANDROID_SIGNER_SHA256' |
+            Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+          if ($missing) {
+            throw "Missing Actions secrets or variables for release signing: $($missing -join ', ') (docs/OWNER_SETUP.md section 8.2)."
+          }
+          $keystore = Join-Path $env:RUNNER_TEMP 'upload.jks'
+          [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:ANDROID_KEYSTORE_BASE64))
+          function ConvertTo-PropertyValue($value) { $value.Replace('\', '\\') }
+          @(
+            "storeFile=$(ConvertTo-PropertyValue $keystore)"
+            "storePassword=$(ConvertTo-PropertyValue $env:ANDROID_KEYSTORE_PASSWORD)"
+            "keyAlias=$(ConvertTo-PropertyValue $env:ANDROID_KEY_ALIAS)"
+            "keyPassword=$(ConvertTo-PropertyValue $env:ANDROID_KEY_PASSWORD)"
+          ) | Set-Content -Path android/key.properties -Encoding latin1
+
       - name: Build Android release
         shell: pwsh
-        run: flutter build apk --release --dart-define-from-file="$env:APP_ENV_FILE"
+        run: flutter build apk --release --build-number=${{ github.run_number }} --obfuscate --split-debug-info=build/symbols --dart-define-from-file="$env:APP_ENV_FILE"
+
+      - name: Verify Android signature
+        shell: pwsh
+        env:
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          $buildTools = Get-ChildItem "$env:ANDROID_HOME/build-tools" | Sort-Object { [version]($_.Name -replace '-.*') } | Select-Object -Last 1
+          $certificates = & "$($buildTools.FullName)/apksigner.bat" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+          if ($LASTEXITCODE -ne 0) { throw 'The release APK is not signed.' }
+          $actual = @($certificates | Select-String 'certificate SHA-256 digest: ([0-9a-f]{64})' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+          $expected = ($env:ANDROID_SIGNER_SHA256 -replace '[:\s]').ToLowerInvariant()
+          if ($actual.Count -ne 1 -or $actual[0] -ne $expected) {
+            throw 'The APK signer does not match the ANDROID_SIGNER_SHA256 repository variable.'
+          }
+
+      - name: Encrypt Android symbols
+        shell: pwsh
+        env:
+          ANDROID_SYMBOLS_PASSWORD: ${{ secrets.ANDROID_SYMBOLS_PASSWORD }}
+        run: |
+          7z a -mhe=on "-p$env:ANDROID_SYMBOLS_PASSWORD" build/android-symbols.7z ./build/symbols ./build/app/outputs/mapping/release/mapping.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive the Android symbols.' }
 
       - name: Build Windows release
         shell: pwsh
@@ -75,12 +122,24 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+      - name: Upload Android symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovely-android-symbols
+          path: app/build/android-symbols.7z
+          if-no-files-found: error
+
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: lovely-windows
           path: app/build/windows/x64/runner/Release/
           if-no-files-found: error
+
+      - name: Remove signing material
+        if: always()
+        shell: pwsh
+        run: Remove-Item android/key.properties, (Join-Path $env:RUNNER_TEMP 'upload.jks') -Force -ErrorAction SilentlyContinue
 
       - name: Remove production configuration
         if: always()

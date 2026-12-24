@@ -644,4 +644,31 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get syncRetry => 'Încearcă din nou';
+
+  @override
+  String get filterDates => 'Perioadă';
+
+  @override
+  String get filterAuthor => 'Autor';
+
+  @override
+  String get filterAnyAuthor => 'Oricine';
+
+  @override
+  String get filterVisibility => 'Vizibilitate';
+
+  @override
+  String get filterAnyVisibility => 'Orice vizibilitate';
+
+  @override
+  String get filterHasPhotos => 'Cu fotografii';
+
+  @override
+  String get filterMilestones => 'Momente importante';
+
+  @override
+  String get clearFilters => 'Șterge filtrele';
+
+  @override
+  String get noResults => 'Nicio amintire nu se potrivește căutării.';
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/app_error.dart';
+import '../../core/memory_access.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
@@ -78,7 +79,7 @@ class OutboxReader {
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) return const OutboxTask();
     final milestone = await _milestoneRow(id);
-    if (milestone != null && !_isOwn(row.authorId, session)) {
+    if (milestone != null && !isOwnMemory(row.authorId, session.userId)) {
       return const OutboxTask(syncState: SyncStates.synced);
     }
     final title = milestone?.title ?? row.title;
@@ -146,7 +147,7 @@ class OutboxReader {
       _db.memoryEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (entry != null &&
-        (_isOwn(entry.authorId, session) ||
+        (isOwnMemory(entry.authorId, session.userId) ||
             entry.visibility != Visibility.shared)) {
       return const OutboxTask(syncState: SyncStates.synced);
     }
@@ -222,11 +223,8 @@ class OutboxReader {
     );
   }
 
-  bool _isOwn(String authorId, SyncSession session) =>
-      authorId == localProfileId || authorId == session.userId;
-
   void _requireOwn(String authorId, SyncSession session) {
-    if (!_isOwn(authorId, session)) {
+    if (!isOwnMemory(authorId, session.userId)) {
       throw const AppException(AppErrorCode.permissionDenied);
     }
   }

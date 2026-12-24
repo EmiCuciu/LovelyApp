@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
@@ -73,10 +74,9 @@ class DayDetail extends ConsumerWidget {
         .where((e) => occursOn(e, date))
         .toList();
     final photos = <({String? data, String? url})>[];
-    final revealedEntries = entries.where(
-      (entry) => isCapsuleRevealed(entry, data.openedCapsules, today),
-    );
-    for (final entry in revealedEntries) {
+    final access = ref.watch(entryAccessProvider);
+    bool readable(MemoryEntry entry) => access(entry) == MemoryAccess.readable;
+    for (final entry in entries.where(readable)) {
       for (final photo in entry.photos) {
         photos.add((data: photo, url: null));
       }
@@ -86,7 +86,7 @@ class DayDetail extends ConsumerWidget {
     }
 
     String profileLabel(String authorId) {
-      if (authorId == currentUserId) {
+      if (isOwnMemory(authorId, currentUserId)) {
         final name = currentProfile?.displayName.trim() ?? '';
         return name.isEmpty ? l10n.you : name;
       }
@@ -100,18 +100,22 @@ class DayDetail extends ConsumerWidget {
     }
 
     final myName = profileLabel(currentUserId);
-    final partnerName = profileLabel(partnerProfile?.id ?? '');
+    final partnerName = partnerProfile == null
+        ? l10n.partner
+        : profileLabel(partnerProfile.id);
     final mine = perspectives
-        .where((p) => p.authorId == currentUserId)
+        .where((p) => isOwnMemory(p.authorId, currentUserId))
         .toList();
     final theirs = perspectives
-        .where((p) => p.authorId != currentUserId)
+        .where((p) => !isOwnMemory(p.authorId, currentUserId))
         .toList();
     final myP = mine.isEmpty ? null : mine.first;
     final partnerP = theirs.isEmpty ? null : theirs.first;
 
-    final capsuleOpen =
+    final capsuleOpen = capsule != null && readable(capsule);
+    final capsuleSealed =
         capsule != null &&
+        !capsuleOpen &&
         isCapsuleRevealed(capsule, data.openedCapsules, today);
 
     return Column(
@@ -169,7 +173,9 @@ class DayDetail extends ConsumerWidget {
               else
                 for (final entry in note) ...[
                   SensitiveText(
-                    localizedEntryText(entry.body, entry.bodyKey, l10n),
+                    readable(entry)
+                        ? localizedEntryText(entry.body, entry.bodyKey, l10n)
+                        : l10n.sealed,
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -242,7 +248,7 @@ class DayDetail extends ConsumerWidget {
                           .markPerspectiveReady(day, currentUserId),
                 revealLabel: l10n.markReady,
               ),
-              if (myP != null) SyncStateLabel.perspective((day, currentUserId)),
+              if (myP != null) SyncStateLabel.perspective((day, myP.authorId)),
               const SizedBox(height: 10),
               _PerspectiveCard(
                 author: partnerName,
@@ -250,9 +256,7 @@ class DayDetail extends ConsumerWidget {
                     ? l10n.waitingForPartner(partnerName)
                     : localizedEntryText(partnerP.body, partnerP.bodyKey, l10n),
                 ready: partnerP?.ready ?? false,
-                visible:
-                    (partnerP?.revealedEarly ?? false) ||
-                    ((myP?.ready ?? false) && (partnerP?.ready ?? false)),
+                visible: isPartnerPerspectiveVisible(myP, partnerP),
               ),
             ],
           ),
@@ -284,7 +288,9 @@ class DayDetail extends ConsumerWidget {
                   l10n.capsuleRevealed,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ] else ...[
+              ] else if (capsuleSealed)
+                Text(l10n.sealed, style: Theme.of(context).textTheme.bodyMedium)
+              else ...[
                 Text(
                   capsule.revealDate == null
                       ? l10n.capsuleHidden

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/app_env.dart';
+import 'core/photo_picker.dart';
 import 'data/app_state.dart';
 import 'data/local/database.dart';
 import 'data/local/encryption/cipher_engine.dart';
@@ -18,6 +19,7 @@ import 'ui/startup_error_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  useSystemPhotoPicker();
   final environment = readAppEnvironment();
   if (!environment.hasConfig) {
     runApp(const StartupErrorApp());

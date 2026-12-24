@@ -637,4 +637,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncRetry => 'Try again';
+
+  @override
+  String get filterDates => 'Dates';
+
+  @override
+  String get filterAuthor => 'Author';
+
+  @override
+  String get filterAnyAuthor => 'Anyone';
+
+  @override
+  String get filterVisibility => 'Visibility';
+
+  @override
+  String get filterAnyVisibility => 'Any visibility';
+
+  @override
+  String get filterHasPhotos => 'Has photos';
+
+  @override
+  String get filterMilestones => 'Milestones';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noResults => 'No memories match your search.';
 }
