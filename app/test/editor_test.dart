@@ -283,8 +283,8 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextField).first, 'First date');
     await tester.tap(find.widgetWithText(ChoiceChip, 'yearly'));
-    await tester.ensureVisible(find.text('Save'));
-    await tester.tap(find.text('Save'));
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     await _flushWrites(container);
 
