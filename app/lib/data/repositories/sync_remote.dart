@@ -72,7 +72,68 @@ class ProfileUpsert extends PushMutation {
   final String locale;
 }
 
-/// The server side of the outbox. Every mutation is safe to send again, and
+class RemoteCursor {
+  const RemoteCursor(this.updatedAt, this.id);
+
+  final DateTime updatedAt;
+  final String id;
+}
+
+class RemoteEntry {
+  const RemoteEntry({
+    required this.id,
+    required this.authorId,
+    required this.localDate,
+    required this.createdAt,
+    required this.updatedAt,
+    this.kind = 'memory',
+    this.visibility = Visibility.shared,
+    this.sealedState,
+    this.revealDate,
+    this.revealedAt,
+    this.deletedAt,
+    this.purgedAt,
+    this.body,
+    this.title = '',
+    this.recurrence = 'none',
+    this.isMilestone = false,
+  });
+
+  final String id;
+  final String authorId;
+  final String localDate;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String kind;
+  final Visibility visibility;
+  final String? sealedState;
+  final String? revealDate;
+  final DateTime? revealedAt;
+  final DateTime? deletedAt;
+  final DateTime? purgedAt;
+  final String? body;
+  final String title;
+  final String recurrence;
+  final bool isMilestone;
+}
+
+class RemoteEntryRef {
+  const RemoteEntryRef(this.id, {required this.authorId, this.deletedAt});
+
+  final String id;
+  final String authorId;
+  final DateTime? deletedAt;
+}
+
+class RemoteCouple {
+  const RemoteCouple({this.name, this.anniversaryDate, required this.timezone});
+
+  final String? name;
+  final String? anniversaryDate;
+  final String timezone;
+}
+
+/// The server side of synchronization. Every mutation is safe to send again, and
 /// every method throws an `AppException` on failure.
 abstract class SyncRemote {
   Stream<void> get sessionChanges;
@@ -80,4 +141,24 @@ abstract class SyncRemote {
   Future<SyncSession?> session();
 
   Future<void> push(PushMutation mutation, SyncSession session);
+
+  Stream<void> changes(SyncSession session);
+
+  Future<List<RemoteEntry>> entriesSince(
+    SyncSession session,
+    RemoteCursor? after,
+    int limit,
+  );
+
+  Future<List<RemoteEntry>> entriesByIds(SyncSession session, List<String> ids);
+
+  Future<List<RemoteEntryRef>> visibleEntries(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<Profile>> profiles();
+
+  Future<RemoteCouple?> couple(SyncSession session);
 }

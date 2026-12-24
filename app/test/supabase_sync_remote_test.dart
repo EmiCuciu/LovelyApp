@@ -16,6 +16,32 @@ class _FakeGateway extends SupabaseGateway {
   String? userId = testUserId;
   String? coupleId = testCoupleId;
   Object? failure;
+  List<Map<String, dynamic>> entries = const [];
+  final filters = <String?>[];
+  Map<String, dynamic>? couple;
+
+  @override
+  Future<List<Map<String, dynamic>>> entryRows(
+    String coupleId, {
+    required String columns,
+    required List<String> orderBy,
+    int? limit,
+    String? anyOf,
+    List<String>? ids,
+    bool withoutPurged = false,
+  }) async {
+    if (failure case final error?) throw error;
+    filters.add(anyOf);
+    return entries;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> profileRows() async => [
+    {'id': testUserId, 'display_name': 'Emi', 'locale': 'ro'},
+  ];
+
+  @override
+  Future<Map<String, dynamic>?> coupleRow(String coupleId) async => couple;
 
   @override
   String? get currentUserId => userId;
@@ -135,5 +161,56 @@ void main() {
         ),
       ),
     );
+  });
+
+  test(
+    'pulled rows keep the locked body empty and follow the cursor',
+    () async {
+      gateway.entries = [
+        {
+          'id': 'entry-1',
+          'author_id': testUserId,
+          'kind': 'capsule',
+          'visibility': 'secret_capsule',
+          'sealed_state': null,
+          'reveal_date': '2027-01-01',
+          'revealed_at': null,
+          'created_at': '2026-12-01T10:00:00+00:00',
+          'updated_at': '2026-12-02T10:00:00.123456+00:00',
+          'deleted_at': null,
+          'purged_at': null,
+          'day_pages': {'local_date': '2026-12-01'},
+          'entry_bodies': null,
+        },
+      ];
+
+      final row = (await remote.entriesSince(_session, null, 10)).single;
+      await remote.entriesSince(
+        _session,
+        RemoteCursor(row.updatedAt, row.id),
+        10,
+      );
+
+      expect(row.body, isNull);
+      expect(row.visibility, Visibility.secretCapsule);
+      expect(row.localDate, '2026-12-01');
+      expect(gateway.filters, [
+        null,
+        'updated_at.gt."2026-12-02T10:00:00.123456Z",'
+            'and(updated_at.eq."2026-12-02T10:00:00.123456Z",id.gt.entry-1)',
+      ]);
+    },
+  );
+
+  test('profiles and the couple are mapped', () async {
+    expect((await remote.profiles()).single.displayName, 'Emi');
+    expect(await remote.couple(_session), isNull);
+
+    gateway.couple = {
+      'name': 'Us',
+      'anniversary_date': null,
+      'timezone': 'Europe/Bucharest',
+    };
+    expect((await remote.couple(_session))!.name, 'Us');
   });
 }

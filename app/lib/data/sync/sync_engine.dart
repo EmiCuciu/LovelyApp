@@ -15,17 +15,21 @@ import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
 import 'outbox_reader.dart';
 import 'sync_config.dart';
+import 'sync_pull.dart';
 
 const _permanentErrors = {
   AppErrorCode.permissionDenied,
   AppErrorCode.invalidData,
   AppErrorCode.notAMember,
+  AppErrorCode.entryPurged,
 };
 
 String syncKey(String entityType, String entityId) => '$entityType/$entityId';
 
 /// Pushes the outbox to the server, one request at a time and oldest entity
-/// first, retrying transient failures and parking permanent ones.
+/// first, retrying transient failures and parking permanent ones, then pulls
+/// server changes when asked to. Running both in one loop keeps a pull from
+/// overtaking a push.
 class SyncEngine {
   SyncEngine({
     required AppDatabase database,
@@ -34,11 +38,19 @@ class SyncEngine {
     this.config = const SyncConfig(),
     DateTime Function() clock = DateTime.now,
     Random? random,
+    Future<void> Function()? onPulled,
   }) : _db = database,
        _remote = remote,
        _connectivity = connectivity,
        _clock = clock,
        _random = random ?? Random(),
+       _onPulled = onPulled,
+       _pull = SyncPull(
+         database: database,
+         remote: remote,
+         config: config,
+         clock: clock,
+       ),
        _outbox = SyncQueueRepository(database),
        _reader = OutboxReader(database);
 
@@ -50,6 +62,8 @@ class SyncEngine {
   final Random _random;
   final SyncQueueRepository _outbox;
   final OutboxReader _reader;
+  final SyncPull _pull;
+  final Future<void> Function()? _onPulled;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
 
@@ -59,6 +73,9 @@ class SyncEngine {
   int _passFailures = 0;
   bool _again = false;
   bool _disposed = false;
+  bool _pullRequested = false;
+  StreamSubscription<void>? _changes;
+  String? _subscribedCouple;
 
   Future<void> start() async {
     _subscriptions.addAll([
@@ -79,7 +96,12 @@ class SyncEngine {
   Future<void> resume() async {
     if (_disposed) return;
     await _outbox.resetRetries();
-    await push();
+    await pull();
+  }
+
+  Future<void> pull() {
+    _pullRequested = true;
+    return push();
   }
 
   Future<void> retryFailed() async {
@@ -107,6 +129,7 @@ class SyncEngine {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
+    _unsubscribe();
     inFlight.dispose();
   }
 
@@ -115,6 +138,7 @@ class SyncEngine {
       _again = false;
       try {
         await _pass();
+        await _pullIfRequested();
         _passFailures = 0;
       } catch (error) {
         _report(error);
@@ -136,6 +160,36 @@ class SyncEngine {
       }
     }
     await _scheduleNext();
+  }
+
+  Future<void> _pullIfRequested() async {
+    if (!_pullRequested || _disposed || !await _connectivity.isOnline()) return;
+    final session = await _remote.session().timeout(config.requestTimeout);
+    if (_disposed) return;
+    if (session == null) return _unsubscribe();
+    _subscribe(session);
+    _pullRequested = false;
+    try {
+      if (await _pull.run(session) && !_disposed) await _onPulled?.call();
+    } catch (_) {
+      _pullRequested = true;
+      rethrow;
+    }
+  }
+
+  void _subscribe(SyncSession session) {
+    if (_subscribedCouple == session.coupleId) return;
+    _unsubscribe();
+    _subscribedCouple = session.coupleId;
+    _changes = _remote
+        .changes(session)
+        .listen((_) => unawaited(pull()), onError: _report);
+  }
+
+  void _unsubscribe() {
+    unawaited(_changes?.cancel());
+    _changes = null;
+    _subscribedCouple = null;
   }
 
   Future<List<List<SyncOperation>>> _queuedEntities() async {
@@ -258,5 +312,5 @@ class SyncEngine {
   }
 
   void _report(Object error) =>
-      debugPrint('Lovely: sync push failed: ${error.runtimeType}');
+      debugPrint('Lovely: sync failed: ${error.runtimeType}');
 }

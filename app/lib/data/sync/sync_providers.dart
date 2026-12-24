@@ -24,6 +24,7 @@ final syncEngineProvider = Provider<SyncEngine?>((ref) {
     remote: remote,
     connectivity: ref.watch(connectivityMonitorProvider),
     config: ref.watch(syncConfigProvider),
+    onPulled: () => ref.read(appDataProvider.notifier).reload(),
   );
   ref.onDispose(engine.dispose);
   return engine;

@@ -228,6 +228,20 @@ class AppDataNotifier extends Notifier<AppData> {
 
   void _set(AppData data) => state = data;
 
+  Future<void> reload() async {
+    while (ref.mounted) {
+      final writes = _writes;
+      await writes;
+      if (!ref.mounted) return;
+      final data = await loadAppData(_db);
+      if (!ref.mounted || !identical(writes, _writes)) continue;
+      if (data != null) {
+        _set(purgeExpiredTrashForDate(data, ref.read(clockProvider)()));
+      }
+      return;
+    }
+  }
+
   void _setSettings(AppSettings settings) {
     final next = state.withSettings(settings);
     _set(next);

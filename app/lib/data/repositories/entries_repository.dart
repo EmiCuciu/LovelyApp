@@ -66,7 +66,7 @@ class EntriesRepository {
   Future<void> deleteForever(String id, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
-      await _deleteEntryRows(id);
+      await removeRows(id);
       await _sync.enqueue(
         entityType: entityType,
         entityId: id,
@@ -81,7 +81,7 @@ class EntriesRepository {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       for (final id in ids) {
-        await _deleteEntryRows(id);
+        await removeRows(id);
         await _sync.enqueue(
           entityType: entityType,
           entityId: id,
@@ -470,7 +470,7 @@ class EntriesRepository {
         );
   }
 
-  Future<void> _deleteEntryRows(String id) async {
+  Future<void> removeRows(String id) async {
     await (_db.delete(
       _db.mediaAttachments,
     )..where((t) => t.entryId.equals(id))).go();

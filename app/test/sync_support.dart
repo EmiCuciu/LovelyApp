@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/connectivity_monitor.dart';
 
@@ -19,6 +20,80 @@ class FakeRemote implements SyncRemote {
   Future<void> Function(PushMutation mutation)? after;
   int active = 0;
   int maxActive = 0;
+  final rows = <String, RemoteEntry>{};
+  final hidden = <String>{};
+  final realtime = StreamController<void>.broadcast();
+  List<Profile> remoteProfiles = const [];
+  RemoteCouple? remoteCouple;
+  Object? pullFailure;
+  final cursors = <RemoteCursor?>[];
+
+  Iterable<RemoteEntry> get _visible =>
+      rows.values.where((row) => !hidden.contains(row.id)).toList()
+        ..sort((a, b) {
+          final time = a.updatedAt.compareTo(b.updatedAt);
+          return time != 0 ? time : a.id.compareTo(b.id);
+        });
+
+  @override
+  Stream<void> changes(SyncSession session) => realtime.stream;
+
+  @override
+  Future<List<RemoteEntry>> entriesSince(
+    SyncSession session,
+    RemoteCursor? after,
+    int limit,
+  ) async {
+    if (pullFailure case final error?) throw error;
+    cursors.add(after);
+    return _visible
+        .where(
+          (row) =>
+              after == null ||
+              row.updatedAt.isAfter(after.updatedAt) ||
+              (row.updatedAt == after.updatedAt &&
+                  row.id.compareTo(after.id) > 0),
+        )
+        .take(limit)
+        .toList();
+  }
+
+  @override
+  Future<List<RemoteEntry>> entriesByIds(
+    SyncSession session,
+    List<String> ids,
+  ) async => _visible.where((row) => ids.contains(row.id)).toList();
+
+  @override
+  Future<List<RemoteEntryRef>> visibleEntries(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async {
+    final live =
+        _visible
+            .where(
+              (row) =>
+                  row.purgedAt == null &&
+                  (afterId == null || row.id.compareTo(afterId) > 0),
+            )
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+    return [
+      for (final row in live.take(limit))
+        RemoteEntryRef(
+          row.id,
+          authorId: row.authorId,
+          deletedAt: row.deletedAt,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Profile>> profiles() async => remoteProfiles;
+
+  @override
+  Future<RemoteCouple?> couple(SyncSession session) async => remoteCouple;
 
   @override
   Stream<void> get sessionChanges => sessions.stream;

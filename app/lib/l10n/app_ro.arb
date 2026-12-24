@@ -186,6 +186,7 @@
   "errorUnknown": "Ceva nu a mers bine. Încearcă din nou.",
   "errorPermissionDenied": "Serverul nu a permis această modificare.",
   "errorInvalidData": "Serverul nu a putut accepta acest conținut.",
+  "errorEntryPurged": "Această amintire a fost ștearsă definitiv de pe alt dispozitiv. Copia ta rămâne doar pe acest dispozitiv.",
   "syncSavedOnDevice": "Salvat pe acest dispozitiv",
   "syncSyncing": "Se sincronizează",
   "syncSynced": "Sincronizat",

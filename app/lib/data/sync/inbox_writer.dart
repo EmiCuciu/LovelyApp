@@ -1,0 +1,377 @@
+import 'package:drift/drift.dart';
+
+import '../app_state.dart';
+import '../local/converters.dart';
+import '../local/database.dart';
+import '../models.dart';
+import '../repositories/day_pages_repository.dart';
+import '../repositories/entries_repository.dart';
+import '../repositories/profiles_repository.dart';
+import '../repositories/sync_remote.dart';
+import 'outbox_reader.dart';
+
+const _localAuthors = {localProfileId, localPartnerProfileId};
+
+class InboxResult {
+  const InboxResult({required this.changed, this.heldBack});
+
+  final bool changed;
+  final DateTime? heldBack;
+}
+
+/// Writes server rows into the local database without queueing them again. A
+/// row with a queued operation is never touched: it is reported as held back so
+/// that it is fetched again once the outbox or conflict handling resolved it.
+class InboxWriter {
+  InboxWriter(this._db, {DateTime Function() clock = DateTime.now})
+    : _clock = clock,
+      _days = DayPagesRepository(_db),
+      _entries = EntriesRepository(_db);
+
+  final AppDatabase _db;
+  final DateTime Function() _clock;
+  final DayPagesRepository _days;
+  final EntriesRepository _entries;
+
+  Future<DateTime?> cursor(SyncSession session) async {
+    final row = await (_db.select(
+      _db.syncCursors,
+    )..where((t) => t.scope.equals(_scope(session)))).getSingleOrNull();
+    return row == null ? null : DateTime.parse(row.updatedAt);
+  }
+
+  Future<void> saveCursor(SyncSession session, DateTime updatedAt) => _db
+      .into(_db.syncCursors)
+      .insertOnConflictUpdate(
+        SyncCursorsCompanion.insert(
+          scope: _scope(session),
+          updatedAt: updatedAt.toUtc().toIso8601String(),
+        ),
+      );
+
+  Future<InboxResult> apply(List<RemoteEntry> entries, SyncSession session) =>
+      _db.transaction(() async {
+        final queued = await _queued(EntriesRepository.entityType);
+        final queuedViews = await _queued(
+          EntriesRepository.perspectiveEntityType,
+        );
+        final aliases = await _aliases(session);
+        var changed = false;
+        DateTime? heldBack;
+        for (final remote in entries) {
+          final id = aliases[remote.id] ?? remote.id;
+          final applied = remote.kind == 'perspective'
+              ? await _applyPerspective(remote, id, session, queuedViews)
+              : queued.contains(id)
+              ? null
+              : await _applyEntry(remote, id, session);
+          if (applied == null) {
+            if (heldBack == null || remote.updatedAt.isBefore(heldBack)) {
+              heldBack = remote.updatedAt;
+            }
+          } else {
+            changed = changed || applied;
+          }
+        }
+        return InboxResult(changed: changed, heldBack: heldBack);
+      });
+
+  Future<List<String>> missing(
+    List<RemoteEntryRef> visible,
+    SyncSession session,
+  ) async {
+    final known = {
+      for (final row in await _db.select(_db.memoryEntries).get())
+        serverEntityId(row.id, session),
+      for (final row in await _db.select(_db.perspectives).get())
+        serverEntityId(row.id, session),
+      for (final id in await _queued(EntriesRepository.entityType))
+        serverEntityId(id, session),
+    };
+    return [
+      for (final entry in visible)
+        if (!known.contains(entry.id) &&
+            (entry.deletedAt == null || entry.authorId == session.userId))
+          entry.id,
+    ];
+  }
+
+  Future<bool> removeHidden(Set<String> visible, SyncSession session) =>
+      _db.transaction(() async {
+        final queued = await _queued(EntriesRepository.entityType);
+        final queuedViews = await _queued(
+          EntriesRepository.perspectiveEntityType,
+        );
+        bool hidden(String id, String authorId, Set<String> pending) =>
+            authorId != session.userId &&
+            !_localAuthors.contains(authorId) &&
+            !pending.contains(id) &&
+            !visible.contains(serverEntityId(id, session));
+
+        var changed = false;
+        for (final row in await _db.select(_db.memoryEntries).get()) {
+          if (!hidden(row.id, row.authorId, queued)) continue;
+          await _entries.removeRows(row.id);
+          changed = true;
+        }
+        for (final row in await _db.select(_db.perspectives).get()) {
+          if (!hidden(row.id, row.authorId, queuedViews)) continue;
+          await _removePerspective(row.id);
+          changed = true;
+        }
+        return changed;
+      });
+
+  Future<bool> applyProfiles(List<Profile> profiles) =>
+      _db.transaction(() async {
+        final queued = await _queued(ProfilesRepository.entityType);
+        var changed = false;
+        for (final profile in profiles) {
+          if (queued.contains(profile.id)) continue;
+          final existing = await (_db.select(
+            _db.profiles,
+          )..where((t) => t.id.equals(profile.id))).getSingleOrNull();
+          if (existing?.displayName == profile.displayName &&
+              existing?.locale == profile.locale) {
+            continue;
+          }
+          final stamp = _clock().toUtc();
+          await _db
+              .into(_db.profiles)
+              .insertOnConflictUpdate(
+                ProfilesCompanion.insert(
+                  id: profile.id,
+                  createdAt: existing?.createdAt ?? stamp,
+                  updatedAt: stamp,
+                  syncState: const Value(SyncStates.synced),
+                  displayName: Value(profile.displayName),
+                  locale: Value(profile.locale),
+                ),
+              );
+          changed = true;
+        }
+        return changed;
+      });
+
+  Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
+    final existing = await (_db.select(
+      _db.couples,
+    )..where((t) => t.id.equals(localCoupleId))).getSingleOrNull();
+    if (existing != null &&
+        existing.name == couple.name &&
+        existing.anniversaryDate == couple.anniversaryDate &&
+        existing.timezone == couple.timezone) {
+      return false;
+    }
+    final stamp = _clock().toUtc();
+    await _db
+        .into(_db.couples)
+        .insertOnConflictUpdate(
+          CouplesCompanion.insert(
+            id: localCoupleId,
+            createdAt: existing?.createdAt ?? stamp,
+            updatedAt: stamp,
+            syncState: const Value(SyncStates.synced),
+            name: Value(couple.name),
+            anniversaryDate: Value(couple.anniversaryDate),
+            timezone: Value(couple.timezone),
+          ),
+        );
+    return true;
+  });
+
+  Future<bool> _applyEntry(
+    RemoteEntry remote,
+    String id,
+    SyncSession session,
+  ) async {
+    final existing = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final deletedAt = remote.deletedAt;
+    final expired =
+        remote.authorId != session.userId &&
+        deletedAt != null &&
+        !deletedAt.isAfter(_clock().subtract(trashRetention));
+    if (remote.purgedAt != null || expired) {
+      if (existing == null) return false;
+      await _entries.removeRows(id);
+      return true;
+    }
+    if (existing != null && _isCurrent(existing.updatedAt, remote)) {
+      return false;
+    }
+
+    final body = remote.body ?? '';
+    final isDemo = id != remote.id;
+    final keepText = isDemo && existing != null && body.isEmpty;
+    final keepTitle =
+        existing != null &&
+        (remote.title.isEmpty ? isDemo : remote.title == existing.title);
+    final photos = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.entryId.equals(id))).get();
+    final dayId = await _days.ensureDay(remote.localDate, now: _clock());
+
+    await _db
+        .into(_db.memoryEntries)
+        .insertOnConflictUpdate(
+          MemoryEntriesCompanion.insert(
+            id: id,
+            createdAt: existing?.createdAt ?? remote.createdAt,
+            updatedAt: remote.updatedAt,
+            revision: Value((existing?.revision ?? 0) + 1),
+            deletedAt: Value(deletedAt),
+            syncState: Value(
+              photos.any((p) => p.localBase64 != null && p.storagePath == null)
+                  ? SyncStates.local
+                  : SyncStates.synced,
+            ),
+            dayId: dayId,
+            coupleId: localCoupleId,
+            authorId: existing?.authorId ?? remote.authorId,
+            kind: const EntryKindConverter().fromSql(remote.kind),
+            visibility: remote.visibility,
+            sealedState: Value(remote.sealedState),
+            revealDate: Value(remote.revealDate),
+            revealedAt: Value(remote.revealedAt),
+            bodyKey: keepText ? const Value.absent() : const Value(null),
+            title: keepTitle ? const Value.absent() : Value(remote.title),
+            titleKey: keepTitle ? const Value.absent() : const Value(null),
+            capsuleVisibleToPartner: Value(
+              remote.visibility != Visibility.secretCapsule,
+            ),
+            recurrence: Value(remote.recurrence),
+            wasPushed: const Value(true),
+          ),
+        );
+
+    if (!keepText) {
+      if (body.isEmpty) {
+        await (_db.delete(
+          _db.entryBodies,
+        )..where((t) => t.entryId.equals(id))).go();
+      } else {
+        await _db
+            .into(_db.entryBodies)
+            .insertOnConflictUpdate(
+              EntryBodiesCompanion.insert(
+                entryId: id,
+                body: Value(body),
+                updatedAt: remote.updatedAt,
+              ),
+            );
+      }
+    }
+
+    if (remote.isMilestone) {
+      await _db
+          .into(_db.milestones)
+          .insertOnConflictUpdate(
+            MilestonesCompanion.insert(
+              id: id,
+              createdAt: remote.createdAt,
+              updatedAt: remote.updatedAt,
+              deletedAt: Value(deletedAt),
+              syncState: const Value(SyncStates.synced),
+              coupleId: localCoupleId,
+              title: remote.title,
+              localDate: remote.localDate,
+              recurrence: Value(remote.recurrence),
+            ),
+          );
+    } else {
+      await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
+    }
+    return true;
+  }
+
+  Future<bool?> _applyPerspective(
+    RemoteEntry remote,
+    String id,
+    SyncSession session,
+    Set<String> queued,
+  ) async {
+    final dayId = await _days.ensureDay(remote.localDate, now: _clock());
+    final own = remote.authorId == session.userId;
+    final authors = own ? [session.userId, localProfileId] : [remote.authorId];
+    final rows =
+        await (_db.select(_db.perspectives)..where(
+              (t) =>
+                  t.id.equals(id) |
+                  (t.dayId.equals(dayId) & t.authorId.isIn(authors)),
+            ))
+            .get();
+    if (rows.any((row) => queued.contains(row.id))) return null;
+    final same = rows.where((row) => row.id == id).firstOrNull;
+
+    if (remote.purgedAt != null || remote.deletedAt != null) {
+      if (same == null) return false;
+      await _removePerspective(id);
+      return true;
+    }
+    if (same != null && _isCurrent(same.updatedAt, remote)) return false;
+    final newerLocal = rows.any(
+      (row) =>
+          row.id != id &&
+          row.bodyKey == null &&
+          row.updatedAt.isAfter(remote.updatedAt),
+    );
+    if (newerLocal) return false;
+
+    for (final row in rows) {
+      if (row.id != id) await _removePerspective(row.id);
+    }
+    if (!own) {
+      await (_db.delete(_db.perspectives)..where(
+            (t) =>
+                t.dayId.equals(dayId) &
+                t.authorId.equals(localPartnerProfileId),
+          ))
+          .go();
+    }
+    final replaced = rows.firstOrNull;
+    await _db
+        .into(_db.perspectives)
+        .insertOnConflictUpdate(
+          PerspectivesCompanion.insert(
+            id: id,
+            createdAt: remote.createdAt,
+            updatedAt: remote.updatedAt,
+            revision: Value((same?.revision ?? 0) + 1),
+            syncState: const Value(SyncStates.synced),
+            dayId: dayId,
+            coupleId: localCoupleId,
+            authorId: replaced?.authorId ?? remote.authorId,
+            body: Value(remote.body ?? ''),
+            bodyKey: const Value(null),
+            ready: Value(
+              remote.sealedState == 'ready' || remote.sealedState == 'revealed',
+            ),
+            revealedEarly: Value(remote.revealedAt != null),
+          ),
+        );
+    return true;
+  }
+
+  Future<void> _removePerspective(String id) =>
+      (_db.delete(_db.perspectives)..where((t) => t.id.equals(id))).go();
+
+  bool _isCurrent(DateTime local, RemoteEntry remote) =>
+      local.millisecondsSinceEpoch == remote.updatedAt.millisecondsSinceEpoch;
+
+  Future<Set<String>> _queued(String entityType) async {
+    final rows = await (_db.select(
+      _db.syncOperations,
+    )..where((t) => t.entityType.equals(entityType))).get();
+    return {for (final row in rows) row.entityId};
+  }
+
+  Future<Map<String, String>> _aliases(SyncSession session) async => {
+    for (final row in await _db.select(_db.memoryEntries).get())
+      if (serverEntityId(row.id, session) != row.id)
+        serverEntityId(row.id, session): row.id,
+  };
+
+  String _scope(SyncSession session) => '${session.userId}/${session.coupleId}';
+}

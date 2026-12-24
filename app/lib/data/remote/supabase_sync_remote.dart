@@ -1,10 +1,15 @@
 import '../local/converters.dart';
+import '../models.dart';
 import '../repositories/sync_remote.dart';
 import 'supabase_error_mapper.dart';
 import 'supabase_gateway.dart';
 
-/// [SyncRemote] over the `push_entry`, `push_perspective` and `purge_entry`
-/// RPCs and the `profiles` table.
+const _entryColumns =
+    'id, author_id, kind, visibility, sealed_state, reveal_date, revealed_at, '
+    'created_at, updated_at, deleted_at, purged_at, day_pages(local_date), '
+    'entry_bodies(body, title, recurrence, is_milestone)';
+
+/// [SyncRemote] over the Supabase RPCs, tables and realtime channel.
 class SupabaseSyncRemote implements SyncRemote {
   SupabaseSyncRemote(this._gateway);
 
@@ -69,4 +74,118 @@ class SupabaseSyncRemote implements SyncRemote {
             });
         }
       });
+
+  @override
+  Stream<void> changes(SyncSession session) =>
+      _gateway.coupleChanges(session.coupleId);
+
+  @override
+  Future<List<RemoteEntry>> entriesSince(
+    SyncSession session,
+    RemoteCursor? after,
+    int limit,
+  ) => guardSupabase(() async {
+    final since = after?.updatedAt.toUtc().toIso8601String();
+    final rows = await _gateway.entryRows(
+      session.coupleId,
+      columns: _entryColumns,
+      orderBy: const ['updated_at', 'id'],
+      limit: limit,
+      anyOf: after == null
+          ? null
+          : 'updated_at.gt."$since",'
+                'and(updated_at.eq."$since",id.gt.${after.id})',
+    );
+    return rows.map(_entry).toList();
+  });
+
+  @override
+  Future<List<RemoteEntry>> entriesByIds(
+    SyncSession session,
+    List<String> ids,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.entryRows(
+      session.coupleId,
+      columns: _entryColumns,
+      orderBy: const ['updated_at', 'id'],
+      ids: ids,
+    );
+    return rows.map(_entry).toList();
+  });
+
+  @override
+  Future<List<RemoteEntryRef>> visibleEntries(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.entryRows(
+      session.coupleId,
+      columns: 'id, author_id, deleted_at',
+      orderBy: const ['id'],
+      limit: limit,
+      anyOf: afterId == null ? null : 'id.gt.$afterId',
+      withoutPurged: true,
+    );
+    return [
+      for (final row in rows)
+        RemoteEntryRef(
+          row['id'] as String,
+          authorId: row['author_id'] as String,
+          deletedAt: _instant(row['deleted_at']),
+        ),
+    ];
+  });
+
+  @override
+  Future<List<Profile>> profiles() => guardSupabase(() async {
+    final rows = await _gateway.profileRows();
+    return [
+      for (final row in rows)
+        Profile(
+          id: row['id'] as String,
+          displayName: row['display_name'] as String,
+          locale: row['locale'] as String,
+        ),
+    ];
+  });
+
+  @override
+  Future<RemoteCouple?> couple(SyncSession session) => guardSupabase(() async {
+    final row = await _gateway.coupleRow(session.coupleId);
+    if (row == null) return null;
+    return RemoteCouple(
+      name: row['name'] as String?,
+      anniversaryDate: row['anniversary_date'] as String?,
+      timezone: row['timezone'] as String,
+    );
+  });
+
+  RemoteEntry _entry(Map<String, dynamic> row) {
+    final body = row['entry_bodies'] as Map<String, dynamic>?;
+    return RemoteEntry(
+      id: row['id'] as String,
+      authorId: row['author_id'] as String,
+      localDate:
+          (row['day_pages'] as Map<String, dynamic>)['local_date'] as String,
+      createdAt: _instant(row['created_at'])!,
+      updatedAt: _instant(row['updated_at'])!,
+      kind: row['kind'] as String,
+      visibility: const VisibilityConverter().fromSql(
+        row['visibility'] as String,
+      ),
+      sealedState: row['sealed_state'] as String?,
+      revealDate: row['reveal_date'] as String?,
+      revealedAt: _instant(row['revealed_at']),
+      deletedAt: _instant(row['deleted_at']),
+      purgedAt: _instant(row['purged_at']),
+      body: body?['body'] as String?,
+      title: body?['title'] as String? ?? '',
+      recurrence: body?['recurrence'] as String? ?? 'none',
+      isMilestone: body?['is_milestone'] as bool? ?? false,
+    );
+  }
+
+  DateTime? _instant(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
 }

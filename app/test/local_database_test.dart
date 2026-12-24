@@ -872,7 +872,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      4,
+      5,
     );
   });
 
@@ -928,6 +928,21 @@ void main() {
       columns.map((column) => column.read<String>('name')),
       contains('was_pushed'),
     );
+  });
+
+  test('a version 4 database gains the pull cursors', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v4');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await current.customStatement('DROP TABLE sync_cursors');
+    await current.customStatement('PRAGMA user_version = 4');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    expect(await db.select(db.syncCursors).get(), isEmpty);
   });
 
   test('a failed upgrade leaves the database at its old version', () async {

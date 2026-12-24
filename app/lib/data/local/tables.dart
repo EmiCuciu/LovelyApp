@@ -239,6 +239,16 @@ class SyncOperations extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('SyncCursorRow')
+class SyncCursors extends Table {
+  TextColumn get scope => text()();
+
+  TextColumn get updatedAt => text()();
+
+  @override
+  Set<Column> get primaryKey => {scope};
+}
+
 /// Device settings that used to live in the JSON blob.
 ///
 /// They are local to this device (language, theme, discreet mode, the calendar
