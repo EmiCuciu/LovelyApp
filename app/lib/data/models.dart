@@ -36,6 +36,9 @@ extension VisibilityX on Visibility {
 }
 
 const Object _unsetDeletedAt = Object();
+const Object _unsetAnniversary = Object();
+
+const anniversaryMilestoneId = 'couple-anniversary';
 
 class MemoryEntry {
   final String id;
@@ -128,6 +131,7 @@ class MemoryEntry {
     Visibility? visibility,
     String? revealDate,
     bool? capsuleVisibleToPartner,
+    String? recurrence,
     List<String>? photos,
     Object? deletedAt = _unsetDeletedAt,
   }) => MemoryEntry(
@@ -143,7 +147,7 @@ class MemoryEntry {
     revealDate: revealDate ?? this.revealDate,
     capsuleVisibleToPartner:
         capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
-    recurrence: recurrence,
+    recurrence: recurrence ?? this.recurrence,
     photos: photos ?? this.photos,
     photoUrls: photoUrls,
     createdAt: createdAt,
@@ -368,6 +372,7 @@ class AppData {
   final int selectedDay;
   final NotificationSettings notificationSettings;
   final String? notificationTimezone;
+  final String? anniversaryDate;
 
   const AppData({
     this.entries = const [],
@@ -383,7 +388,22 @@ class AppData {
     this.selectedDay = 12,
     this.notificationSettings = const NotificationSettings(),
     this.notificationTimezone,
+    this.anniversaryDate,
   });
+
+  MemoryEntry? get anniversaryMilestone {
+    final date = anniversaryDate;
+    if (date == null) return null;
+    return MemoryEntry(
+      id: anniversaryMilestoneId,
+      day: date,
+      kind: EntryKind.milestone,
+      title: 'Our anniversary',
+      titleKey: 'milestoneAnniversary',
+      recurrence: 'yearly',
+      createdAt: DateTime.parse(date),
+    );
+  }
 
   /// The device settings part of this state, as stored by the settings table.
   AppSettings get settings => AppSettings(
@@ -425,6 +445,7 @@ class AppData {
     'selectedDay': selectedDay,
     'notificationSettings': notificationSettings.toJson(),
     'notificationTimezone': notificationTimezone,
+    'anniversaryDate': anniversaryDate,
   };
 
   factory AppData.fromJson(Map<String, dynamic> json) => AppData(
@@ -451,6 +472,7 @@ class AppData {
       json['notificationSettings'],
     ),
     notificationTimezone: json['notificationTimezone'] as String?,
+    anniversaryDate: json['anniversaryDate'] as String?,
   );
 
   AppData copyWith({
@@ -467,6 +489,7 @@ class AppData {
     int? selectedDay,
     NotificationSettings? notificationSettings,
     String? notificationTimezone,
+    Object? anniversaryDate = _unsetAnniversary,
   }) => AppData(
     entries: entries ?? this.entries,
     perspectives: perspectives ?? this.perspectives,
@@ -481,6 +504,9 @@ class AppData {
     selectedDay: selectedDay ?? this.selectedDay,
     notificationSettings: notificationSettings ?? this.notificationSettings,
     notificationTimezone: notificationTimezone ?? this.notificationTimezone,
+    anniversaryDate: identical(anniversaryDate, _unsetAnniversary)
+        ? this.anniversaryDate
+        : anniversaryDate as String?,
   );
 
   factory AppData.seed() {

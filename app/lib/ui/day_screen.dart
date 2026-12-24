@@ -67,8 +67,10 @@ class DayDetail extends ConsumerWidget {
     final partnerProfile = ref.watch(partnerProfileProvider);
     final profiles = ref.watch(profilesProvider);
     final note = entries.where((e) => e.kind == EntryKind.note).toList();
-    final milestone = entries
-        .where((e) => e.kind == EntryKind.milestone)
+    final date = DateTime.parse(day);
+    final milestone = ref
+        .watch(milestoneProvider)
+        .where((e) => occursOn(e, date))
         .toList();
     final photos = <({String? data, String? url})>[];
     final revealedEntries = entries.where(

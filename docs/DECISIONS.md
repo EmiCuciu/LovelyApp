@@ -180,3 +180,12 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - Weekly backup runs from Windows Task Scheduler on the owner's PC (`ops/backup/`), not from GitHub Actions: no production credentials or backup files leave the owner's machine through CI.
 - Archives are encrypted with `age` to the owner's public key; the private key is needed only for restore.
 - Procedure, retention and the restore drill: `docs/BACKUP.md`.
+
+## 2026-12-24 — Synced milestones (issue #26)
+
+- **29 February:** a yearly milestone dated 29 February falls on 28 February in non-leap years, so it stays in February. Monthly recurrences clamp to the last day of shorter months the same way. A recurrence never happens before its first date.
+- **Source of truth:** the `milestones` row holds title, date, recurrence and deletion. A `memory_entries` row with the same id adds the author's note, photos and visibility; a partner's milestone may arrive without one.
+- **Either partner edits** title, recurrence and trash state of a shared milestone through `push_milestone` / `purge_milestone` (`0014_shared_milestones.sql`, outbox type `milestone`). Note, photos and visibility stay with the author. A server trigger keeps the row blank and tombstoned while its entry is not shared or was purged by its author. Concurrent edits are last write wins.
+- **Anniversary:** `couples.anniversary_date`, edited under *Us* by either partner (outbox type `couple`), is shown as a yearly milestone that has no row of its own.
+- **Reminders:** off by default; 1, 2, 3, 7 or 14 days before, with the same discreet text. A choice already saved on a device is kept.
+- **Pull (#20)** has to apply server `milestones` rows to the local `milestones` table and `couples.anniversary_date` to the local couple row (`localCoupleId`), and to skip a milestone while `hasPending` is true for either `milestone` or `memory_entry`.

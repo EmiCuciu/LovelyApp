@@ -80,4 +80,52 @@ void main() {
       isTrue,
     );
   });
+
+  test('29 February falls on 28 February in non-leap years only', () {
+    final leapDay = entry('2024-02-29', 'yearly');
+
+    expect(occursOn(leapDay, DateTime(2025, 2, 28)), isTrue);
+    expect(occursOn(leapDay, DateTime(2025, 3, 1)), isFalse);
+    expect(occursOn(leapDay, DateTime(2028, 2, 28)), isFalse);
+    expect(occursOn(leapDay, DateTime(2028, 2, 29)), isTrue);
+    expect(daysUntilNext(leapDay, DateTime(2027, 2, 28)), 0);
+    expect(daysUntilNext(leapDay, DateTime(2027, 3, 1)), 365);
+  });
+
+  test('Century years follow the Gregorian leap rule', () {
+    final leapDay = entry('2096-02-29', 'yearly');
+
+    expect(occursOn(leapDay, DateTime(2100, 2, 28)), isTrue);
+  });
+
+  test('Countdowns depend only on the calendar date, not the time zone', () {
+    final yearly = entry('2024-03-29', 'yearly');
+
+    for (final today in [
+      DateTime(2026, 3, 28),
+      DateTime(2026, 3, 28, 23, 59),
+      DateTime.utc(2026, 3, 28),
+      DateTime.utc(2026, 3, 28, 23, 59),
+    ]) {
+      expect(daysUntilNext(yearly, today), 1, reason: '$today');
+    }
+    expect(daysUntilNext(yearly, DateTime(2026, 10, 24)), 156);
+  });
+
+  test('A recurrence does not happen before its first date', () {
+    final future = entry('2027-05-10', 'yearly');
+    final monthly = entry('2027-05-10', 'monthly');
+
+    expect(
+      daysUntilNext(future, DateTime(2026, 5, 10)),
+      DateTime.utc(2027, 5, 10).difference(DateTime.utc(2026, 5, 10)).inDays,
+    );
+    expect(occursOn(future, DateTime(2026, 5, 10)), isFalse);
+    expect(occursOn(monthly, DateTime(2027, 4, 10)), isFalse);
+    expect(occursOn(monthly, DateTime(2027, 6, 10)), isTrue);
+    expect(
+      occursOn(entry('2027-05-10', 'none'), DateTime(2028, 5, 10)),
+      isFalse,
+    );
+  });
 }

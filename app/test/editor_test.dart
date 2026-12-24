@@ -276,6 +276,61 @@ void main() {
     });
   }
 
+  testWidgets('a milestone saves the chosen recurrence', (tester) async {
+    final container = await _pumpEditor(tester, const AppData());
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, 'First date');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'yearly'));
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await _flushWrites(container);
+
+    expect(container.read(milestoneProvider).single.recurrence, 'yearly');
+  });
+
+  testWidgets('a partner milestone offers only title and recurrence', (
+    tester,
+  ) async {
+    await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'theirs',
+            day: _day,
+            authorId: 'partner',
+            kind: EntryKind.milestone,
+            title: 'Theirs',
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Only me'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'once'), findsOneWidget);
+  });
+
+  testWidgets('the couple anniversary is listed as a yearly milestone', (
+    tester,
+  ) async {
+    final container = await _containerFor(
+      const AppData(anniversaryDate: '2024-02-29'),
+    );
+
+    final anniversary = container.read(milestoneProvider).single;
+
+    expect(anniversary.id, anniversaryMilestoneId);
+    expect(anniversary.recurrence, 'yearly');
+  });
+
   testWidgets('FAB uses the open day and is hidden outside calendar routes', (
     tester,
   ) async {

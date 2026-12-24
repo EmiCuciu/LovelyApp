@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/app_state.dart';
+import '../data/local/ids.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
@@ -62,6 +63,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   };
   final _photos = {for (final kind in EntryKind.values) kind: <String>[]};
   late String _revealDate;
+  String _recurrence = 'none';
   bool _visibleToPartner = true;
   bool _busy = false;
 
@@ -89,7 +91,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         _revealDate = entry.revealDate ?? widget.day;
         _visibleToPartner = entry.capsuleVisibleToPartner;
       }
-      if (kind == EntryKind.milestone) _title.text = entry.title;
+      if (kind == EntryKind.milestone) {
+        _title.text = entry.title;
+        _recurrence = entry.recurrence;
+      }
     }
     _kind = widget.kind ?? _kind;
   }
@@ -187,6 +192,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
               capsuleVisibleToPartner: _kind == EntryKind.capsule
                   ? _visibleToPartner
                   : null,
+              recurrence: _kind == EntryKind.milestone ? _recurrence : null,
               photos: List.unmodifiable(_kindPhotos),
             );
     ref.read(appDataProvider.notifier).addEntry(entry);
@@ -215,6 +221,14 @@ class _AddSheetState extends ConsumerState<AddSheet> {
           TargetPlatform.linux,
           TargetPlatform.macOS,
         }.contains(defaultTargetPlatform);
+
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final existing = _existingEntryFor(_kind);
+    final partnersMilestone =
+        _kind == EntryKind.milestone &&
+        existing != null &&
+        existing.authorId != currentUserId &&
+        existing.authorId != localProfileId;
 
     final form = SafeArea(
       child: SingleChildScrollView(
@@ -256,120 +270,139 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 decoration: InputDecoration(labelText: l10n.milestoneTitle),
               ),
               const SizedBox(height: 12),
-            ],
-            TextField(
-              controller: _body,
-              autofocus: keyboardFirst,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: _kind == EntryKind.capsule
-                    ? l10n.capsuleMessage
-                    : l10n.noteLabel,
-                hintText: l10n.notePlaceholder,
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final (value, label) in [
+                    ('none', l10n.once),
+                    ('monthly', l10n.monthly),
+                    ('yearly', l10n.yearly),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _recurrence == value,
+                      onSelected: (_) => setState(() => _recurrence = value),
+                    ),
+                ],
               ),
-            ),
-            if (_kind == EntryKind.capsule) ...[
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _pickRevealDate,
-                icon: const Icon(Icons.event_available_outlined),
-                label: Text(
-                  '${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}',
+            ],
+            if (!partnersMilestone) ...[
+              TextField(
+                controller: _body,
+                autofocus: keyboardFirst,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: _kind == EntryKind.capsule
+                      ? l10n.capsuleMessage
+                      : l10n.noteLabel,
+                  hintText: l10n.notePlaceholder,
                 ),
               ),
-              CheckboxListTile(
-                value: _visibleToPartner,
-                onChanged: (value) =>
-                    setState(() => _visibleToPartner = value ?? true),
-                title: Text(l10n.visibleToPartner),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
+              if (_kind == EntryKind.capsule) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _pickRevealDate,
+                  icon: const Icon(Icons.event_available_outlined),
+                  label: Text(
+                    '${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}',
+                  ),
+                ),
+                CheckboxListTile(
+                  value: _visibleToPartner,
+                  onChanged: (value) =>
+                      setState(() => _visibleToPartner = value ?? true),
+                  title: Text(l10n.visibleToPartner),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: Visibility.values
+                    .where((v) => v != Visibility.secretCapsule)
+                    .map((v) {
+                      return ChoiceChip(
+                        label: Text(visibilityLabel(v, l10n)),
+                        selected: _visibility == v,
+                        onSelected: (_) => setState(() => _visibility = v),
+                      );
+                    })
+                    .toList(),
               ),
-            ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: Visibility.values
-                  .where((v) => v != Visibility.secretCapsule)
-                  .map((v) {
-                    return ChoiceChip(
-                      label: Text(visibilityLabel(v, l10n)),
-                      selected: _visibility == v,
-                      onSelected: (_) => setState(() => _visibility = v),
-                    );
-                  })
-                  .toList(),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              l10n.photoOptional,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 82,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _kindPhotos.length + 1,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  if (index == _kindPhotos.length) {
-                    return FocusableTap(
-                      label: l10n.addPhoto,
-                      onTap: _busy
-                          ? null
-                          : () async {
-                              setState(() => _busy = true);
-                              await _pickPhoto();
-                              if (mounted) setState(() => _busy = false);
-                            },
-                      child: Container(
-                        width: 82,
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: scheme.outline),
+              const SizedBox(height: 14),
+              Text(
+                l10n.photoOptional,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 82,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _kindPhotos.length + 1,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    if (index == _kindPhotos.length) {
+                      return FocusableTap(
+                        label: l10n.addPhoto,
+                        onTap: _busy
+                            ? null
+                            : () async {
+                                setState(() => _busy = true);
+                                await _pickPhoto();
+                                if (mounted) setState(() => _busy = false);
+                              },
+                        child: Container(
+                          width: 82,
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: scheme.outline),
+                          ),
+                          child: Icon(
+                            _busy
+                                ? Icons.hourglass_top
+                                : Icons.add_a_photo_outlined,
+                            color: scheme.primary,
+                          ),
                         ),
-                        child: Icon(
-                          _busy
-                              ? Icons.hourglass_top
-                              : Icons.add_a_photo_outlined,
-                          color: scheme.primary,
+                      );
+                    }
+                    return Stack(
+                      children: [
+                        MemoryPhoto(
+                          data: _kindPhotos[index],
+                          width: 82,
+                          height: 82,
                         ),
-                      ),
-                    );
-                  }
-                  return Stack(
-                    children: [
-                      MemoryPhoto(
-                        data: _kindPhotos[index],
-                        width: 82,
-                        height: 82,
-                      ),
-                      Positioned(
-                        right: 2,
-                        top: 2,
-                        child: FocusableTap(
-                          label: l10n.removePhoto,
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () =>
-                              setState(() => _kindPhotos.removeAt(index)),
-                          child: CircleAvatar(
-                            radius: 12,
-                            backgroundColor: scheme.error,
-                            child: const Icon(
-                              Icons.close,
-                              size: 14,
-                              color: Colors.white,
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: FocusableTap(
+                            label: l10n.removePhoto,
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                setState(() => _kindPhotos.removeAt(index)),
+                            child: CircleAvatar(
+                              radius: 12,
+                              backgroundColor: scheme.error,
+                              child: const Icon(
+                                Icons.close,
+                                size: 14,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

@@ -145,6 +145,23 @@ class SettingsScreen extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
+                if (settings.isEnabled(NotificationCategory.milestoneUpcoming))
+                  DropdownButton<int>(
+                    value: settings.milestoneReminderDays,
+                    onChanged: (days) {
+                      if (days == null) return;
+                      ref
+                          .read(appDataProvider.notifier)
+                          .setMilestoneReminderDays(days);
+                    },
+                    items: [
+                      for (final days in milestoneReminderDayChoices)
+                        DropdownMenuItem<int>(
+                          value: days,
+                          child: Text(l10n.reminderDaysBefore(days)),
+                        ),
+                    ],
+                  ),
                 const Divider(height: 12),
                 SwitchListTile(
                   value: settings.quietHoursEnabled,
@@ -203,6 +220,8 @@ class SettingsScreen extends ConsumerWidget {
                 SectionTitle(l10n.spaceTitle),
                 const SizedBox(height: 12),
                 _SettingRow(label: l10n.members, value: members),
+                const SizedBox(height: 14),
+                _AnniversaryRow(date: data.anniversaryDate),
                 const SizedBox(height: 14),
                 Text(
                   l10n.language,
@@ -347,6 +366,63 @@ String _notificationLabel(
   NotificationCategory.syncNeedsAttention =>
     l10n.notificationSyncNeedsAttention,
 };
+
+class _AnniversaryRow extends ConsumerWidget {
+  final String? date;
+
+  const _AnniversaryRow({required this.date});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final current = date;
+
+    Future<void> pick() async {
+      final initial = current == null
+          ? ref.read(todayProvider)
+          : parseDay(current);
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: initial,
+        firstDate: DateTime(initial.year - 100),
+        lastDate: DateTime(initial.year + 100, 12, 31),
+      );
+      if (picked == null) return;
+      ref.read(appDataProvider.notifier).setAnniversaryDate(dayKey(picked));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.anniversaryLabel,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: pick,
+              icon: const Icon(Icons.favorite_border),
+              label: Text(
+                current == null
+                    ? l10n.anniversaryNotSet
+                    : formatLongDay(current, l10n.localeName),
+              ),
+            ),
+            if (current != null)
+              TextButton(
+                onPressed: () =>
+                    ref.read(appDataProvider.notifier).setAnniversaryDate(null),
+                child: Text(l10n.anniversaryRemove),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 class _HourDropdown extends StatelessWidget {
   final int value;

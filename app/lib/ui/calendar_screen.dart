@@ -127,6 +127,7 @@ class CalendarScreen extends ConsumerWidget {
                     dayKey(DateTime(data.viewYear, data.viewMonth, day)) ==
                     todayKey,
                 entries: entries,
+                milestones: milestones,
                 photoEntries: photoEntries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
@@ -224,6 +225,7 @@ class _DayCell extends StatelessWidget {
   final bool selected;
   final bool isToday;
   final List<MemoryEntry> entries;
+  final List<MemoryEntry> milestones;
   final List<MemoryEntry> photoEntries;
   final VoidCallback onTap;
 
@@ -233,6 +235,7 @@ class _DayCell extends StatelessWidget {
     required this.selected,
     required this.isToday,
     required this.entries,
+    required this.milestones,
     required this.photoEntries,
     required this.onTap,
   });
@@ -245,7 +248,8 @@ class _DayCell extends StatelessWidget {
       (e) =>
           e.day == keyString && (e.photos.isNotEmpty || e.photoUrls.isNotEmpty),
     );
-    final hasMilestone = dayEntries.any((e) => e.kind == EntryKind.milestone);
+    final date = DateTime.parse(keyString);
+    final hasMilestone = milestones.any((e) => occursOn(e, date));
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);
 
     return FocusableTap(

@@ -8,6 +8,7 @@ import '../../core/app_error.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import '../repositories/couple_profile_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -233,6 +234,14 @@ class SyncEngine {
       case ProfilesRepository.entityType:
         await (_db.update(_db.profiles)..where((t) => t.id.equals(id))).write(
           ProfilesCompanion(syncState: value),
+        );
+      case EntriesRepository.milestoneEntityType:
+        await (_db.update(_db.milestones)..where((t) => t.id.equals(id))).write(
+          MilestonesCompanion(syncState: value),
+        );
+      case CoupleProfileRepository.entityType:
+        await (_db.update(_db.couples)..where((t) => t.id.equals(id))).write(
+          CouplesCompanion(syncState: value),
         );
     }
   }

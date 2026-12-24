@@ -167,6 +167,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capsuleMessage => 'Capsule message';
 
   @override
+  String get once => 'once';
+
+  @override
+  String get anniversaryLabel => 'Anniversary';
+
+  @override
+  String get anniversaryNotSet => 'Set the date';
+
+  @override
+  String get anniversaryRemove => 'Remove';
+
+  @override
+  String reminderDaysBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days before',
+      one: '1 day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get milestoneTitle => 'Milestone title';
 
   @override

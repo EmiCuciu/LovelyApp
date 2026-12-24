@@ -7,6 +7,7 @@ import '../core/notification_logic.dart';
 import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
+import 'repositories/couple_profile_repository.dart';
 import 'repositories/entries_repository.dart';
 import 'repositories/profiles_repository.dart';
 import 'repositories/settings_repository.dart';
@@ -65,6 +66,10 @@ final profilesRepositoryProvider = Provider<ProfilesRepository>(
   (ref) => ProfilesRepository(ref.watch(databaseProvider)),
 );
 
+final coupleProfileRepositoryProvider = Provider<CoupleProfileRepository>(
+  (ref) => CoupleProfileRepository(ref.watch(databaseProvider)),
+);
+
 /// The signed-in member for this device.
 ///
 /// While the app is local-only this is [localProfileId]; authentication
@@ -103,12 +108,14 @@ final trashEntriesProvider = Provider<List<MemoryEntry>>(
   (ref) =>
       ref.watch(appDataProvider).entries.where((e) => e.isDeleted).toList(),
 );
-final milestoneProvider = Provider<List<MemoryEntry>>(
-  (ref) => ref
-      .watch(liveEntriesProvider)
-      .where((e) => e.kind == EntryKind.milestone)
-      .toList(),
-);
+final milestoneProvider = Provider<List<MemoryEntry>>((ref) {
+  final anniversary = ref.watch(appDataProvider).anniversaryMilestone;
+  return [
+    for (final entry in ref.watch(liveEntriesProvider))
+      if (entry.kind == EntryKind.milestone) entry,
+    ?anniversary,
+  ];
+});
 final capsulesProvider = Provider<List<MemoryEntry>>(
   (ref) => ref
       .watch(liveEntriesProvider)
@@ -414,6 +421,21 @@ class AppDataNotifier extends Notifier<AppData> {
   void setNotificationTimezone(String timezone) =>
       _setSettings(state.settings.copyWith(notificationTimezone: timezone));
 
+  void setMilestoneReminderDays(int days) => _setSettings(
+    state.settings.copyWith(
+      notifications: state.notificationSettings.copyWith(
+        milestoneReminderDays: days,
+      ),
+    ),
+  );
+
+  void setAnniversaryDate(String? date) {
+    _set(state.copyWith(anniversaryDate: date));
+    _schedule(
+      () => ref.read(coupleProfileRepositoryProvider).saveAnniversaryDate(date),
+    );
+  }
+
   void reset() {
     final fresh = AppData.seed().copyWith(
       locale: state.locale,
@@ -421,6 +443,7 @@ class AppDataNotifier extends Notifier<AppData> {
       welcomeSeen: true,
       notificationSettings: state.notificationSettings,
       notificationTimezone: state.notificationTimezone,
+      anniversaryDate: state.anniversaryDate,
     );
     _set(fresh);
     _schedule(() => replaceAll(_db, fresh));
