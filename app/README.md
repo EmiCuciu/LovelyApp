@@ -34,8 +34,8 @@ The Supabase URL and anon key are injected at build time; nothing is hard-coded.
 flutter run -d windows --dart-define-from-file=env/test.json
 ```
 
-Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from GitHub Actions
-secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
+Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the `SUPABASE_PROD_URL`
+and `SUPABASE_PROD_ANON_KEY` GitHub Actions secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
 pass no backend configuration and run against fakes.
 
 When the configuration is missing the app shows a startup screen explaining how
