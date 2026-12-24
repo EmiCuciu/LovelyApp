@@ -34,6 +34,7 @@ class EntriesRepository {
   static const perspectiveEntityType = 'perspective';
   static const mediaEntityType = 'media_attachment';
   static const milestoneEntityType = 'milestone';
+  static const expiredPayload = 'expired';
 
   /// Every entry, including trashed ones, oldest first.
   Future<List<MemoryEntry>> all() async => [
@@ -87,7 +88,11 @@ class EntriesRepository {
   }
 
   /// Removes several entries in one transaction, used by "empty trash".
-  Future<void> deleteForeverAll(Iterable<String> ids, {DateTime? now}) async {
+  Future<void> deleteForeverAll(
+    Iterable<String> ids, {
+    DateTime? now,
+    String? payload,
+  }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       for (final id in ids) {
@@ -99,9 +104,12 @@ class EntriesRepository {
           entityType: entityType,
           entityId: id,
           operation: 'delete',
+          payload: payload,
           now: stamp,
         );
-        if (sharedMilestone) await _enqueueMilestone(id, 'delete', stamp);
+        if (sharedMilestone) {
+          await _enqueueMilestone(id, 'delete', stamp, payload: payload);
+        }
       }
     });
   }
@@ -110,19 +118,34 @@ class EntriesRepository {
   ///
   /// The boundary is purged, matching `purgeExpiredTrashForDate`: an entry
   /// deleted exactly `trashRetention` ago is no longer restorable.
-  Future<void> purgeTrash(DateTime cutoff) async {
+  ///
+  /// With [unsyncedOnly], rows the server knows are left for after a pull, so
+  /// that a copy restored elsewhere is not expired from a stale one.
+  Future<void> purgeTrash(DateTime cutoff, {bool unsyncedOnly = false}) async {
     final cutoffUtc = cutoff.toUtc();
     await _db.transaction(() async {
+      final entries = await _db.select(_db.memoryEntries).get();
+      final milestones = await _db.select(_db.milestones).get();
       final deletedAt = {
-        for (final row in await _db.select(_db.memoryEntries).get())
-          row.id: row.deletedAt,
-        for (final row in await _db.select(_db.milestones).get())
-          row.id: row.deletedAt,
+        for (final row in entries) row.id: row.deletedAt,
+        for (final row in milestones) row.id: row.deletedAt,
+      };
+      final synced = {
+        for (final row in entries)
+          if (row.wasPushed) row.id,
+        for (final row in milestones)
+          if (row.syncState == SyncStates.synced) row.id,
+      };
+      final queued = {
+        for (final operation in await _sync.pending()) operation.entityId,
       };
       await deleteForeverAll([
         for (final MapEntry(:key, :value) in deletedAt.entries)
-          if (value != null && !value.isAfter(cutoffUtc)) key,
-      ]);
+          if (value != null &&
+              !value.isAfter(cutoffUtc) &&
+              !(synced.contains(key) && (unsyncedOnly || queued.contains(key))))
+            key,
+      ], payload: expiredPayload);
     });
   }
 
@@ -330,13 +353,18 @@ class EntriesRepository {
     _db.milestones,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<void> _enqueueMilestone(String id, String operation, DateTime stamp) =>
-      _sync.enqueue(
-        entityType: milestoneEntityType,
-        entityId: id,
-        operation: operation,
-        now: stamp,
-      );
+  Future<void> _enqueueMilestone(
+    String id,
+    String operation,
+    DateTime stamp, {
+    String? payload,
+  }) => _sync.enqueue(
+    entityType: milestoneEntityType,
+    entityId: id,
+    operation: operation,
+    payload: payload,
+    now: stamp,
+  );
 
   Future<int> _writeEntry(MemoryEntry entry, DateTime stamp) async {
     final dayId = await _days.ensureDay(entry.day, now: stamp);

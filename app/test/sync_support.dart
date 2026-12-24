@@ -27,6 +27,7 @@ class FakeRemote implements SyncRemote {
   final remoteMilestones = <String, RemoteMilestone>{};
   RemoteCouple? remoteCouple;
   Object? pullFailure;
+  List<RemoteEntry>? stuckPage;
   final cursors = <RemoteCursor?>[];
 
   Iterable<RemoteEntry> get _visible =>
@@ -47,12 +48,13 @@ class FakeRemote implements SyncRemote {
   ) async {
     if (pullFailure case final error?) throw error;
     cursors.add(after);
+    if (stuckPage case final page?) return page;
     return _visible
         .where(
           (row) =>
               after == null ||
-              row.updatedAt.isAfter(after.updatedAt) ||
-              (row.updatedAt == after.updatedAt &&
+              row.updatedAt.isAfter(DateTime.parse(after.updatedAt)) ||
+              (row.updatedAt == DateTime.parse(after.updatedAt) &&
                   row.id.compareTo(after.id) > 0),
         )
         .take(limit)

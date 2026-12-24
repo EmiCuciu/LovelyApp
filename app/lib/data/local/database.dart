@@ -24,6 +24,7 @@ part 'database.g.dart';
     LocalSettings,
     OpenedCapsules,
     SyncCursors,
+    SyncAccounts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -66,6 +67,7 @@ class AppDatabase extends _$AppDatabase {
     }
     if (from < 5) {
       await m.createTable(syncCursors);
+      await m.createTable(syncAccounts);
     }
   }
 

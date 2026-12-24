@@ -15,6 +15,7 @@ import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
 import 'outbox_reader.dart';
+import 'sync_account.dart';
 import 'sync_config.dart';
 import 'sync_pull.dart';
 
@@ -39,13 +40,14 @@ class SyncEngine {
     this.config = const SyncConfig(),
     DateTime Function() clock = DateTime.now,
     Random? random,
-    Future<void> Function()? onPulled,
+    Future<void> Function(bool changed)? onPulled,
   }) : _db = database,
        _remote = remote,
        _connectivity = connectivity,
        _clock = clock,
        _random = random ?? Random(),
        _onPulled = onPulled,
+       _account = SyncAccount(database),
        _pull = SyncPull(
          database: database,
          remote: remote,
@@ -64,7 +66,8 @@ class SyncEngine {
   final SyncQueueRepository _outbox;
   final OutboxReader _reader;
   final SyncPull _pull;
-  final Future<void> Function()? _onPulled;
+  final Future<void> Function(bool changed)? _onPulled;
+  final SyncAccount _account;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
 
@@ -154,7 +157,7 @@ class SyncEngine {
     final due = (await _queuedEntities()).where(_isDue).toList();
     if (due.isNotEmpty) {
       final session = await _remote.session().timeout(config.requestTimeout);
-      if (session == null) return;
+      if (session == null || !await _account.claim(session)) return;
       for (final operations in due) {
         if (_disposed || !await _connectivity.isOnline()) return;
         if (!await _pushEntity(operations, session)) return;
@@ -167,11 +170,14 @@ class SyncEngine {
     if (!_pullRequested || _disposed || !await _connectivity.isOnline()) return;
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
-    if (session == null) return _unsubscribe();
+    if (session == null || !await _account.claim(session)) {
+      return _unsubscribe();
+    }
     _subscribe(session);
     _pullRequested = false;
     try {
-      if (await _pull.run(session) && !_disposed) await _onPulled?.call();
+      final changed = await _pull.run(session);
+      if (!_disposed) await _onPulled?.call(changed);
     } catch (_) {
       _pullRequested = true;
       rethrow;

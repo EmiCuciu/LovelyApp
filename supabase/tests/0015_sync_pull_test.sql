@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(14);
+select plan(18);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -24,6 +24,15 @@ select set_config(
   true
 );
 set local role authenticated;
+
+create function pg_temp.act_as_author() returns void language sql as $f$
+  select set_config(
+    'request.jwt.claims',
+    json_build_object('sub', '11111111-1111-4111-8111-111111111111', 'role', 'authenticated')::text,
+    true
+  );
+  select set_config('role', 'authenticated', true);
+$f$;
 
 create function pg_temp.push(p_id uuid, p_visibility public.entry_visibility, p_deleted timestamptz default null)
 returns void language sql as $f$
@@ -123,6 +132,32 @@ select is(
   0,
   'bodies are never published'
 );
+
+select pg_temp.act_as_author();
+select pg_temp.push('a3333333-3333-4333-8333-333333333333', 'shared', now() - interval '1 day');
+select public.purge_expired_entry('a3333333-3333-4333-8333-333333333333');
+select public.purge_expired_milestone('a3333333-3333-4333-8333-333333333333');
+select ok(
+  (select purged_at is null from public.memory_entries where id = 'a3333333-3333-4333-8333-333333333333'),
+  'recent trash survives an expiry purge'
+);
+select ok(
+  (select purged_at is null from public.milestones where id = 'a3333333-3333-4333-8333-333333333333'),
+  'its milestone survives too'
+);
+select pg_temp.push('a3333333-3333-4333-8333-333333333333', 'shared', now() - interval '31 days');
+select public.purge_expired_milestone('a3333333-3333-4333-8333-333333333333');
+select public.purge_expired_entry('a3333333-3333-4333-8333-333333333333');
+select ok(
+  (select purged_at is not null from public.memory_entries where id = 'a3333333-3333-4333-8333-333333333333'),
+  'old trash is purged'
+);
+select ok(
+  (select purged_at is not null from public.milestones where id = 'a3333333-3333-4333-8333-333333333333'),
+  'and so is its milestone'
+);
+
+reset role;
 
 select * from finish();
 

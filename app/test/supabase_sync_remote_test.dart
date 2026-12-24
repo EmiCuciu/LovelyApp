@@ -214,50 +214,56 @@ void main() {
     );
   });
 
-  test(
-    'pulled rows keep the locked body empty and follow the cursor',
-    () async {
-      gateway.entries = [
-        {
-          'id': 'entry-1',
-          'author_id': testUserId,
-          'kind': 'capsule',
-          'visibility': 'secret_capsule',
-          'sealed_state': null,
-          'reveal_date': '2027-01-01',
-          'revealed_at': null,
-          'created_at': '2026-12-01T10:00:00+00:00',
-          'updated_at': '2026-12-02T10:00:00.123456+00:00',
-          'deleted_at': null,
-          'purged_at': null,
-          'day_pages': {'local_date': '2026-12-01'},
-          'entry_bodies': null,
-        },
-      ];
+  test('pulled rows keep the locked body empty and follow the cursor', () async {
+    gateway.entries = [
+      {
+        'id': 'entry-1',
+        'author_id': testUserId,
+        'kind': 'capsule',
+        'visibility': 'secret_capsule',
+        'sealed_state': null,
+        'reveal_date': '2027-01-01',
+        'revealed_at': null,
+        'created_at': '2026-12-01T10:00:00+00:00',
+        'updated_at': '2026-12-02T10:00:00.123456+00:00',
+        'deleted_at': null,
+        'purged_at': null,
+        'day_pages': {'local_date': '2026-12-01'},
+        'entry_bodies': null,
+      },
+    ];
 
-      final row = (await remote.entriesSince(_session, null, 10)).single;
-      await remote.entriesSince(
-        _session,
-        RemoteCursor(row.updatedAt, row.id),
-        10,
-      );
+    final row = (await remote.entriesSince(_session, null, 10)).single;
+    await remote.entriesSince(_session, RemoteCursor(row.stamp, row.id), 10);
 
-      expect(row.body, isNull);
-      expect(row.visibility, Visibility.secretCapsule);
-      expect(row.localDate, '2026-12-01');
-      expect(gateway.filters, [
-        null,
-        'updated_at.gt."2026-12-02T10:00:00.123456Z",'
-            'and(updated_at.eq."2026-12-02T10:00:00.123456Z",id.gt.entry-1)',
-      ]);
-    },
-  );
+    expect(row.body, isNull);
+    expect(row.visibility, Visibility.secretCapsule);
+    expect(row.localDate, '2026-12-01');
+    expect(gateway.filters, [
+      null,
+      'updated_at.gt."2026-12-02T10:00:00.123456+00:00",'
+          'and(updated_at.eq."2026-12-02T10:00:00.123456+00:00",id.gt.entry-1)',
+    ]);
+  });
 
   test('milestones carry the purge marker', () async {
     final row = (await remote.milestones(_session, null, 10)).single;
 
     expect(row.recurrence, 'monthly');
     expect(row.purgedAt, DateTime.utc(2026, 12, 2, 10));
+  });
+
+  test('an expiry purge reaches the conditional endpoints', () async {
+    await remote.push(const EntryPurge('entry-1', onlyExpired: true), _session);
+    await remote.push(
+      const MilestonePurge('entry-1', onlyExpired: true),
+      _session,
+    );
+
+    expect(gateway.calls.map((call) => call.$1), [
+      'purge_expired_entry',
+      'purge_expired_milestone',
+    ]);
   });
 
   test('profiles and the couple are mapped', () async {

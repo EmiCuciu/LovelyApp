@@ -53,7 +53,10 @@ class SupabaseSyncRemote implements SyncRemote {
               },
             );
           case EntryPurge():
-            await _gateway.rpc('purge_entry', params: {'p_id': mutation.id});
+            await _gateway.rpc(
+              mutation.onlyExpired ? 'purge_expired_entry' : 'purge_entry',
+              params: {'p_id': mutation.id},
+            );
           case PerspectiveUpsert():
             await _gateway.rpc(
               'push_perspective',
@@ -82,7 +85,9 @@ class SupabaseSyncRemote implements SyncRemote {
             );
           case MilestonePurge():
             await _gateway.rpc(
-              'purge_milestone',
+              mutation.onlyExpired
+                  ? 'purge_expired_milestone'
+                  : 'purge_milestone',
               params: {'p_id': mutation.id},
             );
           case CoupleUpsert():
@@ -108,7 +113,7 @@ class SupabaseSyncRemote implements SyncRemote {
     RemoteCursor? after,
     int limit,
   ) => guardSupabase(() async {
-    final since = after?.updatedAt.toUtc().toIso8601String();
+    final since = after?.updatedAt;
     final rows = await _gateway.entryRows(
       session.coupleId,
       columns: _entryColumns,
@@ -231,7 +236,8 @@ class SupabaseSyncRemote implements SyncRemote {
       body: body?['body'] as String?,
       title: body?['title'] as String? ?? '',
       recurrence: body?['recurrence'] as String? ?? 'none',
-      isMilestone: body?['is_milestone'] as bool? ?? false,
+      isMilestone: body?['is_milestone'] as bool?,
+      serverStamp: row['updated_at'] as String,
     );
   }
 

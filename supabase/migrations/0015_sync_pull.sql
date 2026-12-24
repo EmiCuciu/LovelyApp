@@ -1,12 +1,12 @@
 alter table public.memory_entries add column purged_at timestamptz;
 
 alter table public.entry_bodies
-  add column is_milestone boolean not null default false;
+  add column is_milestone boolean;
 
 update public.entry_bodies b
 set is_milestone = true
 from public.milestones m
-where m.id = b.entry_id and m.deleted_at is null;
+where m.id = b.entry_id and m.purged_at is null;
 
 update public.memory_entries e
 set purged_at = e.deleted_at
@@ -149,6 +149,45 @@ begin
   end if;
 end;
 $$;
+
+create or replace function public.purge_expired_entry(p_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  perform 1 from public.memory_entries
+  where id = p_id and deleted_at <= now() - interval '30 days'
+  for update;
+
+  if found then
+    perform public.purge_entry(p_id);
+  end if;
+end;
+$$;
+
+create or replace function public.purge_expired_milestone(p_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  perform 1 from public.milestones
+  where id = p_id and deleted_at <= now() - interval '30 days'
+  for update;
+
+  if found then
+    perform public.purge_milestone(p_id);
+  end if;
+end;
+$$;
+
+revoke all on function public.purge_expired_entry(uuid) from anon, public;
+revoke all on function public.purge_expired_milestone(uuid) from anon, public;
+grant execute on function public.purge_expired_entry(uuid) to authenticated;
+grant execute on function public.purge_expired_milestone(uuid) to authenticated;
 
 alter publication supabase_realtime add table
   public.memory_entries,

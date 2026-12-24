@@ -72,7 +72,9 @@ class OutboxReader {
     final id = operation.entityId;
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
-      return OutboxTask(mutation: EntryPurge(serverId));
+      return OutboxTask(
+        mutation: EntryPurge(serverId, onlyExpired: _isExpiry(operation)),
+      );
     }
     final row = await (_db.select(
       _db.memoryEntries,
@@ -139,7 +141,9 @@ class OutboxReader {
     final id = operation.entityId;
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
-      return OutboxTask(mutation: MilestonePurge(serverId));
+      return OutboxTask(
+        mutation: MilestonePurge(serverId, onlyExpired: _isExpiry(operation)),
+      );
     }
     final row = await _milestoneRow(id);
     if (row == null) return const OutboxTask();
@@ -222,6 +226,9 @@ class OutboxReader {
       ),
     );
   }
+
+  bool _isExpiry(SyncOperation operation) =>
+      operation.payload == EntriesRepository.expiredPayload;
 
   void _requireOwn(String authorId, SyncSession session) {
     if (!isOwnMemory(authorId, session.userId)) {

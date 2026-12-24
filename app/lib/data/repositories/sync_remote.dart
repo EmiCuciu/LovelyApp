@@ -41,7 +41,9 @@ class EntryUpsert extends PushMutation {
 }
 
 class EntryPurge extends PushMutation {
-  const EntryPurge(super.id);
+  const EntryPurge(super.id, {this.onlyExpired = false});
+
+  final bool onlyExpired;
 }
 
 class PerspectiveUpsert extends PushMutation {
@@ -90,7 +92,9 @@ class MilestoneUpsert extends PushMutation {
 }
 
 class MilestonePurge extends PushMutation {
-  const MilestonePurge(super.id);
+  const MilestonePurge(super.id, {this.onlyExpired = false});
+
+  final bool onlyExpired;
 }
 
 class CoupleUpsert extends PushMutation {
@@ -102,7 +106,7 @@ class CoupleUpsert extends PushMutation {
 class RemoteCursor {
   const RemoteCursor(this.updatedAt, this.id);
 
-  final DateTime updatedAt;
+  final String updatedAt;
   final String id;
 }
 
@@ -124,6 +128,7 @@ class RemoteEntry {
     this.title = '',
     this.recurrence = 'none',
     this.isMilestone = false,
+    this.serverStamp,
   });
 
   final String id;
@@ -141,7 +146,10 @@ class RemoteEntry {
   final String? body;
   final String title;
   final String recurrence;
-  final bool isMilestone;
+  final bool? isMilestone;
+  final String? serverStamp;
+
+  String get stamp => serverStamp ?? updatedAt.toUtc().toIso8601String();
 }
 
 class RemoteEntryRef {

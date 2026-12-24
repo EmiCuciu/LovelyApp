@@ -936,6 +936,7 @@ void main() {
     final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
     final current = AppDatabase(NativeDatabase(file));
     await current.customStatement('DROP TABLE sync_cursors');
+    await current.customStatement('DROP TABLE sync_accounts');
     await current.customStatement('PRAGMA user_version = 4');
     await current.close();
 
@@ -943,6 +944,7 @@ void main() {
     addTearDown(db.close);
 
     expect(await db.select(db.syncCursors).get(), isEmpty);
+    expect(await db.select(db.syncAccounts).get(), isEmpty);
   });
 
   test('a failed upgrade leaves the database at its old version', () async {

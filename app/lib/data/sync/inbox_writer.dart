@@ -16,7 +16,7 @@ class InboxResult {
   const InboxResult({required this.changed, this.heldBack});
 
   final bool changed;
-  final DateTime? heldBack;
+  final RemoteEntry? heldBack;
 }
 
 /// Writes server rows into the local database without queueing them again. A
@@ -33,48 +33,48 @@ class InboxWriter {
   final DayPagesRepository _days;
   final EntriesRepository _entries;
 
-  Future<DateTime?> cursor(SyncSession session) async {
+  Future<String?> cursor(SyncSession session) async {
     final row = await (_db.select(
       _db.syncCursors,
     )..where((t) => t.scope.equals(_scope(session)))).getSingleOrNull();
-    return row == null ? null : DateTime.parse(row.updatedAt);
+    return row?.updatedAt;
   }
 
-  Future<void> saveCursor(SyncSession session, DateTime updatedAt) => _db
+  Future<void> saveCursor(SyncSession session, String updatedAt) => _db
       .into(_db.syncCursors)
       .insertOnConflictUpdate(
         SyncCursorsCompanion.insert(
           scope: _scope(session),
-          updatedAt: updatedAt.toUtc().toIso8601String(),
+          updatedAt: updatedAt,
         ),
       );
 
-  Future<InboxResult> apply(List<RemoteEntry> entries, SyncSession session) =>
-      _db.transaction(() async {
-        final queued = await _queued(EntriesRepository.entityType);
-        final queuedViews = await _queued(
-          EntriesRepository.perspectiveEntityType,
-        );
-        final aliases = await _aliases(session);
-        var changed = false;
-        DateTime? heldBack;
-        for (final remote in entries) {
-          final id = aliases[remote.id] ?? remote.id;
-          final applied = remote.kind == 'perspective'
-              ? await _applyPerspective(remote, id, session, queuedViews)
-              : queued.contains(id)
-              ? null
-              : await _applyEntry(remote, id, session);
-          if (applied == null) {
-            if (heldBack == null || remote.updatedAt.isBefore(heldBack)) {
-              heldBack = remote.updatedAt;
-            }
-          } else {
-            changed = changed || applied;
-          }
+  Future<InboxResult> apply(
+    List<RemoteEntry> entries,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = await _queuedEntries();
+    final queuedViews = await _queued(EntriesRepository.perspectiveEntityType);
+    final aliases = await _aliases(session);
+    var changed = false;
+    RemoteEntry? heldBack;
+    for (final remote in entries) {
+      final id = aliases[remote.id] ?? remote.id;
+      final applied = remote.kind == 'perspective'
+          ? await _applyPerspective(remote, id, session, queuedViews)
+          : queued.contains(id)
+          ? null
+          : await _applyEntry(remote, id, session);
+      if (applied == null) {
+        if (heldBack == null || remote.updatedAt.isBefore(heldBack.updatedAt)) {
+          heldBack = remote;
         }
-        return InboxResult(changed: changed, heldBack: heldBack);
-      });
+      } else {
+        changed = changed || applied;
+      }
+    }
+    return InboxResult(changed: changed, heldBack: heldBack);
+  });
 
   Future<List<String>> missing(
     List<RemoteEntryRef> visible,
@@ -85,8 +85,7 @@ class InboxWriter {
         serverEntityId(row.id, session),
       for (final row in await _db.select(_db.perspectives).get())
         serverEntityId(row.id, session),
-      for (final id in await _queued(EntriesRepository.entityType))
-        serverEntityId(id, session),
+      for (final id in await _queuedEntries()) serverEntityId(id, session),
     };
     return [
       for (final entry in visible)
@@ -96,41 +95,53 @@ class InboxWriter {
     ];
   }
 
-  Future<bool> removeHidden(Set<String> visible, SyncSession session) =>
-      _db.transaction(() async {
-        final queued = await _queued(EntriesRepository.entityType);
-        final queuedViews = await _queued(
-          EntriesRepository.perspectiveEntityType,
+  Future<bool> removeHidden(
+    Set<String> visible,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = await _queuedEntries();
+    final queuedViews = await _queued(EntriesRepository.perspectiveEntityType);
+    bool hidden(String id, String authorId, Set<String> pending) =>
+        !isOwnMemory(authorId, session.userId) &&
+        authorId != localPartnerProfileId &&
+        !pending.contains(id) &&
+        !visible.contains(serverEntityId(id, session));
+
+    var changed = false;
+    for (final row in await _db.select(_db.memoryEntries).get()) {
+      if (!hidden(row.id, row.authorId, queued)) continue;
+      if (!await _hasLocalOnlyMedia(row.id)) {
+        await _entries.removeRows(row.id);
+      } else if (row.visibility != Visibility.private) {
+        await (_db.update(
+          _db.memoryEntries,
+        )..where((t) => t.id.equals(row.id))).write(
+          const MemoryEntriesCompanion(visibility: Value(Visibility.private)),
         );
-        bool hidden(String id, String authorId, Set<String> pending) =>
-            !isOwnMemory(authorId, session.userId) &&
-            authorId != localPartnerProfileId &&
-            !pending.contains(id) &&
-            !visible.contains(serverEntityId(id, session));
+      } else {
+        continue;
+      }
+      changed = true;
+    }
+    for (final row in await _db.select(_db.perspectives).get()) {
+      if (!hidden(row.id, row.authorId, queuedViews)) continue;
+      await _removePerspective(row.id);
+      changed = true;
+    }
+    return changed;
+  });
 
-        var changed = false;
-        for (final row in await _db.select(_db.memoryEntries).get()) {
-          if (!hidden(row.id, row.authorId, queued)) continue;
-          await _entries.removeRows(row.id);
-          changed = true;
-        }
-        for (final row in await _db.select(_db.perspectives).get()) {
-          if (!hidden(row.id, row.authorId, queuedViews)) continue;
-          await _removePerspective(row.id);
-          changed = true;
-        }
-        return changed;
-      });
-
-  Future<bool> applyProfiles(List<Profile> profiles) =>
+  Future<bool> applyProfiles(List<Profile> profiles, SyncSession session) =>
       _db.transaction(() async {
         final queued = await _queued(ProfilesRepository.entityType);
         var changed = false;
         for (final profile in profiles) {
-          if (queued.contains(profile.id)) continue;
-          final existing = await (_db.select(
-            _db.profiles,
-          )..where((t) => t.id.equals(profile.id))).getSingleOrNull();
+          final signedIn = await _profile(profile.id);
+          final id = profile.id == session.userId && signedIn == null
+              ? localProfileId
+              : profile.id;
+          if (queued.contains(id)) continue;
+          final existing = await _profile(id);
           if (existing?.displayName == profile.displayName &&
               existing?.locale == profile.locale) {
             continue;
@@ -140,7 +151,7 @@ class InboxWriter {
               .into(_db.profiles)
               .insertOnConflictUpdate(
                 ProfilesCompanion.insert(
-                  id: profile.id,
+                  id: id,
                   createdAt: existing?.createdAt ?? stamp,
                   updatedAt: stamp,
                   syncState: const Value(SyncStates.synced),
@@ -153,14 +164,27 @@ class InboxWriter {
         return changed;
       });
 
+  Future<ProfileRow?> _profile(String id) => (_db.select(
+    _db.profiles,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Set<String>> _queuedEntries() async => {
+    ...await _queued(EntriesRepository.entityType),
+    ...await _queued(EntriesRepository.milestoneEntityType),
+  };
+
+  Future<bool> _hasLocalOnlyMedia(String entryId) async {
+    final rows = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.entryId.equals(entryId) & t.storagePath.isNull())).get();
+    return rows.isNotEmpty;
+  }
+
   Future<bool> applyMilestones(
     List<RemoteMilestone> milestones,
     SyncSession session,
   ) => _db.transaction(() async {
-    final queued = {
-      ...await _queued(EntriesRepository.entityType),
-      ...await _queued(EntriesRepository.milestoneEntityType),
-    };
+    final queued = await _queuedEntries();
     final aliases = await _aliases(session);
     var changed = false;
     for (final remote in milestones) {
@@ -262,7 +286,7 @@ class InboxWriter {
         deletedAt != null &&
         !deletedAt.isAfter(_clock().subtract(trashRetention));
     if (remote.purgedAt != null || expired) {
-      if (existing == null) return false;
+      if (existing == null || await _hasLocalOnlyMedia(id)) return false;
       await _entries.removeRows(id);
       return true;
     }
@@ -297,7 +321,11 @@ class InboxWriter {
             ),
             dayId: dayId,
             coupleId: localCoupleId,
-            authorId: existing?.authorId ?? remote.authorId,
+            authorId:
+                existing?.authorId ??
+                (remote.authorId == session.userId
+                    ? localProfileId
+                    : remote.authorId),
             kind: const EntryKindConverter().fromSql(remote.kind),
             visibility: remote.visibility,
             sealedState: Value(remote.sealedState),
@@ -332,7 +360,7 @@ class InboxWriter {
       }
     }
 
-    if (remote.isMilestone) {
+    if (remote.isMilestone == true) {
       await _db
           .into(_db.milestones)
           .insertOnConflictUpdate(
@@ -348,7 +376,7 @@ class InboxWriter {
               recurrence: Value(remote.recurrence),
             ),
           );
-    } else {
+    } else if (remote.isMilestone == false) {
       await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
     }
     return true;
@@ -410,7 +438,8 @@ class InboxWriter {
             syncState: const Value(SyncStates.synced),
             dayId: dayId,
             coupleId: localCoupleId,
-            authorId: replaced?.authorId ?? remote.authorId,
+            authorId:
+                replaced?.authorId ?? (own ? localProfileId : remote.authorId),
             body: Value(remote.body ?? ''),
             bodyKey: const Value(null),
             ready: Value(

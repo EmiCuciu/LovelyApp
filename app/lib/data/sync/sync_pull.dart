@@ -24,13 +24,14 @@ class SyncPull {
   Future<bool> run(SyncSession session) async {
     var changed = await _inbox.applyProfiles(
       await _bounded(_remote.profiles()),
+      session,
     );
     final couple = await _bounded(_remote.couple(session));
     if (couple != null) changed = await _inbox.applyCouple(couple) || changed;
 
     final cursor = await _inbox.cursor(session);
-    var newest = cursor;
-    DateTime? heldBack;
+    RemoteEntry? newest;
+    RemoteEntry? heldBack;
 
     Future<void> apply(List<RemoteEntry> entries) async {
       final result = await _inbox.apply(entries, session);
@@ -40,17 +41,26 @@ class SyncPull {
 
     var after = cursor == null
         ? null
-        : RemoteCursor(cursor.subtract(config.pullOverlap), _firstId);
+        : RemoteCursor(
+            DateTime.parse(
+              cursor,
+            ).subtract(config.pullOverlap).toUtc().toIso8601String(),
+            _firstId,
+          );
     while (true) {
       final page = await _bounded(
         _remote.entriesSince(session, after, config.pullPageSize),
       );
       if (page.isEmpty) break;
       await apply(page);
-      after = RemoteCursor(page.last.updatedAt, page.last.id);
-      if (newest == null || page.last.updatedAt.isAfter(newest)) {
-        newest = page.last.updatedAt;
+      final last = page.last;
+      if (after != null &&
+          after.updatedAt == last.stamp &&
+          after.id == last.id) {
+        break;
       }
+      after = RemoteCursor(last.stamp, last.id);
+      newest = last;
     }
 
     final visible = <RemoteEntryRef>[];
@@ -92,7 +102,7 @@ class SyncPull {
       afterMilestone = page.last.id;
     }
 
-    final next = _earlier(newest, heldBack);
+    final next = _earlier(newest, heldBack)?.stamp;
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;
   }
@@ -100,9 +110,9 @@ class SyncPull {
   Future<T> _bounded<T>(Future<T> request) =>
       request.timeout(config.requestTimeout);
 
-  DateTime? _earlier(DateTime? a, DateTime? b) {
+  RemoteEntry? _earlier(RemoteEntry? a, RemoteEntry? b) {
     if (a == null) return b;
     if (b == null) return a;
-    return a.isBefore(b) ? a : b;
+    return a.updatedAt.isBefore(b.updatedAt) ? a : b;
   }
 }

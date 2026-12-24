@@ -1,9 +1,12 @@
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/app_error.dart';
+import 'package:lovely_app/core/memory_access.dart';
 import 'package:lovely_app/data/app_state.dart';
+import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
@@ -36,7 +39,7 @@ RemoteEntry _row(
   DateTime? deletedAt,
   DateTime? purgedAt,
   DateTime? updatedAt,
-  bool isMilestone = false,
+  bool? isMilestone = false,
 }) => RemoteEntry(
   id: id,
   authorId: authorId,
@@ -97,7 +100,9 @@ void main() {
       config: config,
       clock: () => _now,
       random: Random(1),
-      onPulled: () async => pulled++,
+      onPulled: (changed) async {
+        if (changed) pulled++;
+      },
     );
     addTearDown(engine.dispose);
     return engine;
@@ -203,7 +208,7 @@ void main() {
     await engine.pull();
 
     expect(
-      remote.cursors.first!.updatedAt,
+      DateTime.parse(remote.cursors.first!.updatedAt),
       DateTime.utc(2026, 12, 20).subtract(const SyncConfig().pullOverlap),
     );
     expect(pulled, 1);
@@ -223,7 +228,9 @@ void main() {
     remote.cursors.clear();
     await engine.pull();
     expect(
-      remote.cursors.first!.updatedAt.isBefore(DateTime.utc(2026, 12, 20)),
+      DateTime.parse(
+        remote.cursors.first!.updatedAt,
+      ).isBefore(DateTime.utc(2026, 12, 20)),
       isTrue,
     );
   });
@@ -530,6 +537,230 @@ void main() {
       (await db.select(db.couples).getSingle()).anniversaryDate,
       '2024-05-01',
     );
+  });
+
+  group('review blockers', () {
+    ProviderContainer containerFor(AppData data) {
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+          clockProvider.overrideWithValue(() => _now),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    Future<void> ownMilestone({DateTime? deletedAt}) async {
+      await entries.save(
+        MemoryEntry(
+          id: _first,
+          day: '2026-12-12',
+          authorId: localProfileId,
+          kind: EntryKind.milestone,
+          visibility: Visibility.private,
+          title: 'Mine',
+          body: 'note',
+          createdAt: DateTime.utc(2026, 12, 12),
+          deletedAt: deletedAt,
+        ),
+      );
+      await db.delete(db.syncOperations).go();
+    }
+
+    test(
+      'an unknown milestone flag leaves the local milestone alone',
+      () async {
+        await ownMilestone(deletedAt: _now);
+        remote.rows[_first] = _row(
+          _first,
+          authorId: testUserId,
+          visibility: Visibility.private,
+          deletedAt: _now,
+          isMilestone: null,
+        );
+
+        await engineFor(db).pull();
+
+        expect((await entry(_first))!.kind, EntryKind.milestone);
+      },
+    );
+
+    test('a queued milestone edit survives the entry pull', () async {
+      await ownMilestone();
+      await park('milestone', _first);
+      remote.rows[_first] = _row(
+        _first,
+        authorId: testUserId,
+        title: 'Old',
+        isMilestone: true,
+      );
+
+      await engineFor(db).pull();
+
+      expect((await entry(_first))!.title, 'Mine');
+    });
+
+    test('restored own content stays readable and exportable', () async {
+      remote.rows[_first] = _row(
+        _first,
+        authorId: testUserId,
+        visibility: Visibility.private,
+      );
+      remote.rows[_view] = _row(
+        _view,
+        authorId: testUserId,
+        kind: 'perspective',
+        sealedState: 'draft',
+      );
+      remote.remoteProfiles = const [
+        Profile(id: testUserId, displayName: 'Emi'),
+      ];
+
+      await engineFor(db).pull();
+
+      final data = (await loadAppData(db))!;
+      final restored = data.entries.single;
+      expect(
+        entryAccess(
+          restored,
+          currentUserId: localProfileId,
+          openedCapsuleIds: const [],
+          today: _now,
+        ),
+        MemoryAccess.readable,
+      );
+      final visible = visibleAppData(
+        data,
+        currentUserId: localProfileId,
+        today: _now,
+      );
+      expect(visible.entries, hasLength(1));
+      expect(visible.perspectives.single.authorId, localProfileId);
+      expect(data.profiles.map((p) => p.id), [localProfileId]);
+    });
+
+    test('partner trash stays out of the export', () async {
+      remote.rows[_first] = _row(_first, deletedAt: _now);
+      await engineFor(db).pull();
+      final data = (await loadAppData(db))!;
+
+      expect(data.entries, hasLength(1));
+      expect(
+        visibleAppData(
+          data,
+          currentUserId: localProfileId,
+          today: _now,
+        ).entries,
+        isEmpty,
+      );
+    });
+
+    Future<void> staleTrash() async {
+      await entries.save(
+        _local(
+          _first,
+          authorId: localProfileId,
+        ).copyWith(deletedAt: _now.subtract(const Duration(days: 31))),
+      );
+      await db.delete(db.syncOperations).go();
+      await db
+          .update(db.memoryEntries)
+          .write(const MemoryEntriesCompanion(wasPushed: Value(true)));
+    }
+
+    test('a restored memory is not expired from a stale copy', () async {
+      await staleTrash();
+      remote.rows[_first] = _row(_first, authorId: testUserId);
+      final data = (await loadAppData(db))!;
+      final container = containerFor(data);
+      final notifier = container.read(appDataProvider.notifier);
+      await notifier.pendingWrites;
+      expect(await entry(_first), isNotNull);
+
+      await engineFor(db).pull();
+      await notifier.afterPull(changed: true);
+
+      expect((await entry(_first))!.deletedAt, isNull);
+      expect(await SyncQueueRepository(db).pending(), isEmpty);
+    });
+
+    test('an expiry purge is conditional on the server', () async {
+      await staleTrash();
+
+      await entries.purgeTrash(_now.subtract(trashRetention));
+      await engineFor(db).push();
+
+      expect((remote.attempts.single as EntryPurge).onlyExpired, isTrue);
+    });
+
+    test('a permanent delete by hand is not conditional', () async {
+      await entries.save(_local(_first));
+      await entries.deleteForever(_first);
+
+      await engineFor(db).push();
+
+      expect((remote.attempts.single as EntryPurge).onlyExpired, isFalse);
+    });
+
+    test('another account neither pushes nor pulls', () async {
+      remote.rows[_first] = _row(_first);
+      await engineFor(db).pull();
+      await entries.save(_local(_second, authorId: localProfileId));
+      remote.currentSession = const SyncSession(
+        userId: _partnerId,
+        coupleId: testCoupleId,
+      );
+      remote.hidden.add(_first);
+
+      await engineFor(db).resume();
+
+      expect(await entry(_first), isNotNull);
+      expect(remote.attempts, isEmpty);
+      expect(await SyncQueueRepository(db).pending(), hasLength(1));
+    });
+
+    test('rows with photos that never uploaded are not removed', () async {
+      await entries.save(
+        _local(_first, authorId: _partnerId).copyWith(photos: ['cGhvdG8=']),
+      );
+      await db.delete(db.syncOperations).go();
+      remote.rows[_first] = _row(_first, purgedAt: _now, updatedAt: _now);
+
+      await engineFor(db).pull();
+
+      final kept = (await entry(_first))!;
+      expect(kept.photos, hasLength(1));
+      expect(kept.visibility, Visibility.private);
+    });
+
+    test('a cursor that does not move ends the pull', () async {
+      final stuck = _row(_first);
+      remote.stuckPage = [stuck];
+
+      await engineFor(db).pull();
+
+      expect(remote.cursors.length, 2);
+    });
+
+    test('the server timestamp text is the cursor', () async {
+      remote.rows[_first] = RemoteEntry(
+        id: _first,
+        authorId: _partnerId,
+        localDate: '2026-12-12',
+        createdAt: DateTime.utc(2026, 12, 12),
+        updatedAt: DateTime.utc(2026, 12, 20),
+        serverStamp: '2026-12-20T00:00:00.000000+00:00',
+      );
+
+      await engineFor(db).pull();
+
+      expect(
+        (await db.select(db.syncCursors).getSingle()).updatedAt,
+        '2026-12-20T00:00:00.000000+00:00',
+      );
+    });
   });
 
   test('pulled entries show up in the app state', () async {

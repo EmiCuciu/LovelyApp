@@ -254,7 +254,7 @@ class AppDataNotifier extends Notifier<AppData> {
     final purged = purgeExpiredTrashForDate(initial, now);
     if (purged.entries.length != initial.entries.length) {
       final cutoff = now.subtract(trashRetention);
-      _schedule(() => _entries.purgeTrash(cutoff));
+      _schedule(() => _entries.purgeTrash(cutoff, unsyncedOnly: true));
     }
     return purged;
   }
@@ -271,6 +271,14 @@ class AppDataNotifier extends Notifier<AppData> {
   }
 
   void _set(AppData data) => state = data;
+
+  Future<void> afterPull({required bool changed}) async {
+    if (changed) await reload();
+    if (!ref.mounted) return;
+    final cutoff = ref.read(clockProvider)().subtract(trashRetention);
+    _schedule(() => _entries.purgeTrash(cutoff));
+    await pendingWrites;
+  }
 
   Future<void> reload() async {
     while (ref.mounted) {
@@ -296,7 +304,10 @@ class AppDataNotifier extends Notifier<AppData> {
     final purged = purgeExpiredTrashForDate(state, now);
     if (purged.entries.length == state.entries.length) return;
     _set(purged);
-    _schedule(() => _entries.purgeTrash(now.subtract(trashRetention)));
+    _schedule(
+      () =>
+          _entries.purgeTrash(now.subtract(trashRetention), unsyncedOnly: true),
+    );
   }
 
   void addEntry(MemoryEntry entry) {
