@@ -253,7 +253,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get memoriesTitle => 'În această zi și amintiri';
 
   @override
-  String get onThisDay => 'În această zi · acum 1 an';
+  String get onThisDay => 'În această zi';
+
+  @override
+  String get onThisDayTime => 'Ora rezumatului';
 
   @override
   String get onThisDayTitle => 'Plimbarea care a devenit tradiție';
@@ -550,7 +553,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get notificationMilestoneUpcomingBody => 'O zi specială se apropie';
 
   @override
-  String get notificationOnThisDayBody => 'O amintire din alt an este aici';
+  String get notificationOnThisDayBody => 'O amintire mai veche este aici';
 
   @override
   String get notificationSyncNeedsAttentionBody =>

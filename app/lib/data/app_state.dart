@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/date_logic.dart';
 import '../core/memory_access.dart';
 import '../core/notification_logic.dart';
 import 'local/bootstrap.dart';
@@ -220,6 +221,23 @@ class TodayNotifier extends Notifier<DateTime> {
     );
   }
 }
+
+final coupleTodayProvider = Provider<DateTime>((ref) {
+  final today = ref.watch(todayProvider);
+  final timezone = ref.watch(
+    appDataProvider.select((data) => data.coupleTimezone),
+  );
+  final location = coupleLocation(timezone);
+  if (location == null) return today;
+  final now = ref.watch(clockProvider)();
+  final timer = Timer(
+    nextCoupleMidnight(now, location).difference(now) +
+        const Duration(milliseconds: 1),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+  return coupleDate(now, timezone);
+});
 
 final localeProvider = Provider<Locale>(
   (ref) => Locale(ref.watch(appDataProvider).locale),
@@ -485,6 +503,14 @@ class AppDataNotifier extends Notifier<AppData> {
   void setNotificationTimezone(String timezone) =>
       _setSettings(state.settings.copyWith(notificationTimezone: timezone));
 
+  void setOnThisDayMinute(int minute) => _setSettings(
+    state.settings.copyWith(
+      notifications: state.notificationSettings.copyWith(
+        onThisDayMinute: minute,
+      ),
+    ),
+  );
+
   void setMilestoneReminderDays(int days) => _setSettings(
     state.settings.copyWith(
       notifications: state.notificationSettings.copyWith(
@@ -508,6 +534,7 @@ class AppDataNotifier extends Notifier<AppData> {
       notificationSettings: state.notificationSettings,
       notificationTimezone: state.notificationTimezone,
       anniversaryDate: state.anniversaryDate,
+      coupleTimezone: state.coupleTimezone,
     );
     _set(fresh);
     _schedule(() => replaceAll(_db, fresh));

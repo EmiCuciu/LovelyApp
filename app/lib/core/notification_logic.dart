@@ -35,6 +35,7 @@ enum NotificationCategory {
   };
 }
 
+const defaultOnThisDayMinute = 9 * 60;
 const defaultMilestoneReminderDays = 1;
 const milestoneReminderDayChoices = [1, 2, 3, 7, 14];
 
@@ -50,6 +51,7 @@ class NotificationSettings {
   final int quietHoursStart;
   final int quietHoursEnd;
   final int milestoneReminderDays;
+  final int onThisDayMinute;
 
   const NotificationSettings({
     Map<NotificationCategory, bool>? categories,
@@ -57,6 +59,7 @@ class NotificationSettings {
     this.quietHoursStart = 22 * 60,
     this.quietHoursEnd = 7 * 60,
     this.milestoneReminderDays = defaultMilestoneReminderDays,
+    this.onThisDayMinute = defaultOnThisDayMinute,
   }) : categories =
            categories ??
            const {
@@ -84,12 +87,14 @@ class NotificationSettings {
     int? quietHoursStart,
     int? quietHoursEnd,
     int? milestoneReminderDays,
+    int? onThisDayMinute,
   }) => NotificationSettings(
     categories: categories ?? this.categories,
     quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
     quietHoursStart: quietHoursStart ?? this.quietHoursStart,
     quietHoursEnd: quietHoursEnd ?? this.quietHoursEnd,
     milestoneReminderDays: milestoneReminderDays ?? this.milestoneReminderDays,
+    onThisDayMinute: onThisDayMinute ?? this.onThisDayMinute,
   );
 
   Map<String, dynamic> toJson() => {
@@ -101,6 +106,7 @@ class NotificationSettings {
     'quietHoursStart': quietHoursStart,
     'quietHoursEnd': quietHoursEnd,
     'milestoneReminderDays': milestoneReminderDays,
+    'onThisDayMinute': onThisDayMinute,
   };
 
   factory NotificationSettings.fromJson(Object? raw) {
@@ -133,6 +139,10 @@ class NotificationSettings {
           milestoneReminderDayChoices.contains(json['milestoneReminderDays'])
           ? json['milestoneReminderDays'] as int
           : defaults.milestoneReminderDays,
+      onThisDayMinute: _minute(
+        json['onThisDayMinute'],
+        defaults.onThisDayMinute,
+      ),
     );
   }
 
@@ -331,17 +341,36 @@ List<ScheduledNotification> buildScheduledNotifications(
         }
       }
     }
+  }
 
-    if (config.isEnabled(NotificationCategory.onThisDay) &&
-        memoriesOnThisDay(
-          visible.entries.where((entry) => !entry.isDeleted),
-          day,
-        ).isNotEmpty) {
-      add(
-        NotificationCategory.onThisDay,
-        dayText,
-        DateTime(day.year, day.month, day.day, hour),
+  if (config.isEnabled(NotificationCategory.onThisDay)) {
+    final minute = config.onThisDayMinute;
+    for (var offset = -1; offset <= horizonDays; offset++) {
+      final at = applyQuietHours(
+        DateTime(
+          today.year,
+          today.month,
+          today.day + offset,
+          minute ~/ 60,
+          minute % 60,
+        ),
+        config,
       );
+      final date = coupleDate(at, data.coupleTimezone);
+      final readable = data.entries.where(
+        (entry) =>
+            !entry.isDeleted &&
+            entryAccess(
+                  entry,
+                  currentUserId: currentUserId,
+                  openedCapsuleIds: data.openedCapsules,
+                  today: at,
+                ) ==
+                MemoryAccess.readable,
+      );
+      if (memoriesOnThisDay(readable, date).isNotEmpty) {
+        add(NotificationCategory.onThisDay, dateOnlyText(date), at);
+      }
     }
   }
 

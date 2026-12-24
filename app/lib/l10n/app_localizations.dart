@@ -539,8 +539,14 @@ abstract class AppLocalizations {
   /// No description provided for @onThisDay.
   ///
   /// In en, this message translates to:
-  /// **'On this day · 1 year ago'**
+  /// **'On this day'**
   String get onThisDay;
+
+  /// No description provided for @onThisDayTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap time'**
+  String get onThisDayTime;
 
   /// No description provided for @onThisDayTitle.
   ///
@@ -1073,7 +1079,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationOnThisDayBody.
   ///
   /// In en, this message translates to:
-  /// **'A memory from another year is here'**
+  /// **'An earlier memory is here'**
   String get notificationOnThisDayBody;
 
   /// No description provided for @notificationSyncNeedsAttentionBody.

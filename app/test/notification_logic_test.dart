@@ -304,7 +304,7 @@ void main() {
           _sampleData(),
           now: now,
           l10n: en,
-          settings: settings,
+          settings: settings.copyWith(onThisDayMinute: 7 * 60),
           horizonDays: 0,
           reminderHour: 7,
         ),
@@ -379,6 +379,137 @@ void main() {
     expect(schedule(Visibility.shared).map((item) => item.category).toSet(), {
       NotificationCategory.capsuleReady,
       NotificationCategory.milestoneUpcoming,
+    });
+  });
+
+  group('on this day recap', () {
+    const enabled = NotificationSettings(
+      categories: {NotificationCategory.onThisDay: true},
+      quietHoursEnabled: false,
+      onThisDayMinute: 20 * 60,
+    );
+
+    MemoryEntry memory(
+      String day, {
+      String authorId = localProfileId,
+      EntryKind kind = EntryKind.note,
+      Visibility visibility = Visibility.shared,
+      String? revealDate,
+    }) => MemoryEntry(
+      id: '$day-$authorId-${kind.name}',
+      day: day,
+      authorId: authorId,
+      kind: kind,
+      visibility: visibility,
+      revealDate: revealDate,
+      body: _secretNote,
+      createdAt: DateTime(2026),
+    );
+
+    List<ScheduledNotification> recap(
+      AppData data, {
+      DateTime? at,
+      NotificationSettings settings = enabled,
+    }) => buildScheduledNotifications(
+      data,
+      now: at ?? DateTime(2026, 3, 10, 8),
+      l10n: en,
+      settings: settings,
+      horizonDays: 0,
+    );
+
+    test('is off by default', () {
+      expect(
+        const NotificationSettings().isEnabled(NotificationCategory.onThisDay),
+        isFalse,
+      );
+      expect(
+        recap(
+          AppData(entries: [memory('2025-03-10')]),
+          settings: const NotificationSettings(),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('fires at the chosen time with discreet text', () {
+      final item = recap(AppData(entries: [memory('2025-03-10')])).single;
+
+      expect(item.scheduledAt, DateTime(2026, 3, 10, 20));
+      expect(item.body, 'An earlier memory is here');
+      expect(item.body, isNot(contains(_secretNote)));
+    });
+
+    test('keeps the chosen time when read back', () {
+      expect(
+        NotificationSettings.fromJson(enabled.toJson()).onThisDayMinute,
+        20 * 60,
+      );
+      expect(
+        NotificationSettings.fromJson(const {}).onThisDayMinute,
+        defaultOnThisDayMinute,
+      );
+    });
+
+    test('matches the date in the couple time zone', () {
+      final fires = DateTime(2026, 3, 10, 20).toUtc();
+      for (final (zone, offset) in const [
+        ('Pacific/Kiritimati', 14),
+        ('Pacific/Pago_Pago', -11),
+      ]) {
+        final date = fires.add(Duration(hours: offset));
+        final day = dateOnlyText(DateTime(2025, date.month, date.day));
+        final schedule = recap(
+          AppData(entries: [memory(day)], coupleTimezone: zone),
+        );
+
+        expect(
+          schedule.single.payload,
+          'onThisDay:${dateOnlyText(date)}',
+          reason: zone,
+        );
+      }
+    });
+
+    test('ignores content the member cannot read', () {
+      final hidden = AppData(
+        entries: [
+          memory(
+            '2025-03-10',
+            authorId: localPartnerProfileId,
+            visibility: Visibility.private,
+          ),
+          memory(
+            '2024-03-10',
+            authorId: localPartnerProfileId,
+            visibility: Visibility.sealed,
+          ),
+          memory(
+            '2023-03-10',
+            kind: EntryKind.capsule,
+            revealDate: '2027-01-01',
+          ),
+          memory('2022-03-10').copyWith(deletedAt: DateTime(2026)),
+        ],
+      );
+
+      expect(recap(hidden), isEmpty);
+    });
+
+    test('still surfaces when quiet hours push it to the next morning', () {
+      final late = enabled.copyWith(
+        onThisDayMinute: 23 * 60,
+        quietHoursEnabled: true,
+      );
+      expect(
+        dueInAppReminders(
+          AppData(entries: [memory('2025-03-11')]),
+          now: DateTime(2026, 3, 11, 7, 30),
+          l10n: en,
+          settings: late,
+        ).single.scheduledAt,
+        DateTime(2026, 3, 11, 7),
+      );
     });
   });
 
