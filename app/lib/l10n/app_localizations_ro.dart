@@ -626,6 +626,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get errorInvalidData => 'Serverul nu a putut accepta acest conținut.';
 
   @override
+  String get errorEntryPurged =>
+      'Această amintire a fost ștearsă definitiv de pe alt dispozitiv. Copia ta rămâne doar pe acest dispozitiv.';
+
+  @override
   String get syncSavedOnDevice => 'Salvat pe acest dispozitiv';
 
   @override

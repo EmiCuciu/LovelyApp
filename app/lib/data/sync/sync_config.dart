@@ -5,11 +5,15 @@ class SyncConfig {
     this.baseDelay = const Duration(seconds: 2),
     this.maxDelay = const Duration(minutes: 5),
     this.requestTimeout = const Duration(seconds: 30),
+    this.pullPageSize = 200,
+    this.pullOverlap = const Duration(minutes: 1),
   });
 
   final Duration baseDelay;
   final Duration maxDelay;
   final Duration requestTimeout;
+  final int pullPageSize;
+  final Duration pullOverlap;
 
   Duration retryDelay(int attempt, Random random) {
     var delay = baseDelay;

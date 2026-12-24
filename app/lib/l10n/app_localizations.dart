@@ -1208,6 +1208,12 @@ abstract class AppLocalizations {
   /// **'The server could not accept this content.'**
   String get errorInvalidData;
 
+  /// No description provided for @errorEntryPurged.
+  ///
+  /// In en, this message translates to:
+  /// **'This memory was permanently deleted elsewhere. Your copy is kept only on this device.'**
+  String get errorEntryPurged;
+
   /// No description provided for @syncSavedOnDevice.
   ///
   /// In en, this message translates to:
