@@ -11,5 +11,7 @@ String appErrorMessage(AppErrorCode code, AppLocalizations l10n) =>
       AppErrorCode.alreadyInCouple => l10n.errorAlreadyInCouple,
       AppErrorCode.notAMember => l10n.errorNotAMember,
       AppErrorCode.notAuthenticated => l10n.errorNotAuthenticated,
+      AppErrorCode.permissionDenied => l10n.errorPermissionDenied,
+      AppErrorCode.invalidData => l10n.errorInvalidData,
       AppErrorCode.unknown => l10n.errorUnknown,
     };

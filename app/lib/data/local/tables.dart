@@ -106,6 +106,8 @@ class MemoryEntries extends Table with SyncColumns {
       boolean().withDefault(const Constant(true))();
 
   TextColumn get recurrence => text().withDefault(const Constant('none'))();
+
+  BoolColumn get wasPushed => boolean().withDefault(const Constant(false))();
 }
 
 /// Mirrors `public.entry_bodies`: the text of a [MemoryEntries] row.
@@ -227,6 +229,11 @@ class SyncOperations extends Table {
   IntColumn get createdAt => integer().map(const UtcDateTimeConverter())();
 
   IntColumn get updatedAt => integer().map(const UtcDateTimeConverter())();
+
+  IntColumn get nextAttemptAt =>
+      integer().map(const UtcDateTimeConverter()).nullable()();
+
+  TextColumn get failure => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

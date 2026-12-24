@@ -29,12 +29,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async => m.createAll(),
-    onUpgrade: _upgrade,
+    onUpgrade: (m, from, to) => transaction(() async {
+      await _upgrade(m, from, to);
+      await customStatement('PRAGMA user_version = $to');
+    }),
   );
 
   /// One step per schema version.
@@ -52,6 +55,13 @@ class AppDatabase extends _$AppDatabase {
     if (from < 3) {
       await m.addColumn(localSettings, localSettings.notificationSettings);
       await m.addColumn(localSettings, localSettings.notificationTimezone);
+    }
+    if (from < 4) {
+      if (from >= 2) {
+        await m.addColumn(memoryEntries, memoryEntries.wasPushed);
+      }
+      await m.addColumn(syncOperations, syncOperations.nextAttemptAt);
+      await m.addColumn(syncOperations, syncOperations.failure);
     }
   }
 
@@ -96,7 +106,9 @@ class AppDatabase extends _$AppDatabase {
       'UPDATE memory_entries SET author_id = ? WHERE author_id IS NULL',
       [localProfileId],
     );
-    await m.alterTable(TableMigration(memoryEntries));
+    await m.alterTable(
+      TableMigration(memoryEntries, newColumns: [memoryEntries.wasPushed]),
+    );
 
     await customStatement(
       'INSERT OR IGNORE INTO profiles (id, created_at, updated_at) '

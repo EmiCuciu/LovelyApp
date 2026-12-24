@@ -41,8 +41,21 @@ class SyncQueueRepository {
   Future<List<SyncOperation>> pending() async {
     final rows = await (_db.select(
       _db.syncOperations,
-    )..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
+    )..orderBy([(t) => OrderingTerm.asc(t.rowId)])).get();
     return rows.map(_toModel).toList();
+  }
+
+  Future<bool> hasPending(String entityType, String entityId) async {
+    final rows =
+        await (_db.select(_db.syncOperations)
+              ..where(
+                (t) =>
+                    t.entityType.equals(entityType) &
+                    t.entityId.equals(entityId),
+              )
+              ..limit(1))
+            .get();
+    return rows.isNotEmpty;
   }
 
   /// Removes a mutation once the server acknowledged it.
@@ -51,7 +64,12 @@ class SyncQueueRepository {
   }
 
   /// Bumps the attempt count after a failed push; the row stays queued.
-  Future<void> recordFailure(String id, {DateTime? now}) async {
+  Future<void> recordFailure(
+    String id, {
+    DateTime? now,
+    DateTime? nextAttemptAt,
+    String? failure,
+  }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       final row = await (_db.select(
@@ -64,9 +82,22 @@ class SyncQueueRepository {
         SyncOperationsCompanion(
           attemptCount: Value(row.attemptCount + 1),
           updatedAt: Value(stamp),
+          nextAttemptAt: Value(nextAttemptAt?.toUtc()),
+          failure: Value(failure),
         ),
       );
     });
+  }
+
+  Future<void> resetRetries({bool includeFailed = false}) async {
+    final update = _db.update(_db.syncOperations);
+    if (!includeFailed) update.where((t) => t.failure.isNull());
+    await update.write(
+      SyncOperationsCompanion(
+        nextAttemptAt: const Value(null),
+        failure: includeFailed ? const Value(null) : const Value.absent(),
+      ),
+    );
   }
 
   SyncOperation _toModel(SyncOperationRow row) => SyncOperation(
@@ -76,6 +107,8 @@ class SyncQueueRepository {
     operation: row.operation,
     payload: row.payload,
     attemptCount: row.attemptCount,
+    nextAttemptAt: row.nextAttemptAt,
+    failure: row.failure,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   );

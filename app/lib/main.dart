@@ -13,6 +13,8 @@ import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
 import 'data/remote/supabase_couple_repository.dart';
 import 'data/remote/supabase_gateway.dart';
+import 'data/remote/supabase_sync_remote.dart';
+import 'data/sync/sync_providers.dart';
 import 'ui/startup_error_screen.dart';
 
 Future<void> main() async {
@@ -41,7 +43,10 @@ Future<void> main() async {
         localKeyLostProvider.overrideWithValue(store.keyLost),
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
-        if (gateway != null) supabaseGatewayProvider.overrideWithValue(gateway),
+        if (gateway != null) ...[
+          supabaseGatewayProvider.overrideWithValue(gateway),
+          syncRemoteProvider.overrideWithValue(SupabaseSyncRemote(gateway)),
+        ],
       ],
       child: const LovelyApp(),
     ),

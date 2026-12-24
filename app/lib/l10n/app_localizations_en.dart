@@ -149,6 +149,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addPhoto => 'Photographs';
 
   @override
+  String get removePhoto => 'Remove photo';
+
+  @override
   String get addNote => 'Note';
 
   @override
@@ -259,9 +262,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthly => 'monthly';
-
-  @override
-  String get savedLocallyShort => 'saved locally';
 
   @override
   String get milestoneAnniversary => 'Our anniversary';
@@ -588,4 +588,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get errorPermissionDenied => 'The server did not allow this change.';
+
+  @override
+  String get errorInvalidData => 'The server could not accept this content.';
+
+  @override
+  String get syncSavedOnDevice => 'Saved on this device';
+
+  @override
+  String get syncSyncing => 'Syncing';
+
+  @override
+  String get syncSynced => 'Synced';
+
+  @override
+  String get syncNeedsAttention => 'Needs attention';
+
+  @override
+  String syncFailedBanner(String reason) {
+    return 'Some changes could not be synced. $reason';
+  }
+
+  @override
+  String get syncRetry => 'Try again';
+
+  @override
+  String get filterDates => 'Dates';
+
+  @override
+  String get filterAuthor => 'Author';
+
+  @override
+  String get filterAnyAuthor => 'Anyone';
+
+  @override
+  String get filterVisibility => 'Visibility';
+
+  @override
+  String get filterAnyVisibility => 'Any visibility';
+
+  @override
+  String get filterHasPhotos => 'Has photos';
+
+  @override
+  String get filterMilestones => 'Milestones';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noResults => 'No memories match your search.';
 }

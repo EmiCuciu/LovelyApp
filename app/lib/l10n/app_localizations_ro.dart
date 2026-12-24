@@ -149,6 +149,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addPhoto => 'Fotografii';
 
   @override
+  String get removePhoto => 'Elimină fotografia';
+
+  @override
   String get addNote => 'Notă';
 
   @override
@@ -261,9 +264,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get monthly => 'lunar';
-
-  @override
-  String get savedLocallyShort => 'salvat local';
 
   @override
   String get milestoneAnniversary => 'Aniversarea noastră';
@@ -593,4 +593,58 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Ceva nu a mers bine. Încearcă din nou.';
+
+  @override
+  String get errorPermissionDenied =>
+      'Serverul nu a permis această modificare.';
+
+  @override
+  String get errorInvalidData => 'Serverul nu a putut accepta acest conținut.';
+
+  @override
+  String get syncSavedOnDevice => 'Salvat pe acest dispozitiv';
+
+  @override
+  String get syncSyncing => 'Se sincronizează';
+
+  @override
+  String get syncSynced => 'Sincronizat';
+
+  @override
+  String get syncNeedsAttention => 'Necesită atenție';
+
+  @override
+  String syncFailedBanner(String reason) {
+    return 'Unele modificări nu au putut fi sincronizate. $reason';
+  }
+
+  @override
+  String get syncRetry => 'Încearcă din nou';
+
+  @override
+  String get filterDates => 'Perioadă';
+
+  @override
+  String get filterAuthor => 'Autor';
+
+  @override
+  String get filterAnyAuthor => 'Oricine';
+
+  @override
+  String get filterVisibility => 'Vizibilitate';
+
+  @override
+  String get filterAnyVisibility => 'Orice vizibilitate';
+
+  @override
+  String get filterHasPhotos => 'Cu fotografii';
+
+  @override
+  String get filterMilestones => 'Momente importante';
+
+  @override
+  String get clearFilters => 'Șterge filtrele';
+
+  @override
+  String get noResults => 'Nicio amintire nu se potrivește căutării.';
 }

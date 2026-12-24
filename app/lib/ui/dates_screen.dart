@@ -51,7 +51,8 @@ class DatesScreen extends ConsumerWidget {
               final m = item.entry;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: InkWell(
+                child: FocusableTap(
+                  borderRadius: BorderRadius.circular(20),
                   onTap: () => context.go('/day/${m.day}'),
                   child: SoftCard(
                     color: m.recurrence == 'yearly'

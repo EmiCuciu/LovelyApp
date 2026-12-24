@@ -5,10 +5,12 @@ on:
     paths:
       - 'supabase/**'
       - 'app/**'
+      - 'ops/**'
   pull_request:
     paths:
       - 'supabase/**'
       - 'app/**'
+      - 'ops/**'
   workflow_dispatch:
 
 permissions:

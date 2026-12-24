@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
+import 'sync_state_label.dart';
 import 'widgets.dart';
 
 class DayScreen extends ConsumerWidget {
@@ -33,6 +35,20 @@ class DayScreen extends ConsumerWidget {
   }
 }
 
+class DayPane extends StatelessWidget {
+  final String day;
+
+  const DayPane({super.key, required this.day});
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+      child: DayDetail(key: ValueKey(day), day: day),
+    ),
+  );
+}
+
 class DayDetail extends ConsumerWidget {
   final String day;
 
@@ -56,10 +72,9 @@ class DayDetail extends ConsumerWidget {
         .where((e) => e.kind == EntryKind.milestone)
         .toList();
     final photos = <({String? data, String? url})>[];
-    final revealedEntries = entries.where(
-      (entry) => isCapsuleRevealed(entry, data.openedCapsules, today),
-    );
-    for (final entry in revealedEntries) {
+    final access = ref.watch(entryAccessProvider);
+    bool readable(MemoryEntry entry) => access(entry) == MemoryAccess.readable;
+    for (final entry in entries.where(readable)) {
       for (final photo in entry.photos) {
         photos.add((data: photo, url: null));
       }
@@ -69,7 +84,7 @@ class DayDetail extends ConsumerWidget {
     }
 
     String profileLabel(String authorId) {
-      if (authorId == currentUserId) {
+      if (isOwnMemory(authorId, currentUserId)) {
         final name = currentProfile?.displayName.trim() ?? '';
         return name.isEmpty ? l10n.you : name;
       }
@@ -83,18 +98,22 @@ class DayDetail extends ConsumerWidget {
     }
 
     final myName = profileLabel(currentUserId);
-    final partnerName = profileLabel(partnerProfile?.id ?? '');
+    final partnerName = partnerProfile == null
+        ? l10n.partner
+        : profileLabel(partnerProfile.id);
     final mine = perspectives
-        .where((p) => p.authorId == currentUserId)
+        .where((p) => isOwnMemory(p.authorId, currentUserId))
         .toList();
     final theirs = perspectives
-        .where((p) => p.authorId != currentUserId)
+        .where((p) => !isOwnMemory(p.authorId, currentUserId))
         .toList();
     final myP = mine.isEmpty ? null : mine.first;
     final partnerP = theirs.isEmpty ? null : theirs.first;
 
-    final capsuleOpen =
+    final capsuleOpen = capsule != null && readable(capsule);
+    final capsuleSealed =
         capsule != null &&
+        !capsuleOpen &&
         isCapsuleRevealed(capsule, data.openedCapsules, today);
 
     return Column(
@@ -127,12 +146,14 @@ class DayDetail extends ConsumerWidget {
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (milestone.isNotEmpty)
               Chip(
                 label: Text(l10n.milestoneBanner),
                 backgroundColor: scheme.secondaryContainer,
               ),
+            for (final entry in milestone) SyncStateLabel.entry(entry.id),
           ],
         ),
         const SizedBox(height: 20),
@@ -140,13 +161,7 @@ class DayDetail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(
-                l10n.sharedNote,
-                trailing: Text(
-                  data.discreet ? '' : l10n.savedLocallyShort,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+              SectionTitle(l10n.sharedNote),
               const SizedBox(height: 10),
               if (note.isEmpty)
                 Text(
@@ -156,13 +171,16 @@ class DayDetail extends ConsumerWidget {
               else
                 for (final entry in note) ...[
                   SensitiveText(
-                    localizedEntryText(entry.body, entry.bodyKey, l10n),
+                    readable(entry)
+                        ? localizedEntryText(entry.body, entry.bodyKey, l10n)
+                        : l10n.sealed,
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${profileLabel(entry.authorId)} · ${visibilityLabel(entry.visibility, l10n)}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  SyncStateLabel.entry(entry.id),
                   const SizedBox(height: 10),
                 ],
             ],
@@ -228,6 +246,7 @@ class DayDetail extends ConsumerWidget {
                           .markPerspectiveReady(day, currentUserId),
                 revealLabel: l10n.markReady,
               ),
+              if (myP != null) SyncStateLabel.perspective((day, myP.authorId)),
               const SizedBox(height: 10),
               _PerspectiveCard(
                 author: partnerName,
@@ -235,9 +254,7 @@ class DayDetail extends ConsumerWidget {
                     ? l10n.waitingForPartner(partnerName)
                     : localizedEntryText(partnerP.body, partnerP.bodyKey, l10n),
                 ready: partnerP?.ready ?? false,
-                visible:
-                    (partnerP?.revealedEarly ?? false) ||
-                    ((myP?.ready ?? false) && (partnerP?.ready ?? false)),
+                visible: isPartnerPerspectiveVisible(myP, partnerP),
               ),
             ],
           ),
@@ -250,6 +267,7 @@ class DayDetail extends ConsumerWidget {
             children: [
               SectionTitle(l10n.capsule),
               const SizedBox(height: 10),
+              if (capsule != null) SyncStateLabel.entry(capsule.id),
               if (capsule == null)
                 Text(
                   l10n.noCapsuleSub,
@@ -268,7 +286,9 @@ class DayDetail extends ConsumerWidget {
                   l10n.capsuleRevealed,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ] else ...[
+              ] else if (capsuleSealed)
+                Text(l10n.sealed, style: Theme.of(context).textTheme.bodyMedium)
+              else ...[
                 Text(
                   capsule.revealDate == null
                       ? l10n.capsuleHidden

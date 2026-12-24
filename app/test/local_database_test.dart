@@ -17,6 +17,7 @@ import 'package:lovely_app/data/repositories/media_repository.dart';
 import 'package:lovely_app/data/repositories/milestones_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'test_support.dart';
 
@@ -170,6 +171,47 @@ class _FailingWriteDatabase extends AppDatabase {
   }) async {
     throw StateError('database unavailable');
   }
+}
+
+AppDatabase _openVersion3({File? file, String? extra}) {
+  final schema =
+      jsonDecode(File('drift_schemas/drift_schema_v3.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final statements = [
+    for (final entity in schema['entities'] as List<dynamic>)
+      _createTable(
+        (entity as Map<String, dynamic>)['data'] as Map<String, dynamic>,
+      ),
+    ?extra,
+    'PRAGMA user_version = 3;',
+    "INSERT INTO sync_operations (id, entity_type, entity_id, operation, "
+        "attempt_count, created_at, updated_at) VALUES "
+        "('op-1', 'memory_entry', 'entry-1', 'upsert', 2, 0, 0);",
+  ];
+  void setup(Database raw) {
+    if (raw.userVersion != 0) return;
+    for (final statement in statements) {
+      raw.execute(statement);
+    }
+  }
+
+  final db = AppDatabase(
+    file == null
+        ? NativeDatabase.memory(setup: setup)
+        : NativeDatabase(file, setup: setup),
+  );
+  if (file == null) addTearDown(db.close);
+  return db;
+}
+
+String _createTable(Map<String, dynamic> table) {
+  final columns = [
+    for (final column in table['columns'] as List<dynamic>)
+      '"${(column as Map<String, dynamic>)['name']}" '
+          '${column['moor_type'] == 'string' ? 'TEXT' : 'INTEGER'}'
+          '${column['nullable'] == true ? '' : ' NOT NULL'}',
+  ];
+  return 'CREATE TABLE "${table['name']}" (${columns.join(', ')});';
 }
 
 void main() {
@@ -830,7 +872,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      3,
+      4,
     );
   });
 
@@ -869,6 +911,48 @@ void main() {
     expect(settings.notificationTimezone, isNull);
     final loaded = await SettingsRepository(db).load();
     expect(loaded!.notifications.quietHoursStart, 22 * 60);
+  });
+
+  test('a version 3 outbox keeps its rows and gains retry columns', () async {
+    final db = _openVersion3();
+
+    final operation = (await SyncQueueRepository(db).pending()).single;
+
+    expect(operation.attemptCount, 2);
+    expect(operation.nextAttemptAt, isNull);
+    expect(operation.failure, isNull);
+    final columns = await db
+        .customSelect('PRAGMA table_info(memory_entries);')
+        .get();
+    expect(
+      columns.map((column) => column.read<String>('name')),
+      contains('was_pushed'),
+    );
+  });
+
+  test('a failed upgrade leaves the database at its old version', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-rollback');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final broken = _openVersion3(
+      file: file,
+      extra: 'ALTER TABLE sync_operations ADD COLUMN failure TEXT;',
+    );
+    await expectLater(
+      broken.select(broken.syncOperations).get(),
+      throwsA(anything),
+    );
+    await broken.close();
+
+    final raw = sqlite3.open(file.path);
+    addTearDown(raw.dispose);
+    final columns = raw.select('PRAGMA table_info(sync_operations);');
+
+    expect(
+      columns.map((column) => column['name']),
+      isNot(contains('next_attempt_at')),
+    );
+    expect(raw.userVersion, 3);
   });
 
   test('legacy JSON author names map to local profile ids per day', () async {
