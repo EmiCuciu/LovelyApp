@@ -12,11 +12,29 @@ permissions:
 jobs:
   notes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.release.outputs.version }}
       prerelease: ${{ steps.release.outputs.prerelease }}
+      version-code: ${{ steps.release.outputs.version-code }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a commit on main and a reviewed production environment
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . ./ops/release/lib.ps1
+          Assert-OnBranch $env:GITHUB_SHA origin/main
+          $environment = gh api "repos/$env:GITHUB_REPOSITORY/environments/production"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the production environment (docs/OWNER_SETUP.md section 8.2).' }
+          Assert-RequiredReviewers ($environment -join "`n")
 
       - id: release
         shell: pwsh
@@ -25,11 +43,12 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           if ($env:GITHUB_EVENT_NAME -ne 'push') {
             $declared = (Select-String -Path app/pubspec.yaml -Pattern '^version:\s*(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
-            $tag = "v$declared-dryrun"
+            $tag = "v$declared"
           }
           $release = Get-ReleaseVersion $tag app/pubspec.yaml
           Get-ReleaseNotes $release.Base CHANGELOG.md | Set-Content -Path release-notes.md
           "version=$($release.Version)" >> $env:GITHUB_OUTPUT
+          "version-code=$($release.VersionCode)" >> $env:GITHUB_OUTPUT
           "prerelease=$($release.IsPrerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@v4
@@ -52,16 +71,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           flutter-version: 3.38.5
-          cache: true
+          cache: false
 
-      - uses: actions/cache@v4
-        with:
-          path: ~/AppData/Local/vcpkg/archives
-          key: vcpkg-openssl-${{ runner.os }}-${{ hashFiles('app/windows/setup-openssl.ps1') }}
       - name: Install static OpenSSL for the SQLCipher plugin
         shell: pwsh
         run: ./windows/setup-openssl.ps1
@@ -77,14 +92,13 @@ jobs:
         run: |
           if ($env:GITHUB_EVENT_NAME -ne 'push') {
             $env:SUPABASE_URL = 'https://example.supabase.co'
-            $env:SUPABASE_ANON_KEY = 'dry-run'
+            $env:SUPABASE_ANON_KEY = 'sb_publishable_dry-run'
           } else {
             Write-Host "::add-mask::$env:SUPABASE_URL"
             Write-Host "::add-mask::$env:SUPABASE_ANON_KEY"
           }
-          if ([string]::IsNullOrWhiteSpace($env:SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:SUPABASE_ANON_KEY)) {
-            throw 'SUPABASE_PROD_URL and SUPABASE_PROD_ANON_KEY secrets are required for release builds.'
-          }
+          . ../ops/release/lib.ps1
+          Assert-ProductionConfig $env:SUPABASE_URL $env:SUPABASE_ANON_KEY
           $config = [ordered]@{
             SUPABASE_URL      = $env:SUPABASE_URL
             SUPABASE_ANON_KEY = $env:SUPABASE_ANON_KEY
@@ -138,7 +152,7 @@ jobs:
 
       - name: Build Android release
         shell: pwsh
-        run: flutter build apk --release --build-number=${{ github.run_number }} --obfuscate --split-debug-info=build/symbols --dart-define-from-file="$env:APP_ENV_FILE"
+        run: flutter build apk --release --build-number=${{ needs.notes.outputs.version-code }} --obfuscate --split-debug-info=build/symbols --dart-define-from-file="$env:APP_ENV_FILE"
 
       - name: Verify Android signature
         shell: pwsh
@@ -220,6 +234,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
           name: lovely-release
@@ -234,8 +252,16 @@ jobs:
         run: sha256sum --check --strict SHA256SUMS.txt
 
       - name: Publish the GitHub Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PRERELEASE: ${{ needs.notes.outputs.prerelease }}
-        run: gh release create "$GITHUB_REF_NAME" assets/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md --prerelease="$PRERELEASE"
+        run: |
+          . ./ops/release/lib.ps1
+          $resolved = gh api "repos/$env:GH_REPO/commits/tags/$env:GITHUB_REF_NAME" --jq .sha
+          if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the tag.' }
+          Assert-TagUnchanged $resolved $env:GITHUB_SHA
+          $assets = (Get-ChildItem assets).FullName
+          gh release create $env:GITHUB_REF_NAME $assets --verify-tag --title $env:GITHUB_REF_NAME --notes-file release-notes.md "--prerelease=$env:PRERELEASE"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the release.' }

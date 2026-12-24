@@ -214,7 +214,9 @@ Pentru workflow-ul `release` creează **înainte de primul tag** environment-ul 
 1. **Required reviewers:** tu (owner). Fiecare release așteaptă aprobarea ta.
 2. **Deployment branches and tags** → *Selected branches and tags* → regulă de tip **tag** `v*`.
 
-Dacă environment-ul nu există, GitHub îl creează singur **fără protecție**. Adaugă apoi, ca **environment secrets** în `production`:
+Lasă *Prevent self-review* dezactivat (ești singurul reviewer). Workflow-ul se oprește dacă environment-ul lipsește sau nu are *Required reviewers*.
+
+Protejează și tag-urile: Settings → Rules → Rulesets → **New tag ruleset**, *Enforcement* = Active, țintă `v*`, bifează **Restrict creations**, **Restrict updates** și **Restrict deletions**, cu *Repository admin* în *Bypass list*. Astfel un tag de release nu poate fi mutat sau șters de altcineva. Adaugă apoi, ca **environment secrets** în `production`:
 
 | Secret | Valoare |
 |---|---|
@@ -266,7 +268,7 @@ Distribuția V1 este un installer descărcabil din GitHub Releases (2026-12-19, 
 
 ### 9.1 Ce produce workflow-ul `release`
 
-La un tag `v*`, workflow-ul rulează verificările, construiește buildurile și, după aprobarea ta în environment-ul `production`, publică un GitHub Release cu `VarvaraEmi-<versiune>.<rulare>.apk`, `VarvaraEmi-Setup-<versiune>.<rulare>.exe` și `SHA256SUMS.txt`. Un tag cu sufix (de exemplu `v1.0.0-rc.1`) devine *pre-release*.
+La un tag `vX.Y.Z` sau `vX.Y.Z-rc.N`, pus pe un commit din `main`, workflow-ul rulează verificările, construiește buildurile și, după aprobarea ta în environment-ul `production`, publică un GitHub Release cu `VarvaraEmi-<versiune>.<rulare>.apk`, `VarvaraEmi-Setup-<versiune>.<rulare>.exe` și `SHA256SUMS.txt`. Un tag `-rc.N` (de exemplu `v1.0.0-rc.1`) devine *pre-release*. `versionCode` Android se calculează din versiune, deci o versiune mai veche nu se instalează peste una mai nouă (`rc.1` < `rc.2` < finala).
 
 Înainte de fiecare release:
 
