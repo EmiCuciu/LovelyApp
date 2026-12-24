@@ -9,12 +9,18 @@ DateTime _dateInMonth(int year, int month, int day) {
   return DateTime.utc(first.year, first.month, day < lastDay ? day : lastDay);
 }
 
+bool occursOn(MemoryEntry entry, DateTime day) {
+  final date = _dateOnly(DateTime.parse(entry.day));
+  final current = _dateOnly(day);
+  return !current.isBefore(date) && daysUntilNext(entry, current) == 0;
+}
+
 int daysUntilNext(MemoryEntry entry, DateTime today) {
   final date = DateTime.parse(entry.day);
   final current = _dateOnly(today);
   var target = _dateInMonth(current.year, current.month, date.day);
 
-  if (entry.recurrence == 'none') {
+  if (entry.recurrence == 'none' || _dateOnly(date).isAfter(current)) {
     target = _dateInMonth(date.year, date.month, date.day);
   } else if (entry.recurrence == 'yearly') {
     target = _dateInMonth(current.year, date.month, date.day);

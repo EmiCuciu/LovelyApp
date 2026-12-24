@@ -35,6 +35,9 @@ enum NotificationCategory {
   };
 }
 
+const defaultMilestoneReminderDays = 1;
+const milestoneReminderDayChoices = [1, 2, 3, 7, 14];
+
 /// Per-category switches and quiet hours for this device.
 ///
 /// Stored as JSON in the local settings row so a new category can be added
@@ -46,18 +49,20 @@ class NotificationSettings {
   final bool quietHoursEnabled;
   final int quietHoursStart;
   final int quietHoursEnd;
+  final int milestoneReminderDays;
 
   const NotificationSettings({
     Map<NotificationCategory, bool>? categories,
     this.quietHoursEnabled = true,
     this.quietHoursStart = 22 * 60,
     this.quietHoursEnd = 7 * 60,
+    this.milestoneReminderDays = defaultMilestoneReminderDays,
   }) : categories =
            categories ??
            const {
              NotificationCategory.capsuleReady: true,
              NotificationCategory.perspectivesReady: true,
-             NotificationCategory.milestoneUpcoming: true,
+             NotificationCategory.milestoneUpcoming: false,
              NotificationCategory.onThisDay: false,
              NotificationCategory.syncNeedsAttention: true,
            };
@@ -78,11 +83,13 @@ class NotificationSettings {
     bool? quietHoursEnabled,
     int? quietHoursStart,
     int? quietHoursEnd,
+    int? milestoneReminderDays,
   }) => NotificationSettings(
     categories: categories ?? this.categories,
     quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
     quietHoursStart: quietHoursStart ?? this.quietHoursStart,
     quietHoursEnd: quietHoursEnd ?? this.quietHoursEnd,
+    milestoneReminderDays: milestoneReminderDays ?? this.milestoneReminderDays,
   );
 
   Map<String, dynamic> toJson() => {
@@ -93,6 +100,7 @@ class NotificationSettings {
     'quietHoursEnabled': quietHoursEnabled,
     'quietHoursStart': quietHoursStart,
     'quietHoursEnd': quietHoursEnd,
+    'milestoneReminderDays': milestoneReminderDays,
   };
 
   factory NotificationSettings.fromJson(Object? raw) {
@@ -121,6 +129,10 @@ class NotificationSettings {
           : defaults.quietHoursEnabled,
       quietHoursStart: start,
       quietHoursEnd: end,
+      milestoneReminderDays:
+          milestoneReminderDayChoices.contains(json['milestoneReminderDays'])
+          ? json['milestoneReminderDays'] as int
+          : defaults.milestoneReminderDays,
     );
   }
 
@@ -264,7 +276,7 @@ List<ScheduledNotification> buildScheduledNotifications(
   }
 
   for (var offset = 0; offset <= horizonDays; offset++) {
-    final day = today.add(Duration(days: offset));
+    final day = DateTime(today.year, today.month, today.day + offset);
     final dayText = dateOnlyText(day);
     final visible = visibleAppData(
       data,
@@ -306,9 +318,11 @@ List<ScheduledNotification> buildScheduledNotifications(
     }
 
     if (config.isEnabled(NotificationCategory.milestoneUpcoming)) {
-      for (final entry in visible.entries) {
-        if (entry.isDeleted || entry.kind != EntryKind.milestone) continue;
-        if (daysUntilNext(entry, day) == 1) {
+      final milestones = visible.entries.where(
+        (entry) => !entry.isDeleted && entry.kind == EntryKind.milestone,
+      );
+      for (final entry in data.withAnniversary(milestones)) {
+        if (daysUntilNext(entry, day) == config.milestoneReminderDays) {
           add(
             NotificationCategory.milestoneUpcoming,
             entry.id,

@@ -6,11 +6,10 @@ import 'entries_repository.dart';
 
 /// Milestones, read through the `milestones` projection.
 ///
-/// The app keeps a milestone inside a [MemoryEntries] row as
-/// `EntryKind.milestone`; [EntriesRepository] mirrors that row into the
-/// `milestones` table in the same transaction. This repository reads the
-/// projection and returns the full app model, so milestone screens and the
-/// sync engine agree on which rows exist.
+/// The `milestones` row is the source of truth for title, date, recurrence and
+/// deletion. A [MemoryEntries] row with the same id, when there is one, adds
+/// the author's note, photos and visibility; a partner's milestone can exist
+/// without it.
 class MilestonesRepository {
   MilestonesRepository(this._db, {EntriesRepository? entries})
     : _entries = entries ?? EntriesRepository(_db);
