@@ -155,7 +155,9 @@ class DayDetail extends ConsumerWidget {
                 label: Text(l10n.milestoneBanner),
                 backgroundColor: scheme.secondaryContainer,
               ),
-            for (final entry in milestone) SyncStateLabel.entry(entry.id),
+            for (final entry in milestone)
+              if (entry.id != anniversaryMilestoneId)
+                SyncStateLabel.entry(entry.id),
           ],
         ),
         const SizedBox(height: 20),

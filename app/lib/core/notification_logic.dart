@@ -275,8 +275,6 @@ List<ScheduledNotification> buildScheduledNotifications(
     );
   }
 
-  final anniversary = data.anniversaryMilestone;
-
   for (var offset = 0; offset <= horizonDays; offset++) {
     final day = DateTime(today.year, today.month, today.day + offset);
     final dayText = dateOnlyText(day);
@@ -320,11 +318,10 @@ List<ScheduledNotification> buildScheduledNotifications(
     }
 
     if (config.isEnabled(NotificationCategory.milestoneUpcoming)) {
-      for (final entry in [
-        for (final entry in visible.entries)
-          if (!entry.isDeleted && entry.kind == EntryKind.milestone) entry,
-        ?anniversary,
-      ]) {
+      final milestones = visible.entries.where(
+        (entry) => !entry.isDeleted && entry.kind == EntryKind.milestone,
+      );
+      for (final entry in data.withAnniversary(milestones)) {
         if (daysUntilNext(entry, day) == config.milestoneReminderDays) {
           add(
             NotificationCategory.milestoneUpcoming,

@@ -405,6 +405,16 @@ class AppData {
     );
   }
 
+  List<MemoryEntry> withAnniversary(Iterable<MemoryEntry> milestones) {
+    final anniversary = anniversaryMilestone;
+    if (anniversary == null) return milestones.toList();
+    return [
+      for (final milestone in milestones)
+        if (milestone.titleKey != anniversary.titleKey) milestone,
+      anniversary,
+    ];
+  }
+
   /// The device settings part of this state, as stored by the settings table.
   AppSettings get settings => AppSettings(
     locale: locale,

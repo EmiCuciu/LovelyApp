@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(16);
+select plan(21);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -137,6 +137,55 @@ select lives_ok(
   $$ update public.couples set anniversary_date = '2024-02-29'
      where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' $$,
   'partner sets the anniversary'
+);
+
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+select pg_temp.author_push('b0000000-0000-4000-8000-000000000003', 'shared');
+select pg_temp.act_as('22222222-2222-4222-8222-222222222222');
+select public.purge_milestone('b0000000-0000-4000-8000-000000000003');
+select pg_temp.edit('b0000000-0000-4000-8000-000000000003', 'Stale partner edit');
+select is(
+  (select count(*)::int from public.milestones
+   where id = 'b0000000-0000-4000-8000-000000000003'
+     and (purged_at is null or deleted_at is null or title <> '')),
+  0,
+  'a stale push_milestone does not undo a partner purge'
+);
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+select lives_ok(
+  $$ select pg_temp.author_push('b0000000-0000-4000-8000-000000000003', 'shared') $$,
+  'the author can still push the entry'
+);
+select is(
+  (select count(*)::int from public.milestones
+   where id = 'b0000000-0000-4000-8000-000000000003'
+     and (purged_at is null or deleted_at is null or title <> '')),
+  0,
+  'the author push does not undo a partner purge'
+);
+
+select pg_temp.author_push('b0000000-0000-4000-8000-000000000004', 'sealed');
+select pg_temp.author_push('b0000000-0000-4000-8000-000000000005', 'shared');
+select public.push_entry(
+  'b0000000-0000-4000-8000-000000000005', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '2026-12-02', 'memory', 'secret_capsule', current_date + 30, now(), null,
+  'note', 'Author title', 'yearly', true
+);
+select pg_temp.act_as('22222222-2222-4222-8222-222222222222');
+select pg_temp.edit('b0000000-0000-4000-8000-000000000004', 'Leaked sealed');
+select pg_temp.edit('b0000000-0000-4000-8000-000000000005', 'Leaked secret');
+select is(
+  (select count(*)::int from public.milestones
+   where id = 'b0000000-0000-4000-8000-000000000004' and title <> ''),
+  0,
+  'a sealed milestone cannot be published through push_milestone'
+);
+select is(
+  (select count(*)::int from public.milestones
+   where id = 'b0000000-0000-4000-8000-000000000005'
+     and (deleted_at is null or title <> '')),
+  0,
+  'a milestone turned secret_capsule stays blank'
 );
 
 select * from finish();

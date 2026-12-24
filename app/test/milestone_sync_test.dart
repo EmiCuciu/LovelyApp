@@ -145,14 +145,46 @@ void main() {
     expect(await outbox.pending(), isEmpty);
   });
 
-  test('a private milestone never takes the shared path', () async {
-    await entries.save(
-      _milestone(authorId: localProfileId, visibility: Visibility.private),
+  for (final visibility in [
+    Visibility.private,
+    Visibility.sealed,
+    Visibility.secretCapsule,
+  ]) {
+    test(
+      'a ${visibility.name} milestone never takes the shared path',
+      () async {
+        await entries.save(
+          _milestone(authorId: testUserId, visibility: visibility),
+        );
+        await push();
+
+        expect(remote.attempts.single, isA<EntryUpsert>());
+      },
+    );
+  }
+
+  test('a reset keeps the queued anniversary', () async {
+    await CoupleProfileRepository(db).saveAnniversaryDate('2024-02-29');
+
+    await replaceAll(db, AppData.seed());
+
+    expect(
+      (await outbox.pending()).map((op) => op.entityType),
+      contains(CoupleProfileRepository.entityType),
+    );
+  });
+
+  test('the anniversary replaces the demo one instead of doubling it', () {
+    final data = AppData.seed().copyWith(anniversaryDate: '2024-02-29');
+    final listed = data.withAnniversary(
+      data.entries.where((entry) => entry.kind == EntryKind.milestone),
     );
 
-    expect((await outbox.pending()).map((op) => op.entityType), [
-      EntriesRepository.entityType,
-    ]);
+    expect(
+      listed.where((entry) => entry.titleKey == 'milestoneAnniversary'),
+      hasLength(1),
+    );
+    expect(listed.last.id, anniversaryMilestoneId);
   });
 
   test('a partner trash sends a blank title', () async {

@@ -141,14 +141,13 @@ final trashEntriesProvider = Provider<List<MemoryEntry>>((ref) {
 });
 final milestoneProvider = Provider<List<MemoryEntry>>((ref) {
   final access = ref.watch(entryAccessProvider);
-  return ref
+  final milestones = ref
       .watch(liveEntriesProvider)
       .where(
         (e) =>
             e.kind == EntryKind.milestone && access(e) == MemoryAccess.readable,
-      )
-      .toList()
-    ..addAll([?ref.watch(appDataProvider).anniversaryMilestone]);
+      );
+  return ref.watch(appDataProvider).withAnniversary(milestones);
 });
 final capsulesProvider = Provider<List<MemoryEntry>>(
   (ref) => ref

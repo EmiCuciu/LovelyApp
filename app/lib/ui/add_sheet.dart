@@ -65,6 +65,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   final _photos = {for (final kind in EntryKind.values) kind: <String>[]};
   late String _revealDate;
   String _recurrence = 'none';
+  String? _milestoneId;
   bool _visibleToPartner = true;
   bool _busy = false;
 
@@ -81,23 +82,30 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     for (final kind in EntryKind.values) {
       final entries = existing.where((entry) => entry.kind == kind).toList();
       if (entries.isEmpty) continue;
-      final entry = entries.first;
-      _bodies[kind]!.text = entry.body;
-      _visibilities[kind] = entry.visibility == Visibility.secretCapsule
-          ? Visibility.shared
-          : entry.visibility;
-      _photos[kind]!.addAll(entry.photos);
-      if (kind == EntryKind.capsule) {
-        _kind = kind;
-        _revealDate = entry.revealDate ?? widget.day;
-        _visibleToPartner = entry.capsuleVisibleToPartner;
-      }
-      if (kind == EntryKind.milestone) {
-        _title.text = entry.title;
-        _recurrence = entry.recurrence;
-      }
+      _load(entries.first);
+      if (kind == EntryKind.capsule) _kind = kind;
     }
     _kind = widget.kind ?? _kind;
+  }
+
+  void _load(MemoryEntry entry) {
+    final kind = entry.kind;
+    _bodies[kind]!.text = entry.body;
+    _visibilities[kind] = entry.visibility == Visibility.secretCapsule
+        ? Visibility.shared
+        : entry.visibility;
+    _photos[kind]!
+      ..clear()
+      ..addAll(entry.photos);
+    if (kind == EntryKind.capsule) {
+      _revealDate = entry.revealDate ?? widget.day;
+      _visibleToPartner = entry.capsuleVisibleToPartner;
+    }
+    if (kind == EntryKind.milestone) {
+      _milestoneId = entry.id;
+      _title.text = entry.title;
+      _recurrence = entry.recurrence;
+    }
   }
 
   @override
@@ -223,7 +231,8 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final existing = _editableEntries()
         .where((entry) => entry.kind == kind)
         .toList();
-    return existing.isEmpty ? null : existing.first;
+    return existing.where((entry) => entry.id == _milestoneId).firstOrNull ??
+        existing.firstOrNull;
   }
 
   @override
@@ -240,6 +249,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
 
     final currentUserId = ref.watch(currentUserIdProvider);
     final existing = _existingEntryFor(_kind);
+    final milestones = _editableEntries()
+        .where((entry) => entry.kind == EntryKind.milestone)
+        .toList();
     final partnersMilestone =
         _kind == EntryKind.milestone &&
         existing != null &&
@@ -280,6 +292,26 @@ class _AddSheetState extends ConsumerState<AddSheet> {
             ),
             const SizedBox(height: 16),
             if (_kind == EntryKind.milestone) ...[
+              if (milestones.length > 1) ...[
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final milestone in milestones)
+                      ChoiceChip(
+                        label: Text(
+                          localizedTitle(
+                            milestone.title,
+                            milestone.titleKey,
+                            l10n,
+                          ),
+                        ),
+                        selected: milestone.id == existing?.id,
+                        onSelected: (_) => setState(() => _load(milestone)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: _title,
                 autofocus: keyboardFirst,

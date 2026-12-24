@@ -1,3 +1,5 @@
+alter table public.milestones add column purged_at timestamptz;
+
 create or replace function public.guard_hidden_milestone()
 returns trigger
 language plpgsql
@@ -5,7 +7,13 @@ security definer
 set search_path = public
 as $$
 begin
-  if exists (
+  if tg_op = 'UPDATE' then
+    if old.purged_at is not null then
+      new.purged_at := old.purged_at;
+    end if;
+  end if;
+
+  if new.purged_at is not null or exists (
     select 1
     from public.memory_entries e
     where e.id = new.id
@@ -63,6 +71,7 @@ set search_path = public
 as $$
   update public.milestones
   set deleted_at = coalesce(deleted_at, now()),
+      purged_at = coalesce(purged_at, now()),
       title = ''
   where id = p_id;
 $$;
