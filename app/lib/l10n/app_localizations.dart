@@ -1303,6 +1303,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No memories match your search.'**
   String get noResults;
+
+  /// No description provided for @errorBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync cannot be reached right now.'**
+  String get errorBackendUnreachable;
+
+  /// No description provided for @cloudPausedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync paused; your memories are safe on this device.'**
+  String get cloudPausedBanner;
+
+  /// No description provided for @storageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storageTitle;
+
+  /// No description provided for @storageOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get storageOnDevice;
+
+  /// No description provided for @storageUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded photos (estimate)'**
+  String get storageUploaded;
+
+  /// No description provided for @storageOfLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit}'**
+  String storageOfLimit(String used, String limit);
+
+  /// No description provided for @storageMegabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String storageMegabytes(String size);
+
+  /// No description provided for @storageNearLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud photo storage is almost full.'**
+  String get storageNearLimit;
+
+  /// No description provided for @storageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud photo storage is full.'**
+  String get storageFull;
 }
 
 class _AppLocalizationsDelegate

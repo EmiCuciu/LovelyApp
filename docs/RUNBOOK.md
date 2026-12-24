@@ -18,7 +18,7 @@ Never press *Reset local demo* and never uninstall or clear app data while troub
 
 ## Supabase project paused
 
-The app keeps working: it reads and writes its local database. Once sign-in exists, unsent changes stay queued and are retried (at most about 5 minutes apart, and on app resume).
+The app keeps working: it reads and writes its local database. Once sign-in exists, unsent changes stay queued and are retried (at most about 5 minutes apart, and on app resume), and a signed-in app that is online but cannot reach the server shows *Cloud sync paused; your memories are safe on this device*.
 
 1. In the Supabase dashboard, open the paused project and choose **Restore**. A Free project can be restored for up to 1 year (`docs/DECISIONS.md`).
 2. Wait until the project is healthy.
@@ -27,6 +27,40 @@ The app keeps working: it reads and writes its local database. Once sign-in exis
 5. If the run fails, check the Actions secrets `SUPABASE_TEST_URL`, `SUPABASE_TEST_ANON_KEY`, `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY`, and that the schedule is enabled (`gh workflow list --all`).
 6. Close the issue *Supabase keep-alive workflow is failing* if one was opened.
 7. Two pauses in 30 days is a review trigger (`docs/DECISIONS.md`, *Review triggers*).
+
+## Pause and restore drill (TEST)
+
+**Needs a sign-in screen in the app**, which does not exist yet: without it nothing syncs and the banner never shows. Run it on TEST only, never on production.
+
+1. Build the app against TEST, sign in, create an entry and wait for *Synced*.
+2. In the Supabase dashboard, open `TEST-LovelyApp` → **Project Settings → General → Pause project**.
+3. In the app (restart it once): open days, add and edit entries. Expected: everything works, the banner *Cloud sync paused* appears, new items stay *Saved on this device*.
+4. Choose **Restore** in the dashboard and wait until the project is healthy.
+5. Bring the app to the foreground. Expected: the banner disappears and every item becomes *Synced*.
+6. In the TEST SQL editor, `select count(*) from public.memory_entries;` must include the entries of step 3.
+7. Add a row below.
+
+`app/test/sync_engine_test.dart` covers the same sequence against a fake server. It does not replace this drill.
+
+| Date | App build | Result |
+|---|---|---|
+| not performed yet | | |
+
+## Monthly check
+
+Do this once a month (#52). Any hit is a review trigger (`docs/DECISIONS.md`, *Review triggers*).
+
+| Check | Where | Trigger |
+|---|---|---|
+| Database size | Supabase **Usage** | over 400 MB |
+| Storage size | Supabase **Usage** | over 800 MB |
+| Egress, Realtime, MAU | Supabase **Usage** | near 80% |
+| Pauses | Supabase project emails, keep-alive issues | 2 in 30 days |
+| Auth email volume and delivery | SMTP provider dashboard | about 80 a day, or unreliable |
+| Cloudflare Pages builds | Cloudflare dashboard | over 400 a month |
+| CI minutes | GitHub billing | near 80% of included |
+| Availability, backup or connection needs | owner's judgement | point-in-time recovery, guaranteed backups, an SLA or over 200 Realtime connections |
+| Weekly backup | `backup.log` (`docs/BACKUP.md`) | any `FAILED` or a missing week |
 
 ## Auth email not arriving
 

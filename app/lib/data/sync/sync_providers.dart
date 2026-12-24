@@ -48,6 +48,24 @@ final syncInFlightProvider =
       SyncInFlightNotifier.new,
     );
 
+class CloudPausedNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final unreachable = ref.watch(syncEngineProvider)?.unreachable;
+    if (unreachable == null) return false;
+    void update() => state = unreachable.value;
+    unreachable.addListener(update);
+    ref.onDispose(() => unreachable.removeListener(update));
+    return unreachable.value;
+  }
+
+  void dismiss() => state = false;
+}
+
+final cloudPausedProvider = NotifierProvider<CloudPausedNotifier, bool>(
+  CloudPausedNotifier.new,
+);
+
 final syncOverviewProvider = StreamProvider<SyncOverview>((ref) async* {
   final db = ref.watch(databaseProvider);
   final inFlight = ref.watch(syncInFlightProvider);

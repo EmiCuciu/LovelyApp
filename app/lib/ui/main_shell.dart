@@ -55,6 +55,8 @@ class MainShell extends ConsumerWidget {
     final keyLost = ref.watch(keyLossNoticeProvider);
     final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
+    final cloudPaused = ref.watch(cloudPausedProvider);
+
     final wide = isWideLayout(context);
 
     void go(int target) => context.go(_paths[target]);
@@ -209,6 +211,23 @@ class MainShell extends ConsumerWidget {
                 TextButton(
                   onPressed: () => ref.read(syncEngineProvider)?.retryFailed(),
                   child: Text(l10n.syncRetry),
+                ),
+              ],
+            ),
+          ),
+        if (cloudPaused && syncFailure == null && !keyLost)
+          Positioned(
+            bottom: MediaQuery.paddingOf(context).bottom + 90,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.surfaceContainerHigh,
+              content: Text(l10n.cloudPausedBanner),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      ref.read(cloudPausedProvider.notifier).dismiss(),
+                  child: Text(l10n.dismiss),
                 ),
               ],
             ),

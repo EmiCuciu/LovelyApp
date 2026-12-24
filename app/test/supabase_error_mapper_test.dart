@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/app_error.dart';
@@ -111,6 +114,30 @@ void main() {
 
       expect(mapped.code, AppErrorCode.unknown);
       expect(mapped.cause, cause);
+    });
+
+    test('maps a paused or unreachable backend', () {
+      final errors = <Object>[
+        const PostgrestException(message: 'Project paused', code: '540'),
+        const PostgrestException(message: 'unavailable', code: '503'),
+        AuthRetryableFetchException(),
+        TimeoutException('slow'),
+        const SocketException('no route'),
+      ];
+
+      for (final error in errors) {
+        expect(
+          mapSupabaseError(error).code,
+          AppErrorCode.backendUnreachable,
+          reason: '$error',
+        );
+      }
+    });
+
+    test('does not call a malformed answer unreachable', () {
+      final mapped = mapSupabaseError(const FormatException('bad'));
+
+      expect(mapped.code, AppErrorCode.unknown);
     });
 
     test('returns an AppException unchanged', () {

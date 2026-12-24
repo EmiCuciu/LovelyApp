@@ -70,6 +70,7 @@ class SyncEngine {
   final SyncAccount _account;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
+  final unreachable = ValueNotifier<bool>(false);
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void>? _running;
@@ -135,6 +136,7 @@ class SyncEngine {
     }
     _unsubscribe();
     inFlight.dispose();
+    unreachable.dispose();
   }
 
   Future<void> _drain() async {
@@ -146,6 +148,7 @@ class SyncEngine {
         _passFailures = 0;
       } catch (error) {
         _report(error);
+        if (_isUnreachable(error)) _setUnreachable(true);
         _wakeAfter(config.retryDelay(++_passFailures, _random));
       }
     } while (_again && !_disposed);
@@ -171,12 +174,14 @@ class SyncEngine {
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
     if (session == null || !await _account.claim(session)) {
+      _setUnreachable(false);
       return _unsubscribe();
     }
     _subscribe(session);
     _pullRequested = false;
     try {
       final changed = await _pull.run(session);
+      _setUnreachable(false);
       if (!_disposed) await _onPulled?.call(changed);
     } catch (_) {
       _pullRequested = true;
@@ -237,12 +242,14 @@ class SyncEngine {
       final mutation = task.mutation;
       if (mutation != null) {
         await _remote.push(mutation, session).timeout(config.requestTimeout);
+        _setUnreachable(false);
       }
       await _acknowledge(operations, task.syncState);
     } catch (error) {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
       _report(error);
+      if (_isUnreachable(error)) _setUnreachable(true);
       await _recordFailure(operations, code);
     } finally {
       if (!_disposed) inFlight.value = {...inFlight.value}..remove(key);
@@ -324,6 +331,14 @@ class SyncEngine {
     if (_disposed) return;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(push()));
+  }
+
+  bool _isUnreachable(Object error) =>
+      error is TimeoutException ||
+      error is AppException && error.code == AppErrorCode.backendUnreachable;
+
+  void _setUnreachable(bool value) {
+    if (!_disposed) unreachable.value = value;
   }
 
   void _report(Object error) =>

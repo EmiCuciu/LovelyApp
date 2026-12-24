@@ -6,15 +6,21 @@ const _expiredTokenPostgrestCode = 'PGRST301';
 const _rejectedSessionStatusCodes = {'401', '403'};
 const _insufficientPrivilegeCode = '42501';
 const _invalidDataCodeClasses = {'22', '23'};
+final _serverErrorStatus = RegExp(r'^5\d\d$');
 
 /// Translates a failure from the Supabase client into an [AppException].
 ///
 /// Business errors are matched on the exact message the RPCs raise, because
-/// several of them share one SQLSTATE. Anything unrecognised becomes
+/// several of them share one SQLSTATE. A transport failure or a 5xx answer,
+/// which is what a paused project gives, becomes
+/// [AppErrorCode.backendUnreachable]. Anything else unrecognised becomes
 /// [AppErrorCode.unknown] and keeps the original error as its cause.
 AppException mapSupabaseError(Object error) {
   if (error is AppException) {
     return error;
+  }
+  if (_isUnreachable(error)) {
+    return AppException(AppErrorCode.backendUnreachable, cause: error);
   }
   if (error is PostgrestException) {
     if (error.code == _expiredTokenPostgrestCode) {
@@ -31,6 +37,13 @@ AppException mapSupabaseError(Object error) {
   }
   return AppException(AppErrorCode.unknown, cause: error);
 }
+
+bool _isUnreachable(Object error) => switch (error) {
+  PostgrestException(:final code) => _serverErrorStatus.hasMatch(code ?? ''),
+  AuthRetryableFetchException() => true,
+  AuthException() || FormatException() => false,
+  _ => error is Exception,
+};
 
 AppErrorCode _codeFromSqlState(String? sqlState) {
   if (sqlState == _insufficientPrivilegeCode) {

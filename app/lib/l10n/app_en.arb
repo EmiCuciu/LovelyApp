@@ -208,5 +208,16 @@
   "filterHasPhotos": "Has photos",
   "filterMilestones": "Milestones",
   "clearFilters": "Clear filters",
-  "noResults": "No memories match your search."
+  "noResults": "No memories match your search.",
+  "errorBackendUnreachable": "Cloud sync cannot be reached right now.",
+  "cloudPausedBanner": "Cloud sync paused; your memories are safe on this device.",
+  "storageTitle": "Storage",
+  "storageOnDevice": "On this device",
+  "storageUploaded": "Uploaded photos (estimate)",
+  "storageOfLimit": "{used} of {limit}",
+  "@storageOfLimit": {"placeholders": {"used": {"type": "String"}, "limit": {"type": "String"}}},
+  "storageMegabytes": "{size} MB",
+  "@storageMegabytes": {"placeholders": {"size": {"type": "String"}}},
+  "storageNearLimit": "Cloud photo storage is almost full.",
+  "storageFull": "Cloud photo storage is full."
 }
