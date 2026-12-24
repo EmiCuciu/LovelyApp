@@ -366,10 +366,65 @@ void main() {
             ],
           ),
           now: DateTime(2026, 12, 12),
-          l10n: lookupAppLocalizations(const Locale('en')),
+          l10n: en,
+          settings: const NotificationSettings(
+            categories: {
+              NotificationCategory.capsuleReady: true,
+              NotificationCategory.milestoneUpcoming: true,
+            },
+          ),
         );
 
     expect(schedule(Visibility.private), isEmpty);
-    expect(schedule(Visibility.shared), isNotEmpty);
+    expect(schedule(Visibility.shared).map((item) => item.category).toSet(), {
+      NotificationCategory.capsuleReady,
+      NotificationCategory.milestoneUpcoming,
+    });
+  });
+
+  group('milestone reminders', () {
+    const enabled = NotificationSettings(
+      categories: {NotificationCategory.milestoneUpcoming: true},
+      quietHoursEnabled: false,
+      milestoneReminderDays: 3,
+    );
+
+    test('are off by default', () {
+      expect(
+        const NotificationSettings().isEnabled(
+          NotificationCategory.milestoneUpcoming,
+        ),
+        isFalse,
+      );
+    });
+
+    test('fire the chosen number of days before, anniversary included', () {
+      final schedule = buildScheduledNotifications(
+        const AppData(anniversaryDate: '2020-12-28'),
+        now: now,
+        l10n: en,
+        settings: enabled,
+      );
+
+      expect(schedule.single.scheduledAt, DateTime(2026, 12, 25, 9));
+      expect(schedule.single.body, 'A special day is coming up');
+      expect(
+        schedule.single.payload,
+        'milestoneUpcoming:$anniversaryMilestoneId',
+      );
+    });
+
+    test('keep only offered lead times when read back', () {
+      expect(
+        NotificationSettings.fromJson(enabled.toJson()).milestoneReminderDays,
+        3,
+      );
+      expect(
+        NotificationSettings.fromJson({
+          'milestoneReminderDays': 500,
+        }).milestoneReminderDays,
+        defaultMilestoneReminderDays,
+      );
+    });
   });
 }

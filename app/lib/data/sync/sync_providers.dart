@@ -53,6 +53,7 @@ final syncOverviewProvider = StreamProvider<SyncOverview>((ref) async* {
     TableUpdateQuery.onAllTables([
       db.syncOperations,
       db.memoryEntries,
+      db.milestones,
       db.perspectives,
     ]),
   );

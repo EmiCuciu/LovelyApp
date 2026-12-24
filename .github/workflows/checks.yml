@@ -6,11 +6,13 @@ on:
       - 'supabase/**'
       - 'app/**'
       - 'ops/**'
+      - 'docs/**'
   pull_request:
     paths:
       - 'supabase/**'
       - 'app/**'
       - 'ops/**'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:

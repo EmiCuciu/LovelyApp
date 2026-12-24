@@ -72,6 +72,33 @@ class ProfileUpsert extends PushMutation {
   final String locale;
 }
 
+class MilestoneUpsert extends PushMutation {
+  const MilestoneUpsert(
+    super.id, {
+    required this.title,
+    required this.localDate,
+    required this.recurrence,
+    required this.createdAt,
+    required this.deletedAt,
+  });
+
+  final String title;
+  final String localDate;
+  final String recurrence;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+}
+
+class MilestonePurge extends PushMutation {
+  const MilestonePurge(super.id);
+}
+
+class CoupleUpsert extends PushMutation {
+  const CoupleUpsert(super.id, {required this.anniversaryDate});
+
+  final String? anniversaryDate;
+}
+
 /// The server side of the outbox. Every mutation is safe to send again, and
 /// every method throws an `AppException` on failure.
 abstract class SyncRemote {

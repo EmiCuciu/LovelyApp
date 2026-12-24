@@ -7,6 +7,9 @@ import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/add_sheet.dart';
+import 'package:lovely_app/data/local/ids.dart';
+import 'package:lovely_app/ui/day_screen.dart';
+import 'package:lovely_app/ui/sync_state_label.dart';
 import 'package:lovely_app/ui/main_shell.dart';
 
 import 'test_support.dart';
@@ -275,6 +278,157 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('a milestone saves the chosen recurrence', (tester) async {
+    final container = await _pumpEditor(tester, const AppData());
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, 'First date');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'yearly'));
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    await _flushWrites(container);
+
+    expect(container.read(milestoneProvider).single.recurrence, 'yearly');
+  });
+
+  testWidgets('a partner milestone offers only title and recurrence', (
+    tester,
+  ) async {
+    await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'theirs',
+            day: _day,
+            authorId: 'partner',
+            kind: EntryKind.milestone,
+            title: 'Theirs',
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Only me'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'once'), findsOneWidget);
+  });
+
+  testWidgets('a saved partner edit keeps note, photos and visibility', (
+    tester,
+  ) async {
+    final container = await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          MemoryEntry(
+            id: 'theirs',
+            day: _day,
+            authorId: 'partner',
+            kind: EntryKind.milestone,
+            title: 'Theirs',
+            body: 'Their note',
+            photos: const [_pixel],
+            createdAt: DateTime.utc(2026),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'Renamed');
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    await _flushWrites(container);
+
+    final saved = container.read(milestoneProvider).single;
+    expect(saved.title, 'Renamed');
+    expect(saved.body, 'Their note');
+    expect(saved.photos, [_pixel]);
+    expect(saved.visibility, Visibility.shared);
+    expect(saved.authorId, 'partner');
+  });
+
+  testWidgets('a partner milestone stays openable beside your own', (
+    tester,
+  ) async {
+    await _pumpEditor(
+      tester,
+      AppData(
+        entries: [
+          for (final (id, author) in [
+            ('Mine', localProfileId),
+            ('Theirs', 'partner'),
+          ])
+            MemoryEntry(
+              id: id,
+              day: _day,
+              authorId: author,
+              kind: EntryKind.milestone,
+              title: id,
+              createdAt: DateTime.utc(2026),
+            ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Milestone'));
+    await tester.pump();
+    expect(find.byType(TextField), findsNWidgets(2));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Theirs'));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'Theirs',
+    );
+  });
+
+  testWidgets('the anniversary day has no sync label', (tester) async {
+    final container = await _containerFor(
+      const AppData(anniversaryDate: '2024-12-12'),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(child: DayDetail(day: _day)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marked as a special day'), findsOneWidget);
+    expect(find.byType(SyncStateLabel), findsNothing);
+  });
+
+  testWidgets('the couple anniversary is listed as a yearly milestone', (
+    tester,
+  ) async {
+    final container = await _containerFor(
+      const AppData(anniversaryDate: '2024-02-29'),
+    );
+
+    final anniversary = container.read(milestoneProvider).single;
+
+    expect(anniversary.id, anniversaryMilestoneId);
+    expect(anniversary.recurrence, 'yearly');
+  });
 
   testWidgets('FAB uses the open day and is hidden outside calendar routes', (
     tester,
