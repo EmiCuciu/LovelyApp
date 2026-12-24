@@ -358,12 +358,18 @@ Future<ProviderContainer> _pumpEditor(
   return container;
 }
 
+class _FixedToday extends TodayNotifier {
+  @override
+  DateTime build() => DateTime(2026, 12, 12);
+}
+
 Future<ProviderContainer> _containerFor(AppData data) async {
   final db = await openMemoryDatabase(seed: data);
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(db),
       initialAppDataProvider.overrideWithValue(data),
+      todayProvider.overrideWith(_FixedToday.new),
     ],
   );
   addTearDown(container.dispose);

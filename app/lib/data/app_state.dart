@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/memory_access.dart';
 import '../core/notification_logic.dart';
 import 'local/bootstrap.dart';
 import 'local/database.dart';
@@ -95,20 +96,46 @@ final partnerProfileProvider = Provider<Profile?>((ref) {
   return null;
 });
 
-final liveEntriesProvider = Provider<List<MemoryEntry>>(
-  (ref) =>
-      ref.watch(appDataProvider).entries.where((e) => !e.isDeleted).toList(),
-);
-final trashEntriesProvider = Provider<List<MemoryEntry>>(
-  (ref) =>
-      ref.watch(appDataProvider).entries.where((e) => e.isDeleted).toList(),
-);
-final milestoneProvider = Provider<List<MemoryEntry>>(
-  (ref) => ref
+final entryAccessProvider = Provider<MemoryAccess Function(MemoryEntry)>((ref) {
+  final currentUserId = ref.watch(currentUserIdProvider);
+  final opened = ref.watch(
+    appDataProvider.select((data) => data.openedCapsules),
+  );
+  final today = ref.watch(todayProvider);
+  return (entry) => entryAccess(
+    entry,
+    currentUserId: currentUserId,
+    openedCapsuleIds: opened,
+    today: today,
+  );
+});
+
+final liveEntriesProvider = Provider<List<MemoryEntry>>((ref) {
+  final access = ref.watch(entryAccessProvider);
+  return ref
+      .watch(appDataProvider)
+      .entries
+      .where((e) => !e.isDeleted && access(e) != MemoryAccess.hidden)
+      .toList();
+});
+final trashEntriesProvider = Provider<List<MemoryEntry>>((ref) {
+  final access = ref.watch(entryAccessProvider);
+  return ref
+      .watch(appDataProvider)
+      .entries
+      .where((e) => e.isDeleted && access(e) != MemoryAccess.hidden)
+      .toList();
+});
+final milestoneProvider = Provider<List<MemoryEntry>>((ref) {
+  final access = ref.watch(entryAccessProvider);
+  return ref
       .watch(liveEntriesProvider)
-      .where((e) => e.kind == EntryKind.milestone)
-      .toList(),
-);
+      .where(
+        (e) =>
+            e.kind == EntryKind.milestone && access(e) == MemoryAccess.readable,
+      )
+      .toList();
+});
 final capsulesProvider = Provider<List<MemoryEntry>>(
   (ref) => ref
       .watch(liveEntriesProvider)

@@ -117,6 +117,21 @@ void main() {
       expect(_ids(index, const MemoryFilters(photosOnly: true)), isEmpty);
     });
 
+    test('entries without an author stay readable by the owner', () {
+      final legacy = _index([
+        _entry(
+          'legacy',
+          author: '',
+          visibility: Visibility.private,
+          body: 'old',
+        ),
+      ]);
+
+      expect(_ids(legacy, const MemoryFilters(query: 'old', mine: true)), [
+        'legacy',
+      ]);
+    });
+
     test('partner private and trashed entries never appear', () {
       final ids = _ids(index, const MemoryFilters());
 

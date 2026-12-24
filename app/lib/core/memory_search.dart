@@ -1,5 +1,5 @@
 import '../data/models.dart';
-import 'date_logic.dart';
+import 'memory_access.dart';
 
 const _foldedLetters = {
   'ă': 'a',
@@ -18,10 +18,6 @@ String foldForSearch(String text) => text.toLowerCase().replaceAllMapped(
   _foldable,
   (match) => _foldedLetters[match[0]] ?? '',
 );
-
-bool isPartnerPerspectiveVisible(Perspective? mine, Perspective? theirs) =>
-    (theirs?.revealedEarly ?? false) ||
-    ((mine?.ready ?? false) && (theirs?.ready ?? false));
 
 class MemoryDocument {
   final String day;
@@ -95,16 +91,14 @@ List<MemoryDocument> buildMemoryIndex({
 
   for (final entry in entries) {
     if (entry.isDeleted) continue;
-    final own = entry.authorId == currentUserId;
-    final revealed = isCapsuleRevealed(entry, opened, today);
-    final secret =
-        entry.visibility == Visibility.secretCapsule ||
-        (entry.kind == EntryKind.capsule && !entry.capsuleVisibleToPartner);
-    if (!own &&
-        (entry.visibility == Visibility.private || (secret && !revealed))) {
-      continue;
-    }
-    final readable = revealed && (own || entry.visibility != Visibility.sealed);
+    final access = entryAccess(
+      entry,
+      currentUserId: currentUserId,
+      openedCapsuleIds: opened,
+      today: today,
+    );
+    if (access == MemoryAccess.hidden) continue;
+    final readable = access == MemoryAccess.readable;
     documents.add(
       MemoryDocument._(
         day: entry.day,
@@ -169,7 +163,7 @@ List<MemoryDocument> searchMemories(
     if (from != null && document.day.compareTo(from) < 0) return false;
     if (to != null && document.day.compareTo(to) > 0) return false;
     if (filters.mine != null &&
-        (document.authorId == currentUserId) != filters.mine) {
+        isOwnMemory(document.authorId, currentUserId) != filters.mine) {
       return false;
     }
     if (filters.visibility != null &&

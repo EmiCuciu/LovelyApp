@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/date_logic.dart';
-import '../core/memory_search.dart';
+import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
@@ -71,10 +71,9 @@ class DayDetail extends ConsumerWidget {
         .where((e) => e.kind == EntryKind.milestone)
         .toList();
     final photos = <({String? data, String? url})>[];
-    final revealedEntries = entries.where(
-      (entry) => isCapsuleRevealed(entry, data.openedCapsules, today),
-    );
-    for (final entry in revealedEntries) {
+    final access = ref.watch(entryAccessProvider);
+    bool readable(MemoryEntry entry) => access(entry) == MemoryAccess.readable;
+    for (final entry in entries.where(readable)) {
       for (final photo in entry.photos) {
         photos.add((data: photo, url: null));
       }
@@ -108,8 +107,10 @@ class DayDetail extends ConsumerWidget {
     final myP = mine.isEmpty ? null : mine.first;
     final partnerP = theirs.isEmpty ? null : theirs.first;
 
-    final capsuleOpen =
+    final capsuleOpen = capsule != null && readable(capsule);
+    final capsuleSealed =
         capsule != null &&
+        !capsuleOpen &&
         isCapsuleRevealed(capsule, data.openedCapsules, today);
 
     return Column(
@@ -171,7 +172,9 @@ class DayDetail extends ConsumerWidget {
               else
                 for (final entry in note) ...[
                   SensitiveText(
-                    localizedEntryText(entry.body, entry.bodyKey, l10n),
+                    readable(entry)
+                        ? localizedEntryText(entry.body, entry.bodyKey, l10n)
+                        : l10n.sealed,
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -281,7 +284,9 @@ class DayDetail extends ConsumerWidget {
                   l10n.capsuleRevealed,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ] else ...[
+              ] else if (capsuleSealed)
+                Text(l10n.sealed, style: Theme.of(context).textTheme.bodyMedium)
+              else ...[
                 Text(
                   capsule.revealDate == null
                       ? l10n.capsuleHidden
