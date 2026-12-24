@@ -5,6 +5,8 @@ on:
     - cron: "0 6 */3 * *"
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -18,6 +20,39 @@ jobs:
           SUPABASE_URL: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_URL || secrets.SUPABASE_PROD_URL }}
           SUPABASE_ANON_KEY: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_ANON_KEY || secrets.SUPABASE_PROD_ANON_KEY }}
         run: |
-          curl --fail --silent --show-error --output /dev/null \
+          curl --fail --silent --show-error --output /dev/null --max-time 60 \
             --header "apikey: $SUPABASE_ANON_KEY" \
-            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1"
+            "$SUPABASE_URL/rest/v1/rpc/keepalive"
+
+  alert:
+    needs: ping
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Supabase keep-alive is failing
+          BODY: "The keep-alive request failed, so a Supabase project may pause: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          issue=$(gh issue list --state open --label area:ops --limit 100 \
+            --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --label area:ops --body "$BODY"
+          fi
+
+  keep-schedule-enabled:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Reset the 60-day inactivity timer of this schedule
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow enable supabase-keepalive.yml
