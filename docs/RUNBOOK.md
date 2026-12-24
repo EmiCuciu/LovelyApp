@@ -11,8 +11,8 @@ Check this first; it changes most answers below. Update it when sign-in, pull or
 - There is **no download from the server** (#20) and **no photo upload**.
 - So the only copy of the memories is on each device, and it can be **stuck there**: without sync there is no way to move it to another device. The weekly backup (`docs/BACKUP.md`) covers only what is on the server.
 - There is **no import**: an export ZIP cannot be loaded back into the app.
-- **Export** (*Export demo ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android it is saved in the app's private folder, which you cannot open in a normal release build and which uninstalling deletes. A fix for the Android export is in progress; until it is merged, treat the Android export as not reachable.
-- There are **no GitHub Releases and no signing secrets yet** (`docs/OWNER_SETUP.md` §8.2 is pending). Once they exist, the `release` workflow puts the APK in the run's `lovely-android` artifact (Actions → `release` → the run); it does not publish a release.
+- **Export** (*Export demo ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android the system save dialog opens and you choose where the file goes (for example Downloads or Drive). It leaves out content hidden from you, such as your partner's unrevealed capsules.
+- Pushing a `v*` tag makes the `release` workflow publish a GitHub Release with the APK, the Windows installer and `SHA256SUMS.txt` (`docs/OWNER_SETUP.md` §9.1). Running it by hand is only a dry run and gives no installable file. **No release exists yet and the signing secrets are not configured** (§8.2 is pending).
 
 Never press *Reset local demo* and never uninstall or clear app data while troubleshooting. **If a new APK will not install over the old app, stop. Never uninstall.**
 
@@ -107,7 +107,7 @@ Today there is no password and no account in the app, so nobody can be locked ou
 | What you see | Action |
 |---|---|
 | *Secure storage is unavailable* | Install a newer APK over the current one. |
-| *Backend configuration is missing* | The build has no Supabase values. Install an APK from the `release` workflow over it (needs §8.2 done). |
+| *Backend configuration is missing* | The build has no Supabase values. Install the APK from the latest GitHub Release over it (needs §8.2 done). |
 | Anything else | Close the app and restart the phone. Do not clear its data. |
 
 If the APK will not install over the old app, **stop. Never uninstall.**
@@ -180,14 +180,14 @@ The backup is weekly, so up to a week of server changes can be missing. No resto
 
 No upload key is configured for releases yet (`docs/OWNER_SETUP.md` §8.2 is pending); this applies once it is.
 
-Consequences: a new APK signed with another key **cannot update** the installed app. Android requires uninstalling first, which **deletes the local data**, and today that is the only copy. The Android export cannot save it (see *What the app does today*). The Windows app is not affected.
+Consequences: a new APK signed with another key **cannot update** the installed app. Android requires uninstalling first, which **deletes the local data**, and today that is the only copy. An export (see *What the app does today*) is a readable copy, but it cannot be loaded back. The Windows app is not affected.
 
 Recovery, in this order:
 
 1. Restore the keystore and passwords from the two backup places (`docs/OWNER_SETUP.md` §8.2) or the password manager.
 2. Look for `lovely-upload.jks` on PCs you built on. Check the fingerprint with `keytool -list -v` against the `ANDROID_SIGNER_SHA256` repository variable.
-3. The `ANDROID_KEYSTORE_BASE64` Actions secret cannot be read in the GitHub UI. A reviewed one-off workflow could export it, encrypted **with your `age` public key**, as an artifact. After downloading it, delete the workflow run. Never print it or upload it unencrypted (the repository is public).
+3. The `ANDROID_KEYSTORE_BASE64` Actions secret cannot be read in the GitHub UI. A reviewed one-off workflow could export it, encrypted **with your `age` public key**, as an artifact. It must run in the `production` environment, which accepts only `v*` tags: give it `on: push: branches: [<temporary branch>]`, add that branch under Settings → Environments → `production` → *Deployment branches and tags*, push it and approve the run. Do not use a `v*` tag for this. Afterwards download the artifact, then remove that rule, the branch and the workflow run. Never print it or upload it unencrypted (the repository is public).
 4. If it is gone for good: **keep the installed app**. It keeps working, it just cannot be updated. Do not uninstall until there is a way to move the data (sync with download, or a readable export plus import).
 5. Then create a new key (§8.2), update the four keystore secrets and `ANDROID_SIGNER_SHA256`, and release.
 
-If the key was **stolen** rather than lost: replace it the same way, delete any published APKs and `release` runs signed with it, and tell your partner to install only APKs you hand over from your own workflow runs.
+If the key was **stolen** rather than lost: replace it the same way, delete the GitHub Releases and `release` runs with APKs signed with it, and tell your partner to install only APKs from releases published after the change.
