@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Visibility;
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_search.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'day_screen.dart';
@@ -21,6 +23,23 @@ final shownMemoryDayProvider = Provider<ValueNotifier<String?>>((ref) {
   return day;
 });
 
+final memoryIndexProvider = Provider.autoDispose<List<MemoryDocument>>((ref) {
+  final l10n = lookupAppLocalizations(ref.watch(localeProvider));
+  return buildMemoryIndex(
+    entries: ref.watch(appDataProvider.select((data) => data.entries)),
+    perspectives: ref.watch(
+      appDataProvider.select((data) => data.perspectives),
+    ),
+    openedCapsuleIds: ref.watch(
+      appDataProvider.select((data) => data.openedCapsules),
+    ),
+    today: ref.watch(todayProvider),
+    currentUserId: ref.watch(currentUserIdProvider),
+    localizeText: (text, key) => localizedEntryText(text, key, l10n),
+    localizeTitle: (text, key) => localizedTitle(text, key, l10n),
+  );
+});
+
 class MemoriesScreen extends ConsumerStatefulWidget {
   const MemoriesScreen({super.key});
 
@@ -31,6 +50,11 @@ class MemoriesScreen extends ConsumerStatefulWidget {
 class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
   final _search = TextEditingController();
   String? _selectedDay;
+  DateTimeRange? _range;
+  bool? _mine;
+  Visibility? _visibility;
+  bool _photosOnly = false;
+  bool _milestonesOnly = false;
 
   @override
   void dispose() {
@@ -38,38 +62,106 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
     super.dispose();
   }
 
+  MemoryFilters get _filters {
+    final range = _range;
+    return MemoryFilters(
+      query: _search.text,
+      fromDay: range == null ? null : dayKey(range.start),
+      toDay: range == null ? null : dayKey(range.end),
+      mine: _mine,
+      visibility: _visibility,
+      photosOnly: _photosOnly,
+      milestonesOnly: _milestonesOnly,
+    );
+  }
+
+  Future<void> _pickRange() async {
+    final today = ref.read(todayProvider);
+    final picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: _range,
+      firstDate: DateTime(today.year - 100),
+      lastDate: DateTime(today.year + 100, 12, 31),
+    );
+    if (picked != null && mounted) setState(() => _range = picked);
+  }
+
+  void _clearFilters() => setState(() {
+    _range = null;
+    _mine = null;
+    _visibility = null;
+    _photosOnly = false;
+    _milestonesOnly = false;
+  });
+
+  Widget _filterBar(AppLocalizations l10n) {
+    final range = _range;
+    final formatDate = DateFormat.yMMMd(l10n.localeName).format;
+    final mine = _mine;
+    final visibility = _visibility;
+    final filtering =
+        range != null ||
+        mine != null ||
+        visibility != null ||
+        _photosOnly ||
+        _milestonesOnly;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        FilterChip(
+          label: Text(
+            range == null
+                ? l10n.filterDates
+                : '${formatDate(range.start)} – ${formatDate(range.end)}',
+          ),
+          selected: range != null,
+          onSelected: (_) => _pickRange(),
+        ),
+        _MenuFilterChip<bool>(
+          label: l10n.filterAuthor,
+          anyLabel: l10n.filterAnyAuthor,
+          value: mine,
+          options: {true: l10n.you, false: l10n.partner},
+          onChanged: (value) => setState(() => _mine = value),
+        ),
+        _MenuFilterChip<Visibility>(
+          label: l10n.filterVisibility,
+          anyLabel: l10n.filterAnyVisibility,
+          value: visibility,
+          options: {
+            for (final value in Visibility.values)
+              value: visibilityLabel(value, l10n),
+          },
+          onChanged: (value) => setState(() => _visibility = value),
+        ),
+        FilterChip(
+          label: Text(l10n.filterHasPhotos),
+          selected: _photosOnly,
+          onSelected: (value) => setState(() => _photosOnly = value),
+        ),
+        FilterChip(
+          label: Text(l10n.filterMilestones),
+          selected: _milestonesOnly,
+          onSelected: (value) => setState(() => _milestonesOnly = value),
+        ),
+        if (filtering)
+          ActionChip(label: Text(l10n.clearFilters), onPressed: _clearFilters),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final data = ref.watch(appDataProvider);
-    final today = ref.watch(todayProvider);
-    final entries = ref.watch(liveEntriesProvider);
-    final revealedIds = entries
-        .where((entry) => isCapsuleRevealed(entry, data.openedCapsules, today))
-        .map((entry) => entry.id)
-        .toSet();
-    final onThisDay = memoriesOnThisDay(
-      entries.where((entry) => revealedIds.contains(entry.id)),
-      today,
-    );
-    final query = _search.text.trim().toLowerCase();
-    final filtered = entries.where((e) {
-      if (query.isEmpty) return true;
-      if (!revealedIds.contains(e.id)) return e.day.contains(query);
-      return e.body.toLowerCase().contains(query) ||
-          e.title.toLowerCase().contains(query) ||
-          localizedEntryText(
-            e.body,
-            e.bodyKey,
-            l10n,
-          ).toLowerCase().contains(query) ||
-          localizedTitle(
-            e.title,
-            e.titleKey,
-            l10n,
-          ).toLowerCase().contains(query) ||
-          e.day.contains(query);
-    }).toList()..sort((a, b) => b.day.compareTo(a.day));
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final index = ref.watch(memoryIndexProvider);
+    final onThisDay = memoriesOnThisDay([
+      for (final document in index)
+        if (document.readable && document.entry != null) document.entry!,
+    ], ref.watch(todayProvider));
+    final filters = _filters;
+    final filtered = searchMemories(index, filters, currentUserId);
 
     Widget list(bool twoPane) {
       void open(String day) {
@@ -80,89 +172,100 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
         }
       }
 
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.memoriesTitle,
-              style: Theme.of(context).textTheme.headlineMedium,
+      final header = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.memoriesTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _search,
+            focusNode: ref.watch(memorySearchFocusProvider),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: l10n.searchHint,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _search,
-              focusNode: ref.watch(memorySearchFocusProvider),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.searchHint,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 18),
-            if (onThisDay.isNotEmpty) ...[
-              SoftCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Chip(
-                      label: Text(l10n.onThisDay),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    if (onThisDay.first.photos.isNotEmpty ||
-                        onThisDay.first.photoUrls.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      MemoryPhoto(
-                        data: onThisDay.first.photos.firstOrNull,
-                        url: onThisDay.first.photoUrls.firstOrNull,
-                        height: 150,
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Text(
-                      formatDay(onThisDay.first.day, l10n.localeName),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _entryTitle(onThisDay.first, l10n),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    SensitiveText(
-                      localizedEntryText(
-                        onThisDay.first.body,
-                        onThisDay.first.bodyKey,
-                        l10n,
-                      ),
-                    ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          _filterBar(l10n),
+          const SizedBox(height: 18),
+          if (onThisDay.isNotEmpty) ...[
+            SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Chip(
+                    label: Text(l10n.onThisDay),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (onThisDay.first.photos.isNotEmpty ||
+                      onThisDay.first.photoUrls.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: () => open(onThisDay.first.day),
-                      child: Text(l10n.openMemory),
+                    MemoryPhoto(
+                      data: onThisDay.first.photos.firstOrNull,
+                      url: onThisDay.first.photoUrls.firstOrNull,
+                      height: 150,
                     ),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    formatDay(onThisDay.first.day, l10n.localeName),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _entryTitle(onThisDay.first, l10n),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  SensitiveText(
+                    localizedEntryText(
+                      onThisDay.first.body,
+                      onThisDay.first.bodyKey,
+                      l10n,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () => open(onThisDay.first.day),
+                    child: Text(l10n.openMemory),
+                  ),
+                ],
               ),
-              const SizedBox(height: 18),
-            ],
-            Text(
-              l10n.navMemories,
-              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 10),
-            if (filtered.isEmpty)
-              EmptyState(l10n.searchHint)
-            else
-              ...filtered.map(
-                (entry) => _MemoryRow(
-                  entry: entry,
-                  revealed: revealedIds.contains(entry.id),
-                  onTap: () => open(entry.day),
-                ),
-              ),
+            const SizedBox(height: 18),
           ],
-        ),
+          Text(l10n.navMemories, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+        ],
+      );
+
+      return CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+            sliver: SliverToBoxAdapter(child: header),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 100),
+            sliver: filtered.isEmpty
+                ? SliverToBoxAdapter(
+                    child: EmptyState(
+                      filters.isEmpty ? l10n.searchHint : l10n.noResults,
+                    ),
+                  )
+                : SliverList.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (context, position) => _MemoryRow(
+                      document: filtered[position],
+                      onTap: () => open(filtered[position].day),
+                    ),
+                  ),
+          ),
+        ],
       );
     }
 
@@ -199,22 +302,62 @@ String _entryTitle(MemoryEntry entry, AppLocalizations l10n) {
   return entry.kind == EntryKind.capsule ? l10n.capsule : l10n.savedMoment;
 }
 
+class _MenuFilterChip<T extends Object> extends StatelessWidget {
+  final String label;
+  final String anyLabel;
+  final T? value;
+  final Map<T, String> options;
+  final ValueChanged<T?> onChanged;
+
+  const _MenuFilterChip({
+    required this.label,
+    required this.anyLabel,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      MenuItemButton(onPressed: () => onChanged(null), child: Text(anyLabel)),
+      for (final option in options.entries)
+        MenuItemButton(
+          onPressed: () => onChanged(option.key),
+          child: Text(option.value),
+        ),
+    ],
+    builder: (context, menu, _) => FilterChip(
+      label: Text(options[value] ?? label),
+      selected: value != null,
+      onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+    ),
+  );
+}
+
 class _MemoryRow extends StatelessWidget {
-  final MemoryEntry entry;
-  final bool revealed;
+  final MemoryDocument document;
   final VoidCallback onTap;
 
-  const _MemoryRow({
-    required this.entry,
-    required this.revealed,
-    required this.onTap,
-  });
+  const _MemoryRow({required this.document, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final title = _entryTitle(entry, l10n);
+    final entry = document.entry;
+    final perspective = document.perspective;
+    final readable = document.readable;
+    final title = entry == null
+        ? l10n.perspectives
+        : (readable || entry.kind == EntryKind.capsule
+              ? _entryTitle(entry, l10n)
+              : l10n.savedMoment);
+    final text = !readable
+        ? (entry?.kind == EntryKind.capsule ? l10n.capsuleHidden : l10n.sealed)
+        : (entry == null
+              ? localizedEntryText(perspective!.body, perspective.bodyKey, l10n)
+              : localizedEntryText(entry.body, entry.bodyKey, l10n));
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: FocusableTap(
@@ -229,11 +372,11 @@ class _MemoryRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              revealed && entry.photos.isNotEmpty
+              document.hasPhotos && entry!.photos.isNotEmpty
                   ? MemoryPhoto(data: entry.photos.first, width: 56, height: 56)
-                  : (revealed && entry.photoUrls.isNotEmpty
+                  : (document.hasPhotos
                         ? MemoryPhoto(
-                            url: entry.photoUrls.first,
+                            url: entry!.photoUrls.first,
                             width: 56,
                             height: 56,
                           )
@@ -245,7 +388,7 @@ class _MemoryRow extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(
-                              entry.kind == EntryKind.capsule
+                              entry?.kind == EntryKind.capsule
                                   ? Icons.hourglass_top
                                   : Icons.auto_stories,
                               color: scheme.primary,
@@ -258,15 +401,10 @@ class _MemoryRow extends StatelessWidget {
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 4),
-                    SensitiveText(
-                      revealed
-                          ? localizedEntryText(entry.body, entry.bodyKey, l10n)
-                          : l10n.capsuleHidden,
-                      maxLines: 1,
-                    ),
+                    SensitiveText(text, maxLines: 1),
                     const SizedBox(height: 4),
                     Text(
-                      formatDay(entry.day, l10n.localeName),
+                      formatDay(document.day, l10n.localeName),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_search.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
@@ -249,9 +250,7 @@ class DayDetail extends ConsumerWidget {
                     ? l10n.waitingForPartner(partnerName)
                     : localizedEntryText(partnerP.body, partnerP.bodyKey, l10n),
                 ready: partnerP?.ready ?? false,
-                visible:
-                    (partnerP?.revealedEarly ?? false) ||
-                    ((myP?.ready ?? false) && (partnerP?.ready ?? false)),
+                visible: isPartnerPerspectiveVisible(myP, partnerP),
               ),
             ],
           ),

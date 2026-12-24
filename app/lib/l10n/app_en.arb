@@ -184,5 +184,14 @@
   "errorAlreadyInCouple": "You are already in a couple space.",
   "errorNotAMember": "You are not a member of this space.",
   "errorNotAuthenticated": "Please sign in to continue.",
-  "errorUnknown": "Something went wrong. Please try again."
+  "errorUnknown": "Something went wrong. Please try again.",
+  "filterDates": "Dates",
+  "filterAuthor": "Author",
+  "filterAnyAuthor": "Anyone",
+  "filterVisibility": "Visibility",
+  "filterAnyVisibility": "Any visibility",
+  "filterHasPhotos": "Has photos",
+  "filterMilestones": "Milestones",
+  "clearFilters": "Clear filters",
+  "noResults": "No memories match your search."
 }

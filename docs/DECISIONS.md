@@ -161,6 +161,15 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 - **Startup time:** the opener logs `Encrypted store ready in N ms` with `debugPrint`. Raw hex keys avoid the 256k-iteration PBKDF2 of passphrase keys, so only page encryption (roughly 5-15% I/O overhead per SQLCipher's documentation) and one key-store read are added; the one-time migration is proportional to database size. This is an expectation, not a measurement: no device or SQLCipher build was available when this was written, so measure on a release build and record the number here.
 - **Verification gap:** the opener logic is unit-tested with a fake `CipherEngine`, key store and a temp directory. The native `SqlCipherEngine`, the Keystore/DPAPI storage and "a copied file is unreadable" were not exercised in `flutter test` because the test host has no SQLCipher library; check them on a device with `sqlite3 lovely.sqlite` (it must report "file is not a database") before release.
 
+## 2026-12-24 — Memory search runs over the in-memory state (issue #33)
+
+**Decision:** the Memories search folds and filters the entries already loaded from the encrypted store instead of adding a Drift FTS5 table. No schema change.
+
+- An FTS5 table would hold a second copy of every body and would need its own rules to follow capsule reveals, sealed perspectives and the write-behind queue. The app already keeps every entry in memory, and 5,000 entries are indexed and searched in under 200 ms on the test host (`app/test/memory_search_test.dart`). A mid-range Android device still has to be measured.
+- Romanian diacritics (comma, cedilla and decomposed forms) are folded on both the text and the query.
+- The index only holds text the signed-in member may read. Nothing is sent to the server.
+- Revisit FTS5 if entries stop being loaded as a whole.
+
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
