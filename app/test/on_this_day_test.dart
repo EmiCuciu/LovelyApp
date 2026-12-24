@@ -59,6 +59,29 @@ void main() {
     expect((await loadAppData(db))!.coupleTimezone, 'Pacific/Kiritimati');
   });
 
+  testWidgets('The couple date advances at the couple midnight', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 3, 10, 9, 59);
+    const data = AppData(coupleTimezone: 'Pacific/Kiritimati');
+    final db = await openMemoryDatabase(seed: data);
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(data),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    container.listen(coupleTodayProvider, (_, _) {});
+    expect(container.read(coupleTodayProvider), DateTime(2026, 3, 10));
+
+    now = now.add(const Duration(minutes: 2));
+    await tester.pump(const Duration(minutes: 2));
+
+    expect(container.read(coupleTodayProvider), DateTime(2026, 3, 11));
+    container.dispose();
+  });
+
   testWidgets('Memories shows every match for the couple calendar date', (
     tester,
   ) async {

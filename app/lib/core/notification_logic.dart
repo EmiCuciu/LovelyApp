@@ -208,12 +208,8 @@ DateTime applyQuietHours(DateTime time, NotificationSettings settings) {
     end ~/ 60,
     end % 60,
   );
-  // An overnight window that started yesterday ends later today.
-  if (settings.quietHoursStart > settings.quietHoursEnd &&
-      minuteOfDay(time) < settings.quietHoursEnd) {
-    return endToday;
-  }
-  return endToday.add(const Duration(days: 1));
+  if (endToday.isAfter(time)) return endToday;
+  return DateTime(time.year, time.month, time.day + 1, end ~/ 60, end % 60);
 }
 
 /// A deterministic, positive Android notification id for [category] and
@@ -369,7 +365,7 @@ List<ScheduledNotification> buildScheduledNotifications(
                 MemoryAccess.readable,
       );
       if (memoriesOnThisDay(readable, date).isNotEmpty) {
-        add(NotificationCategory.onThisDay, dateOnlyText(date), at);
+        add(NotificationCategory.onThisDay, dateOnlyText(at), at);
       }
     }
   }

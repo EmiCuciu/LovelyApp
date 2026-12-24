@@ -115,6 +115,27 @@ void main() {
       expect(isWithinQuietHours(DateTime(2026, 12, 22, 15, 0), day), isFalse);
     });
 
+    test('a same-day window ends the same day', () {
+      const morning = NotificationSettings(
+        quietHoursStart: 8 * 60,
+        quietHoursEnd: 10 * 60,
+      );
+
+      expect(
+        applyQuietHours(DateTime(2026, 12, 22, 9), morning),
+        DateTime(2026, 12, 22, 10),
+      );
+    });
+
+    test('an overnight window keeps its end hour across DST changes', () {
+      for (final (month, day) in const [(3, 28), (10, 24)]) {
+        expect(
+          applyQuietHours(DateTime(2026, month, day, 23), settings),
+          DateTime(2026, month, day + 1, 7),
+        );
+      }
+    });
+
     test('disabled or equal start and end never suppress', () {
       final off = settings.copyWith(quietHoursEnabled: false);
       final equal = settings.copyWith(
@@ -464,11 +485,42 @@ void main() {
         );
 
         expect(
-          schedule.single.payload,
-          'onThisDay:${dateOnlyText(date)}',
+          schedule.single.scheduledAt,
+          DateTime(2026, 3, 10, 20),
           reason: zone,
         );
       }
+    });
+
+    test('schedules each matching day once with its own id', () {
+      final schedule = buildScheduledNotifications(
+        AppData(
+          entries: [
+            memory('2025-03-28'),
+            memory('2025-03-29'),
+            memory('2024-03-30'),
+            memory('2025-04-02'),
+          ],
+        ),
+        now: DateTime(2026, 3, 27, 8),
+        l10n: en,
+        settings: enabled.copyWith(
+          onThisDayMinute: 23 * 60,
+          quietHoursEnabled: true,
+        ),
+      );
+
+      expect(schedule.map((item) => item.scheduledAt), [
+        DateTime(2026, 3, 29, 7),
+        DateTime(2026, 3, 30, 7),
+        DateTime(2026, 4, 3, 7),
+      ]);
+      expect(schedule.map((item) => item.payload), [
+        'onThisDay:2026-03-29',
+        'onThisDay:2026-03-30',
+        'onThisDay:2026-04-03',
+      ]);
+      expect(schedule.map((item) => item.id).toSet(), hasLength(3));
     });
 
     test('ignores content the member cannot read', () {
