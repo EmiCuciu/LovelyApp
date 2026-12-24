@@ -43,7 +43,7 @@ jobs:
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build apk --release
-      - run: flutter build windows
+      - run: flutter build windows --dart-define=SUPABASE_URL=https://example.supabase.co --dart-define=SUPABASE_ANON_KEY=ci-check
       - name: Build the Windows installer
         shell: pwsh
         run: ./windows/installer/build-installer.ps1
