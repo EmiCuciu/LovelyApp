@@ -20,6 +20,8 @@ jobs:
           SUPABASE_URL: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_URL || secrets.SUPABASE_PROD_URL }}
           SUPABASE_ANON_KEY: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_ANON_KEY || secrets.SUPABASE_PROD_ANON_KEY }}
         run: |
+          host=${SUPABASE_URL#*://}
+          echo "::add-mask::${host%%/*}"
           request() {
             curl --silent --show-error --output /dev/null --max-time 60 --write-out '%{http_code}' \
               --header "apikey: $SUPABASE_ANON_KEY" \
@@ -36,7 +38,7 @@ jobs:
           fi
 
   alert:
-    needs: ping
+    needs: [ping, keep-schedule-enabled]
     if: failure()
     runs-on: ubuntu-latest
     permissions:
@@ -46,8 +48,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: Supabase keep-alive is failing
-          BODY: "The keep-alive request failed, so a Supabase project may pause: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          TITLE: Supabase keep-alive workflow is failing
+          BODY: "A keep-alive request or the schedule re-enable step failed, so a Supabase project may pause now or after the schedule is disabled: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           issue=$(gh issue list --state open --label area:ops --limit 100 \
             --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
