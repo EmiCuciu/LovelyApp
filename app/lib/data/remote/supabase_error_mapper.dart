@@ -10,6 +10,7 @@ const _expiredTokenPostgrestCode = 'PGRST301';
 const _rejectedSessionStatusCodes = {'401', '403'};
 const _insufficientPrivilegeCode = '42501';
 const _invalidDataCodeClasses = {'22', '23'};
+const _storageFullStatusCodes = {'402', '507'};
 final _unreachableCodes = RegExp(r'^(5\d\d|PGRST00[0-3])$');
 
 /// Translates a failure from the Supabase client into an [AppException].
@@ -22,6 +23,10 @@ final _unreachableCodes = RegExp(r'^(5\d\d|PGRST00[0-3])$');
 AppException mapSupabaseError(Object error) {
   if (error is AppException) {
     return error;
+  }
+  if (error is StorageException &&
+      _storageFullStatusCodes.contains(error.statusCode)) {
+    return AppException(AppErrorCode.storageFull, cause: error);
   }
   if (_isUnreachable(error)) {
     return AppException(AppErrorCode.backendUnreachable, cause: error);
@@ -44,6 +49,9 @@ AppException mapSupabaseError(Object error) {
 
 bool _isUnreachable(Object error) => switch (error) {
   PostgrestException(:final code) => _unreachableCodes.hasMatch(code ?? ''),
+  StorageException(:final statusCode) => _unreachableCodes.hasMatch(
+    statusCode ?? '',
+  ),
   AuthRetryableFetchException() ||
   ClientException() ||
   SocketException() ||

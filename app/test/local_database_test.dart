@@ -214,6 +214,19 @@ String _createTable(Map<String, dynamic> table) {
   return 'CREATE TABLE "${table['name']}" (${columns.join(', ')});';
 }
 
+Future<void> _dropVersion6(AppDatabase db) async {
+  await db.customStatement('DROP TABLE media_blobs');
+  await db.customStatement(
+    'ALTER TABLE media_attachments DROP COLUMN description',
+  );
+  await db.customStatement(
+    'ALTER TABLE media_attachments DROP COLUMN byte_size',
+  );
+  await db.customStatement(
+    'ALTER TABLE local_settings DROP COLUMN wifi_only_uploads',
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -872,7 +885,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      5,
+      6,
     );
   });
 
@@ -937,6 +950,7 @@ void main() {
     final current = AppDatabase(NativeDatabase(file));
     await current.customStatement('DROP TABLE sync_cursors');
     await current.customStatement('DROP TABLE sync_accounts');
+    await _dropVersion6(current);
     await current.customStatement('PRAGMA user_version = 4');
     await current.close();
 
@@ -945,6 +959,37 @@ void main() {
 
     expect(await db.select(db.syncCursors).get(), isEmpty);
     expect(await db.select(db.syncAccounts).get(), isEmpty);
+  });
+
+  test('a version 5 database queues the photos it never uploaded', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v5');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await EntriesRepository(current).save(
+      MemoryEntry(
+        id: 'note-1',
+        day: '2026-12-12',
+        photos: const [_pixel],
+        createdAt: DateTime.utc(2026, 12, 12),
+      ),
+    );
+    await current.customStatement('DELETE FROM sync_operations');
+    await _dropVersion6(current);
+    await current.customStatement('PRAGMA user_version = 5');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final operation = (await SyncQueueRepository(db).pending()).single;
+    final photo = await db.select(db.mediaAttachments).getSingle();
+    expect(operation.entityType, EntriesRepository.mediaEntityType);
+    expect(operation.entityId, photo.id);
+    expect(photo.localBase64, _pixel);
+    expect(photo.description, isEmpty);
+    expect(await db.select(db.mediaBlobs).get(), isEmpty);
+    expect(await SettingsRepository(db).wifiOnlyUploads(), isFalse);
   });
 
   test('a failed upgrade leaves the database at its old version', () async {

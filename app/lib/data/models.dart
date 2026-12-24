@@ -294,6 +294,16 @@ class AppSettings {
   );
 }
 
+enum MediaVariant { original, display, thumb }
+
+const _mediaRefPrefix = 'media:';
+
+String mediaRef(String id) => '$_mediaRefPrefix$id';
+
+String? mediaIdOf(String ref) => ref.startsWith(_mediaRefPrefix)
+    ? ref.substring(_mediaRefPrefix.length)
+    : null;
+
 /// One photo attached to an entry or a day page.
 ///
 /// A row either holds a picked photo as base64 ([localBase64]) until upload,
@@ -304,6 +314,7 @@ class MediaAttachment {
   final String? dayId;
   final String? storagePath;
   final String? thumbPath;
+  final int? byteSize;
   final String? remoteUrl;
   final String? localBase64;
   final String mediaType;
@@ -319,6 +330,7 @@ class MediaAttachment {
     this.dayId,
     this.storagePath,
     this.thumbPath,
+    this.byteSize,
     this.remoteUrl,
     this.localBase64,
     this.mediaType = 'photo',

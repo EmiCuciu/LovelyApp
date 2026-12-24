@@ -206,4 +206,13 @@ void main() {
       }
     });
   });
+
+  test('a storage quota refusal is reported as full', () {
+    for (final status in ['402', '507']) {
+      expect(
+        mapSupabaseError(StorageException('quota', statusCode: status)).code,
+        AppErrorCode.storageFull,
+      );
+    }
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_env.dart';
@@ -105,6 +106,84 @@ class SupabaseGateway {
     if (afterId != null) query = query.gt('id', afterId);
     return await query.order('id', ascending: true).limit(limit);
   }
+
+  Future<void> uploadObject(String path, Uint8List bytes) async {
+    try {
+      await _client.storage
+          .from(mediaBucket)
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          );
+    } on StorageException catch (error) {
+      if (error.statusCode != '409') rethrow;
+    }
+  }
+
+  Future<int?> objectSize(String path) async {
+    final slash = path.lastIndexOf('/');
+    final name = path.substring(slash + 1);
+    final objects = await _client.storage
+        .from(mediaBucket)
+        .list(path: path.substring(0, slash));
+    for (final object in objects) {
+      if (object.name == name) return object.metadata?['size'] as int?;
+    }
+    return null;
+  }
+
+  Future<void> removeObjects(List<String> paths) async {
+    await _client.storage.from(mediaBucket).remove(paths);
+  }
+
+  Future<Uint8List> downloadObject(String path, Duration ttl) async {
+    final url = await _client.storage
+        .from(mediaBucket)
+        .createSignedUrl(path, ttl.inSeconds);
+    final response = await http.get(Uri.parse(url));
+    if (response.statusCode != 200) {
+      throw StorageException(
+        'download_failed',
+        statusCode: '${response.statusCode}',
+      );
+    }
+    return response.bodyBytes;
+  }
+
+  Future<void> upsertMedia(Map<String, dynamic> values) =>
+      _client.from('media_attachments').upsert(values);
+
+  Future<void> deleteMediaRow(String id) =>
+      _client.from('media_attachments').delete().eq('id', id);
+
+  Future<bool> isEntryPurged(String id) async {
+    final row = await _client
+        .from('memory_entries')
+        .select('purged_at')
+        .eq('id', id)
+        .maybeSingle();
+    return row?['purged_at'] != null;
+  }
+
+  Future<List<Map<String, dynamic>>> mediaRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async {
+    var query = _client
+        .from('media_attachments')
+        .select(
+          'id, entry_id, owner_id, storage_path, thumb_path, width, height, '
+          'checksum, taken_at, created_at, deleted_at, description, position, '
+          'byte_size',
+        )
+        .eq('couple_id', coupleId);
+    if (afterId != null) query = query.gt('id', afterId);
+    return await query.order('id', ascending: true).limit(limit);
+  }
+
+  static const mediaBucket = 'memories';
 
   Future<List<Map<String, dynamic>>> profileRows() =>
       _client.from('profiles').select('id, display_name, locale');

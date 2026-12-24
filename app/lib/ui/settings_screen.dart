@@ -7,20 +7,63 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
+import '../core/export_content.dart';
 import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../core/storage_quota.dart';
 import '../data/app_state.dart';
+import '../data/media/media_providers.dart';
+import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
 import 'widgets.dart';
 
-typedef ExportSaver = Future<String?> Function(String content, AppData data);
+typedef ExportSaver =
+    Future<String?> Function(
+      String content,
+      AppData data,
+      void Function(int missing) onMissing,
+    );
 
 final exportSaverProvider = Provider<ExportSaver>(
-  (ref) =>
-      (content, data) => saveExportFile(content, data),
+  (ref) => (content, data, onMissing) async {
+    final library = ref.read(mediaLibraryProvider);
+    final unattached = await library.unattachedRefs();
+    final descriptions = await library.descriptionsOf([
+      for (final entry in data.entries) ...entry.photos,
+      ...unattached,
+    ]);
+    return saveExportFile(
+      withPhotoDescriptions(content, descriptions),
+      data,
+      null,
+      ExportMedia(
+        load: library.exportBytes,
+        unattached: unattached,
+        onMissing: onMissing,
+      ),
+    );
+  },
 );
+
+class WifiOnlyUploadsNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() =>
+      ref.watch(settingsRepositoryProvider).wifiOnlyUploads();
+
+  Future<void> set(bool value) async {
+    state = AsyncData(value);
+    await ref
+        .read(settingsRepositoryProvider)
+        .setWifiOnlyUploads(value, ref.read(appDataProvider).settings);
+    await ref.read(syncEngineProvider)?.push();
+  }
+}
+
+final wifiOnlyUploadsProvider =
+    AsyncNotifierProvider<WifiOnlyUploadsNotifier, bool>(
+      WifiOnlyUploadsNotifier.new,
+    );
 
 final storageUsageProvider = FutureProvider.autoDispose<StorageUsage>(
   (ref) => StorageUsageRepository(ref.watch(databaseProvider)).read(),
@@ -57,14 +100,19 @@ class SettingsScreen extends ConsumerWidget {
     Future<void> exportArchive() async {
       try {
         final visible = ref.read(exportDataProvider);
+        var missing = 0;
         final path = await ref.read(exportSaverProvider)(
           visible.encode(),
           visible,
+          (count) => missing = count,
         );
         if (path != null && context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('${l10n.exportDone}: $path')));
+          final warning = missing == 0
+              ? ''
+              : '\n${l10n.exportMissingPhotos(missing)}';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${l10n.exportDone}: $path$warning')),
+          );
         }
       } catch (_) {
         if (context.mounted) {
@@ -132,6 +180,15 @@ class SettingsScreen extends ConsumerWidget {
                 Text(
                   l10n.discreetPreviewHint,
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+                SwitchListTile(
+                  value: ref.watch(wifiOnlyUploadsProvider).value ?? false,
+                  onChanged: (value) => unawaited(
+                    ref.read(wifiOnlyUploadsProvider.notifier).set(value),
+                  ),
+                  title: Text(l10n.wifiOnlyUploads),
+                  subtitle: Text(l10n.wifiOnlyUploadsHint),
+                  contentPadding: EdgeInsets.zero,
                 ),
               ],
             ),

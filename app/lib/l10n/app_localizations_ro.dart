@@ -441,10 +441,42 @@ class AppLocalizationsRo extends AppLocalizations {
       'Capsulă deschisă (demo). Fotografie dezvăluită.';
 
   @override
+  String get wifiOnlyUploads => 'Încarcă fotografiile doar pe Wi-Fi';
+
+  @override
+  String get wifiOnlyUploadsHint =>
+      'Fotografiile așteaptă o rețea Wi-Fi înainte de încărcare.';
+
+  @override
+  String get photoDescription => 'Descrierea fotografiei';
+
+  @override
+  String get photoDescriptionHint => 'Ce se vede în fotografie?';
+
+  @override
+  String get addingPhoto => 'Se adaugă fotografia';
+
+  @override
+  String get originalsStayOnDevice =>
+      'Originalele rămân pe acest dispozitiv; se încarcă doar o copie mai mică.';
+
+  @override
+  String exportMissingPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de fotografii nu au putut fi incluse. Vezi manifest.json.',
+      few: '$count fotografii nu au putut fi incluse. Vezi manifest.json.',
+      one: '$count fotografie nu a putut fi inclusă. Vezi manifest.json.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get saveFailed => 'Fotografia nu a putut fi salvată';
 
   @override
-  String get photoTooLarge => 'Fotografia e prea mare pentru demo';
+  String get photoTooLarge => 'Fotografia este prea mare';
 
   @override
   String get pickRevealDate => 'Alege o dată de dezvăluire';
@@ -617,6 +649,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get errorNotAuthenticated => 'Autentifică-te pentru a continua.';
+
+  @override
+  String get errorStorageFull =>
+      'Spațiul pentru fotografii din cloud este plin. Fotografiile rămân pe acest dispozitiv.';
 
   @override
   String get errorUnknown => 'Ceva nu a mers bine. Încearcă din nou.';

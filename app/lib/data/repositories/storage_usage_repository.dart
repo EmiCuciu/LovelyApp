@@ -7,8 +7,8 @@ class StorageUsage {
   final int uploadedBytes;
 }
 
-/// Measures the local database and estimates the photo bytes already uploaded,
-/// from the inline copies of attachments that have a storage path.
+/// Measures the local database and adds up the uploaded size of every
+/// attachment that is on the server.
 class StorageUsageRepository {
   StorageUsageRepository(this._db);
 
@@ -18,8 +18,8 @@ class StorageUsageRepository {
     localBytes:
         await _number('PRAGMA page_count') * await _number('PRAGMA page_size'),
     uploadedBytes: await _number(
-      'SELECT COALESCE(SUM(LENGTH(local_base64) * 3 / 4), 0) '
-      'FROM media_attachments WHERE storage_path IS NOT NULL',
+      'SELECT COALESCE(SUM(byte_size), 0) FROM media_attachments '
+      "WHERE storage_path IS NOT NULL AND sync_state != 'detached'",
     ),
   );
 

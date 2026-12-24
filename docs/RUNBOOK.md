@@ -4,11 +4,11 @@ What to do when something goes wrong. No project refs, emails or keys in this fi
 
 ## What the app does today
 
-Check this first; it changes most answers below. Update it when sign-in, pull or photo upload ships.
+Check this first; it changes most answers below. Update it when sign-in ships.
 
 - There is **no sign-in, sign-out, password reset or invite screen**. The app opens without a password. The database functions for couples and invites exist, but nothing in the app calls them.
 - Because nobody is signed in, **nothing is sent to the server**. Items stay *Saved on this device*.
-- There is **no download from the server** (#20) and **no photo upload**.
+- Download (#20) and photo upload (#22) exist in the code but need a signed-in member, so nothing moves yet.
 - So the only copy of the memories is on each device, and it can be **stuck there**: without sync there is no way to move it to another device. The weekly backup (`docs/BACKUP.md`) covers only what is on the server.
 - There is **no import**: an export ZIP cannot be loaded back into the app.
 - **Export** (*Export demo ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android the system save dialog opens and you choose where the file goes (for example Downloads or Drive). It leaves out content hidden from you, such as your partner's unrevealed capsules.

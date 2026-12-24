@@ -4,6 +4,8 @@ abstract class ConnectivityMonitor {
   Stream<bool> get changes;
 
   Future<bool> isOnline();
+
+  Future<bool> isUnmetered();
 }
 
 /// [ConnectivityMonitor] over the platform network status.
@@ -19,6 +21,13 @@ class PlatformConnectivityMonitor implements ConnectivityMonitor {
   @override
   Future<bool> isOnline() async =>
       _online(await _connectivity.checkConnectivity());
+
+  @override
+  Future<bool> isUnmetered() async {
+    final results = await _connectivity.checkConnectivity();
+    return results.contains(ConnectivityResult.wifi) ||
+        results.contains(ConnectivityResult.ethernet);
+  }
 
   bool _online(List<ConnectivityResult> results) =>
       results.any((result) => result != ConnectivityResult.none);

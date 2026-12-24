@@ -437,10 +437,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capsuleRevealedPhoto => 'Capsule opened (demo). Photo revealed.';
 
   @override
+  String get wifiOnlyUploads => 'Upload photos on Wi-Fi only';
+
+  @override
+  String get wifiOnlyUploadsHint => 'Photos wait for Wi-Fi before uploading.';
+
+  @override
+  String get photoDescription => 'Photo description';
+
+  @override
+  String get photoDescriptionHint => 'What is in this photo?';
+
+  @override
+  String get addingPhoto => 'Adding photo';
+
+  @override
+  String get originalsStayOnDevice =>
+      'Originals stay on this device; only a smaller copy is uploaded.';
+
+  @override
+  String exportMissingPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos could not be included. See manifest.json.',
+      one: '$count photo could not be included. See manifest.json.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get saveFailed => 'Could not save photo';
 
   @override
-  String get photoTooLarge => 'Photo too large for demo storage';
+  String get photoTooLarge => 'Photo is too large';
 
   @override
   String get pickRevealDate => 'Pick a reveal date';
@@ -611,6 +641,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNotAuthenticated => 'Please sign in to continue.';
+
+  @override
+  String get errorStorageFull =>
+      'Cloud photo storage is full. Photos stay on this device.';
 
   @override
   String get errorUnknown => 'Something went wrong. Please try again.';

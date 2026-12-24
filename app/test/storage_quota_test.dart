@@ -16,7 +16,12 @@ Future<void> _addPhotos(AppDatabase db) async {
   final media = MediaRepository(db);
   for (final (id, path) in [('uploaded', 'c/o/uploaded'), ('local', null)]) {
     await media.add(
-      MediaAttachment(id: id, localBase64: 'A' * 4000, storagePath: path),
+      MediaAttachment(
+        id: id,
+        localBase64: 'A' * 4000,
+        storagePath: path,
+        byteSize: 3000,
+      ),
     );
   }
 }

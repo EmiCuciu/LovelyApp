@@ -872,6 +872,48 @@ abstract class AppLocalizations {
   /// **'Capsule opened (demo). Photo revealed.'**
   String get capsuleRevealedPhoto;
 
+  /// No description provided for @wifiOnlyUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload photos on Wi-Fi only'**
+  String get wifiOnlyUploads;
+
+  /// No description provided for @wifiOnlyUploadsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos wait for Wi-Fi before uploading.'**
+  String get wifiOnlyUploadsHint;
+
+  /// No description provided for @photoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo description'**
+  String get photoDescription;
+
+  /// No description provided for @photoDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in this photo?'**
+  String get photoDescriptionHint;
+
+  /// No description provided for @addingPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding photo'**
+  String get addingPhoto;
+
+  /// No description provided for @originalsStayOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Originals stay on this device; only a smaller copy is uploaded.'**
+  String get originalsStayOnDevice;
+
+  /// No description provided for @exportMissingPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} photo could not be included. See manifest.json.} other{{count} photos could not be included. See manifest.json.}}'**
+  String exportMissingPhotos(int count);
+
   /// No description provided for @saveFailed.
   ///
   /// In en, this message translates to:
@@ -881,7 +923,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Photo too large for demo storage'**
+  /// **'Photo is too large'**
   String get photoTooLarge;
 
   /// No description provided for @pickRevealDate.
@@ -1195,6 +1237,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please sign in to continue.'**
   String get errorNotAuthenticated;
+
+  /// No description provided for @errorStorageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud photo storage is full. Photos stay on this device.'**
+  String get errorStorageFull;
 
   /// No description provided for @errorUnknown.
   ///

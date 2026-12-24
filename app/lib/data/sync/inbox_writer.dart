@@ -243,6 +243,77 @@ class InboxWriter {
     return true;
   }
 
+  Future<bool> applyMedia(List<RemoteMedia> media, SyncSession session) =>
+      _db.transaction(() async {
+        final queued = await _queued(EntriesRepository.mediaEntityType);
+        final aliases = await _aliases(session);
+        final entries = {
+          for (final row in await _db.select(_db.memoryEntries).get()) row.id,
+        };
+        final rows = {
+          for (final row in await _db.select(_db.mediaAttachments).get())
+            serverEntityId(row.id, session): row,
+        };
+        final listed = <String>{};
+        var changed = false;
+        for (final remote in media) {
+          if (remote.deletedAt != null) continue;
+          listed.add(remote.id);
+          final existing = rows[remote.id];
+          final id = existing?.id ?? remote.id;
+          final entryId = aliases[remote.entryId] ?? remote.entryId;
+          if (entryId == null ||
+              !entries.contains(entryId) ||
+              queued.contains(id) ||
+              (existing != null &&
+                  existing.entryId == entryId &&
+                  existing.storagePath == remote.storagePath &&
+                  existing.thumbPath == remote.thumbPath &&
+                  existing.description == remote.description &&
+                  existing.position == remote.position)) {
+            continue;
+          }
+          await _db
+              .into(_db.mediaAttachments)
+              .insertOnConflictUpdate(
+                MediaAttachmentsCompanion.insert(
+                  id: id,
+                  createdAt: existing?.createdAt ?? remote.createdAt,
+                  updatedAt: _clock().toUtc(),
+                  syncState: const Value(SyncStates.synced),
+                  coupleId: localCoupleId,
+                  entryId: Value(entryId),
+                  ownerId: Value(
+                    remote.ownerId == session.userId
+                        ? existing?.ownerId
+                        : remote.ownerId,
+                  ),
+                  storagePath: Value(remote.storagePath),
+                  thumbPath: Value(remote.thumbPath),
+                  width: Value(remote.width),
+                  height: Value(remote.height),
+                  checksum: Value(remote.checksum),
+                  takenAt: Value(remote.takenAt),
+                  description: Value(remote.description),
+                  position: Value(remote.position),
+                  byteSize: Value(remote.byteSize),
+                ),
+              );
+          changed = true;
+        }
+        for (final MapEntry(key: serverId, value: row) in rows.entries) {
+          if (row.storagePath == null ||
+              row.entryId == null ||
+              listed.contains(serverId) ||
+              queued.contains(row.id)) {
+            continue;
+          }
+          await _entries.detachOrRemoveMedia(row);
+          changed = true;
+        }
+        return changed;
+      });
+
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
     final queued = await _queued(CoupleProfileRepository.entityType);
     if (queued.contains(localCoupleId)) return false;
@@ -287,7 +358,10 @@ class InboxWriter {
         !deletedAt.isAfter(_clock().subtract(trashRetention));
     if (remote.purgedAt != null || expired) {
       if (existing == null || await _hasLocalOnlyMedia(id)) return false;
-      await _entries.removeRows(id);
+      await _entries.removeRows(
+        id,
+        keepOriginals: remote.authorId != session.userId,
+      );
       return true;
     }
     if (existing != null && _isCurrent(existing.updatedAt, remote)) {
@@ -315,7 +389,7 @@ class InboxWriter {
             revision: Value((existing?.revision ?? 0) + 1),
             deletedAt: Value(deletedAt),
             syncState: Value(
-              photos.any((p) => p.localBase64 != null && p.storagePath == null)
+              !photos.every(isMediaUploaded)
                   ? SyncStates.local
                   : SyncStates.synced,
             ),

@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Visibility;
@@ -9,8 +9,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/memory_access.dart';
+import '../core/picked_file.dart';
 import '../data/app_state.dart';
 import '../data/local/ids.dart';
+import '../data/media/media_providers.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
@@ -63,11 +65,13 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     for (final kind in EntryKind.values) kind: Visibility.shared,
   };
   final _photos = {for (final kind in EntryKind.values) kind: <String>[]};
+  final _loadedPhotos = {for (final kind in EntryKind.values) kind: <String>{}};
+  final _descriptions = <String, String>{};
   late String _revealDate;
   String _recurrence = 'none';
   String? _milestoneId;
   bool _visibleToPartner = true;
-  bool _busy = false;
+  EntryKind? _pickingKind;
 
   TextEditingController get _body => _bodies[_kind]!;
   Visibility get _visibility => _visibilities[_kind]!;
@@ -97,6 +101,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     _photos[kind]!
       ..clear()
       ..addAll(entry.photos);
+    _loadedPhotos[kind]!
+      ..clear()
+      ..addAll(entry.photos);
     if (kind == EntryKind.capsule) {
       _revealDate = entry.revealDate ?? widget.day;
       _visibleToPartner = entry.capsuleVisibleToPartner;
@@ -118,28 +125,46 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   Future<void> _pickPhoto() async {
+    final photos = _kindPhotos;
+    final library = ref.read(mediaLibraryProvider);
+    final maxBytes = ref.read(mediaConfigProvider).maxSourceBytes;
+    setState(() => _pickingKind = _kind);
     try {
-      final file = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 70,
-        maxWidth: 1600,
-      );
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (file == null) return;
       final bytes = await file.readAsBytes();
+      unawaited(discardPickedCopy(file.path));
       if (!mounted) return;
-      if (bytes.lengthInBytes > 1500000) {
+      if (bytes.lengthInBytes > maxBytes) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)),
         );
         return;
       }
-      setState(() => _kindPhotos.add(base64Encode(bytes)));
+      final photo = await library.ingest(bytes, attached: photos);
+      if (mounted && !photos.contains(photo)) photos.add(photo);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).saveFailed)),
         );
       }
+    } finally {
+      if (mounted) setState(() => _pickingKind = null);
+    }
+  }
+
+  Future<void> _describePhoto(String id) async {
+    final current =
+        _descriptions[id] ??
+        await ref.read(mediaLibraryProvider).descriptionOf(id);
+    if (!mounted) return;
+    final description = await showDialog<String>(
+      context: context,
+      builder: (context) => _DescriptionDialog(current),
+    );
+    if (description != null && mounted) {
+      setState(() => _descriptions[id] = description.trim());
     }
   }
 
@@ -157,6 +182,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   void _save() {
+    if (_pickingKind != null) return;
     final l10n = AppLocalizations.of(context);
     final existing = _existingEntryFor(_kind);
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
@@ -165,9 +191,17 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       ).showSnackBar(SnackBar(content: Text(l10n.enterMilestoneTitle)));
       return;
     }
+    final photos = [
+      ..._kindPhotos,
+      ...?existing?.photos.where(
+        (photo) =>
+            !_loadedPhotos[_kind]!.contains(photo) &&
+            !_kindPhotos.contains(photo),
+      ),
+    ];
     if (_kind == EntryKind.note &&
         _body.text.trim().isEmpty &&
-        _kindPhotos.isEmpty &&
+        photos.isEmpty &&
         (existing?.photoUrls.isEmpty ?? true)) {
       if (existing != null) {
         ref.read(appDataProvider.notifier).deleteEntry(existing.id);
@@ -202,8 +236,14 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                   ? _visibleToPartner
                   : null,
               recurrence: _kind == EntryKind.milestone ? _recurrence : null,
-              photos: List.unmodifiable(_kindPhotos),
+              photos: List.unmodifiable(photos),
             );
+    final library = ref.read(mediaLibraryProvider);
+    for (final MapEntry(:key, :value) in _descriptions.entries) {
+      if (photos.contains(mediaRef(key))) {
+        unawaited(library.describe(key, value));
+      }
+    }
     ref.read(appDataProvider.notifier).addEntry(entry);
     Navigator.pop(context);
     ScaffoldMessenger.of(
@@ -384,25 +424,34 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 l10n.photoOptional,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.originalsStayOnDevice,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               const SizedBox(height: 8),
               SizedBox(
                 height: 82,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _kindPhotos.length + 1,
+                  itemCount:
+                      _kindPhotos.length + (_pickingKind == _kind ? 2 : 1),
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    if (index == _kindPhotos.length) {
+                    if (_pickingKind == _kind && index == _kindPhotos.length) {
+                      return Semantics(
+                        label: l10n.addingPhoto,
+                        child: const SizedBox(
+                          width: 82,
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      );
+                    }
+                    if (index >= _kindPhotos.length) {
                       return FocusableTap(
                         label: l10n.addPhoto,
-                        onTap: _busy
-                            ? null
-                            : () async {
-                                setState(() => _busy = true);
-                                await _pickPhoto();
-                                if (mounted) setState(() => _busy = false);
-                              },
+                        onTap: _pickingKind == null ? _pickPhoto : null,
                         child: Container(
                           width: 82,
                           decoration: BoxDecoration(
@@ -411,9 +460,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                             border: Border.all(color: scheme.outline),
                           ),
                           child: Icon(
-                            _busy
-                                ? Icons.hourglass_top
-                                : Icons.add_a_photo_outlined,
+                            _pickingKind == null
+                                ? Icons.add_a_photo_outlined
+                                : Icons.hourglass_top,
                             color: scheme.primary,
                           ),
                         ),
@@ -421,11 +470,22 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                     }
                     return Stack(
                       children: [
-                        MemoryPhoto(
-                          data: _kindPhotos[index],
-                          width: 82,
-                          height: 82,
-                        ),
+                        if (mediaIdOf(_kindPhotos[index]) case final id?)
+                          FocusableTap(
+                            label: l10n.photoDescription,
+                            onTap: () => _describePhoto(id),
+                            child: MemoryPhoto(
+                              data: _kindPhotos[index],
+                              width: 82,
+                              height: 82,
+                            ),
+                          )
+                        else
+                          MemoryPhoto(
+                            data: _kindPhotos[index],
+                            width: 82,
+                            height: 82,
+                          ),
                         Positioned(
                           right: 2,
                           top: 2,
@@ -460,7 +520,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                   child: Text(l10n.cancel),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(onPressed: _save, child: Text(l10n.save)),
+                FilledButton(
+                  onPressed: _pickingKind == null ? _save : null,
+                  child: Text(l10n.save),
+                ),
               ],
             ),
           ],
@@ -473,6 +536,50 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
       },
       child: FocusTraversalGroup(child: form),
+    );
+  }
+}
+
+class _DescriptionDialog extends StatefulWidget {
+  final String initial;
+
+  const _DescriptionDialog(this.initial);
+
+  @override
+  State<_DescriptionDialog> createState() => _DescriptionDialogState();
+}
+
+class _DescriptionDialogState extends State<_DescriptionDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.photoDescription),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 200,
+        decoration: InputDecoration(hintText: l10n.photoDescriptionHint),
+        onSubmitted: (value) => Navigator.pop(context, value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

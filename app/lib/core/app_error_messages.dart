@@ -15,5 +15,6 @@ String appErrorMessage(AppErrorCode code, AppLocalizations l10n) =>
       AppErrorCode.invalidData => l10n.errorInvalidData,
       AppErrorCode.entryPurged => l10n.errorEntryPurged,
       AppErrorCode.backendUnreachable => l10n.errorBackendUnreachable,
+      AppErrorCode.storageFull => l10n.errorStorageFull,
       AppErrorCode.unknown => l10n.errorUnknown,
     };

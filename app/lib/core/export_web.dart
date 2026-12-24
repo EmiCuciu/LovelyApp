@@ -5,9 +5,14 @@ import 'package:web/web.dart' as web;
 import '../data/models.dart';
 import 'export_content.dart';
 
-Future<String?> saveExportFile(String content, [AppData? data]) async {
+Future<String?> saveExportFile(
+  String content, [
+  AppData? data,
+  bool? isAndroid,
+  ExportMedia? media,
+]) async {
   final filename = 'lovely-export-${DateTime.now().millisecondsSinceEpoch}.zip';
-  final bytes = buildExportArchive(content, data);
+  final bytes = await buildExportArchiveWithMedia(content, data, media);
   final blob = web.Blob(
     [bytes.toJS].toJS,
     web.BlobPropertyBag(type: 'application/zip'),

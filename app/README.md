@@ -83,7 +83,7 @@ writes the unsigned installer and its SHA-256 to `build/installer/`. See
 
 - Supabase auth, couple spaces, sync queue, and production-safe RLS.
 - Drift/SQLite; the local demo uses JSON persistence behind `AppDataNotifier`.
-- Cloud photo upload/originals, push notifications, mood/location/cover editing, and E2EE.
+- Uploading originals (only derivatives are uploaded), push notifications, mood/location/cover editing, and E2EE.
 - Real partner privacy enforcement: current visibility filtering is local demo behavior, not a server security boundary.
 
 See `../docs/BACKLOG.md` for remaining V1 work and `../docs/OWNER_SETUP.md` for owner-only configuration.

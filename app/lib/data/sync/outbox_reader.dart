@@ -5,13 +5,20 @@ import '../../core/app_error.dart';
 import '../../core/memory_access.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
+import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 
+bool isMediaUploaded(MediaAttachmentRow photo) =>
+    photo.storagePath != null ||
+    (photo.localBase64 == null && photo.remoteUrl != null);
+
 const pushedEntityTypes = {
+  EntriesRepository.mediaEntityType,
   EntriesRepository.entityType,
   EntriesRepository.perspectiveEntityType,
   ProfilesRepository.entityType,
@@ -32,38 +39,49 @@ final _seedEntries = {
 };
 
 class OutboxTask {
-  const OutboxTask({this.mutation, this.syncState = SyncStates.local});
+  const OutboxTask({this.mutation, this.syncState = SyncStates.local})
+    : deferred = false;
+
+  const OutboxTask.deferred()
+    : mutation = null,
+      syncState = SyncStates.local,
+      deferred = true;
 
   final PushMutation? mutation;
   final String syncState;
+  final bool deferred;
 }
 
 /// Turns a queued operation into what has to be sent, read from the current
 /// rows so that the newest local content wins.
 class OutboxReader {
-  OutboxReader(this._db);
+  OutboxReader(this._db, this._media) : _queue = SyncQueueRepository(_db);
 
   final AppDatabase _db;
+  final MediaLibrary _media;
+  final SyncQueueRepository _queue;
 
   Future<OutboxTask> read(SyncOperation operation, SyncSession session) =>
-      _db.transaction(
-        () async => switch (operation.entityType) {
-          EntriesRepository.entityType => _entry(operation, session),
-          EntriesRepository.perspectiveEntityType => _perspective(
-            operation.entityId,
-            session,
-          ),
-          EntriesRepository.milestoneEntityType => _milestone(
-            operation,
-            session,
-          ),
-          CoupleProfileRepository.entityType => _couple(
-            operation.entityId,
-            session,
-          ),
-          _ => _profile(operation.entityId, session),
-        },
-      );
+      operation.entityType == EntriesRepository.mediaEntityType
+      ? _attachment(operation, session)
+      : _db.transaction(
+          () async => switch (operation.entityType) {
+            EntriesRepository.entityType => _entry(operation, session),
+            EntriesRepository.perspectiveEntityType => _perspective(
+              operation.entityId,
+              session,
+            ),
+            EntriesRepository.milestoneEntityType => _milestone(
+              operation,
+              session,
+            ),
+            CoupleProfileRepository.entityType => _couple(
+              operation.entityId,
+              session,
+            ),
+            _ => _profile(operation.entityId, session),
+          },
+        );
 
   Future<OutboxTask> _entry(
     SyncOperation operation,
@@ -104,7 +122,9 @@ class OutboxReader {
         !row.wasPushed &&
         body.isEmpty &&
         !wroteTitle &&
-        photos.every((photo) => photo.localBase64 == null)) {
+        photos.every(
+          (photo) => photo.localBase64 == null && photo.checksum == null,
+        )) {
       return const OutboxTask();
     }
     _requireOwn(row.authorId, session);
@@ -115,7 +135,7 @@ class OutboxReader {
       _db.dayPages,
     )..where((t) => t.id.equals(row.dayId))).getSingle();
     return OutboxTask(
-      syncState: photos.every((photo) => photo.storagePath != null)
+      syncState: photos.every(isMediaUploaded)
           ? SyncStates.synced
           : SyncStates.local,
       mutation: EntryUpsert(
@@ -130,6 +150,65 @@ class OutboxReader {
         title: title,
         recurrence: milestone?.recurrence ?? row.recurrence,
         isMilestone: milestone != null,
+      ),
+    );
+  }
+
+  Future<OutboxTask> _attachment(
+    SyncOperation operation,
+    SyncSession session,
+  ) async {
+    final id = operation.entityId;
+    final serverId = serverEntityId(id, session);
+    if (operation.operation == 'delete') {
+      final expired = operation.payload;
+      if (expired == null) return OutboxTask(mutation: MediaDelete(serverId));
+      if (await _queue.hasPending(EntriesRepository.entityType, expired)) {
+        return const OutboxTask.deferred();
+      }
+      return OutboxTask(
+        mutation: MediaDelete(
+          serverId,
+          expiredEntryId: serverEntityId(expired, session),
+        ),
+      );
+    }
+    final row = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final entryId = row?.entryId;
+    if (row == null || entryId == null) return const OutboxTask();
+    if (!isOwnMemory(row.ownerId ?? '', session.userId) ||
+        (row.localBase64 == null && row.remoteUrl != null)) {
+      return const OutboxTask(syncState: SyncStates.synced);
+    }
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entryId))).getSingleOrNull();
+    if (entry == null) return const OutboxTask();
+    if (!entry.wasPushed ||
+        entry.deletedAt != null ||
+        await _queue.hasPending(EntriesRepository.entityType, entryId)) {
+      return const OutboxTask.deferred();
+    }
+    final files = row.storagePath == null ? await _media.uploadFiles(id) : null;
+    final current = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(id))).getSingle();
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: MediaUpsert(
+        serverId,
+        entryId: serverEntityId(entryId, session),
+        position: current.position,
+        createdAt: current.createdAt,
+        width: current.width,
+        height: current.height,
+        checksum: current.checksum,
+        takenAt: current.takenAt,
+        description: current.description,
+        storedByteSize: current.byteSize,
+        files: files,
       ),
     );
   }

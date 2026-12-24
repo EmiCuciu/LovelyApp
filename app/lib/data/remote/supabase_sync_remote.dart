@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../../core/app_error.dart';
 import '../local/converters.dart';
 import '../models.dart';
 import '../repositories/sync_remote.dart';
@@ -12,9 +15,13 @@ const _entryColumns =
 /// [SyncRemote] over the push and purge RPCs, the pulled tables and the
 /// realtime channel.
 class SupabaseSyncRemote implements SyncRemote {
-  SupabaseSyncRemote(this._gateway);
+  SupabaseSyncRemote(
+    this._gateway, {
+    this.signedUrlTtl = const Duration(minutes: 10),
+  }) : assert(signedUrlTtl <= const Duration(hours: 1));
 
   final SupabaseGateway _gateway;
+  final Duration signedUrlTtl;
 
   @override
   Stream<void> get sessionChanges => _gateway.sessionChanges;
@@ -94,6 +101,10 @@ class SupabaseSyncRemote implements SyncRemote {
             await _gateway.updateCouple(mutation.id, {
               'anniversary_date': mutation.anniversaryDate,
             });
+          case MediaUpsert():
+            await _pushMedia(mutation, session);
+          case MediaDelete():
+            await _deleteMedia(mutation, session);
           case ProfileUpsert():
             await _gateway.updateProfile(mutation.id, {
               if (mutation.displayName.isNotEmpty)
@@ -102,6 +113,80 @@ class SupabaseSyncRemote implements SyncRemote {
             });
         }
       });
+
+  Future<void> _pushMedia(MediaUpsert media, SyncSession session) async {
+    for (final MapEntry(key: variant, value: bytes)
+        in (media.files ?? const <MediaVariant, Uint8List>{}).entries) {
+      final path = mediaObjectPath(session, media.id, variant);
+      await _gateway.uploadObject(path, bytes);
+      if (await _gateway.objectSize(path) != bytes.length) {
+        await _gateway.removeObjects([path]);
+        throw const AppException(AppErrorCode.unknown);
+      }
+    }
+    await _gateway.upsertMedia({
+      'id': media.id,
+      'couple_id': session.coupleId,
+      'entry_id': media.entryId,
+      'owner_id': session.userId,
+      'storage_path': mediaObjectPath(session, media.id, MediaVariant.display),
+      'thumb_path': mediaObjectPath(session, media.id, MediaVariant.thumb),
+      'width': media.width,
+      'height': media.height,
+      'checksum': media.checksum,
+      'taken_at': media.takenAt?.toIso8601String(),
+      'created_at': media.createdAt.toIso8601String(),
+      'description': media.description,
+      'position': media.position,
+      'byte_size': media.byteSize,
+    });
+  }
+
+  Future<void> _deleteMedia(MediaDelete media, SyncSession session) async {
+    final entryId = media.expiredEntryId;
+    if (entryId != null && !await _gateway.isEntryPurged(entryId)) return;
+    await _gateway.removeObjects([
+      mediaObjectPath(session, media.id, MediaVariant.display),
+      mediaObjectPath(session, media.id, MediaVariant.thumb),
+    ]);
+    await _gateway.deleteMediaRow(media.id);
+  }
+
+  @override
+  Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.mediaRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        RemoteMedia(
+          id: row['id'] as String,
+          entryId: row['entry_id'] as String?,
+          ownerId: row['owner_id'] as String,
+          storagePath: row['storage_path'] as String,
+          thumbPath: row['thumb_path'] as String?,
+          width: row['width'] as int?,
+          height: row['height'] as int?,
+          checksum: row['checksum'] as String?,
+          takenAt: _instant(row['taken_at']),
+          createdAt: _instant(row['created_at'])!,
+          deletedAt: _instant(row['deleted_at']),
+          description: row['description'] as String,
+          position: row['position'] as int,
+          byteSize: row['byte_size'] as int,
+        ),
+    ];
+  });
+
+  @override
+  Future<Uint8List> download(String path) =>
+      guardSupabase(() => _gateway.downloadObject(path, signedUrlTtl));
 
   @override
   Stream<void> changes(SyncSession session) =>

@@ -39,9 +39,90 @@ Iterable<ArchiveFile> buildExportFiles(String content, [AppData? data]) sync* {
   }
 }
 
-Uint8List buildExportArchive(String content, [AppData? data]) {
+typedef MediaLoader = Future<Uint8List?> Function(String ref);
+
+class ExportMedia {
+  const ExportMedia({
+    required this.load,
+    this.unattached = const [],
+    this.onMissing,
+  });
+
+  final MediaLoader load;
+  final List<String> unattached;
+  final void Function(int count)? onMissing;
+}
+
+String withPhotoDescriptions(
+  String content,
+  Map<String, String> descriptions,
+) => descriptions.isEmpty
+    ? content
+    : jsonEncode({
+        ...jsonDecode(content) as Map<String, dynamic>,
+        'photoDescriptions': descriptions,
+      });
+
+Stream<ArchiveFile> buildMediaFiles(AppData data, ExportMedia media) async* {
+  final missing = <String>[];
+  final wanted = [
+    for (final entry in data.entries)
+      for (final ref in entry.photos)
+        if (mediaIdOf(ref) case final id?)
+          (ref, 'media/${entry.day}-${entry.id}-$id'),
+    for (final ref in media.unattached)
+      if (mediaIdOf(ref) case final id?) (ref, 'unattached/$id'),
+  ];
+  for (final (ref, name) in wanted) {
+    final bytes = await media.load(ref);
+    if (bytes == null) {
+      missing.add(name);
+    } else {
+      yield ArchiveFile.bytes('$name.${_extension(bytes)}', bytes);
+    }
+  }
+  if (missing.isEmpty) return;
+  yield ArchiveFile.bytes(
+    'manifest.json',
+    utf8.encode(
+      jsonEncode({
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'missingPhotos': missing,
+      }),
+    ),
+  );
+  media.onMissing?.call(missing.length);
+}
+
+String _extension(Uint8List bytes) {
+  if (bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50) return 'png';
+  if (bytes.length > 12 &&
+      String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
+    return 'webp';
+  }
+  if (bytes.length > 12 &&
+      String.fromCharCodes(bytes.sublist(4, 8)) == 'ftyp') {
+    return 'heic';
+  }
+  return 'jpg';
+}
+
+Uint8List buildExportArchive(String content, [AppData? data]) =>
+    _zip(buildExportFiles(content, data));
+
+Future<Uint8List> buildExportArchiveWithMedia(
+  String content,
+  AppData? data,
+  ExportMedia? media,
+) async => _zip([
+  ...buildExportFiles(content, data),
+  if (data != null && media != null)
+    ...await buildMediaFiles(data, media).toList(),
+]);
+
+Uint8List _zip(Iterable<ArchiveFile> files) {
   final archive = Archive();
-  for (final file in buildExportFiles(content, data)) {
+  for (final file in files) {
     archive.addFile(file);
   }
   return ZipEncoder().encodeBytes(archive);

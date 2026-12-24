@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:lovely_app/l10n/app_localizations.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../data/app_state.dart';
+import '../data/media/media_providers.dart';
 import '../data/models.dart';
 
 const wideLayoutBreakpoint = 900.0;
@@ -198,6 +201,8 @@ class SensitiveText extends ConsumerWidget {
   }
 }
 
+const _thumbnailSide = 200.0;
+
 class MemoryPhoto extends ConsumerWidget {
   final String? data;
   final String? url;
@@ -230,18 +235,42 @@ class MemoryPhoto extends ConsumerWidget {
       );
     }
 
+    final sides = [?width, ?height].where((side) => side.isFinite);
+    final side = sides.length == 2 ? sides.reduce(max) : null;
+    final small = side != null && side <= _thumbnailSide;
+    final decodeWidth = small
+        ? (side * MediaQuery.devicePixelRatioOf(context) * 1.5).round()
+        : ref.watch(mediaConfigProvider).displayEdge;
+
+    Widget image(Uint8List bytes, [String description = '']) => Image.memory(
+      bytes,
+      fit: fit,
+      width: width,
+      height: height,
+      cacheWidth: decodeWidth,
+      semanticLabel: description.isEmpty ? null : description,
+      errorBuilder: (context, error, stack) => _placeholder(),
+    );
+
+    final mediaId = data == null ? null : mediaIdOf(data!);
     Widget child;
-    if (data?.isNotEmpty ?? false) {
-      child = Image.memory(
-        base64Decode(data!),
-        fit: fit,
-        width: width,
-        height: height,
-        errorBuilder: (context, error, stack) => _placeholder(),
-      );
+    if (mediaId != null) {
+      final media = ref
+          .watch(
+            mediaImageProvider((
+              mediaId,
+              small ? MediaVariant.thumb : MediaVariant.display,
+            )),
+          )
+          .value;
+      final bytes = media?.bytes;
+      child = bytes == null ? _placeholder() : image(bytes, media!.description);
+    } else if (data?.isNotEmpty ?? false) {
+      child = image(base64Decode(data!));
     } else if (url?.isNotEmpty ?? false) {
       child = Image.network(
         url!,
+        cacheWidth: decodeWidth,
         fit: fit,
         width: width,
         height: height,
