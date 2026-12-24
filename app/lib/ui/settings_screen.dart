@@ -163,6 +163,21 @@ class SettingsScreen extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
+                if (settings.isEnabled(NotificationCategory.onThisDay))
+                  Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(l10n.onThisDayTime),
+                      _HourDropdown(
+                        key: const ValueKey('onThisDayHour'),
+                        value: settings.onThisDayMinute ~/ 60,
+                        onChanged: (hour) => ref
+                            .read(appDataProvider.notifier)
+                            .setOnThisDayMinute(hour * 60),
+                      ),
+                    ],
+                  ),
                 if (settings.isEnabled(NotificationCategory.milestoneUpcoming))
                   DropdownButton<int>(
                     value: settings.milestoneReminderDays,
@@ -498,7 +513,11 @@ class _HourDropdown extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  const _HourDropdown({required this.value, required this.onChanged});
+  const _HourDropdown({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {

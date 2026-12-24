@@ -38,6 +38,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(todayProvider.notifier).refresh();
+      ref.invalidate(coupleTodayProvider);
       unawaited(ref.read(notificationCoordinatorProvider).onResume());
       unawaited(ref.read(syncEngineProvider)?.resume());
     }

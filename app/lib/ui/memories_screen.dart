@@ -161,7 +161,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
     final onThisDay = memoriesOnThisDay([
       for (final document in index)
         if (document.readable && document.entry != null) document.entry!,
-    ], ref.watch(todayProvider));
+    ], ref.watch(coupleTodayProvider));
     final filters = _filters;
     final filtered = searchMemories(index, filters, currentUserId);
 
@@ -194,7 +194,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
           const SizedBox(height: 10),
           _filterBar(l10n),
           const SizedBox(height: 18),
-          if (onThisDay.isNotEmpty) ...[
+          for (final memory in onThisDay) ...[
             SoftCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,36 +203,32 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
                     label: Text(l10n.onThisDay),
                     visualDensity: VisualDensity.compact,
                   ),
-                  if (onThisDay.first.photos.isNotEmpty ||
-                      onThisDay.first.photoUrls.isNotEmpty) ...[
+                  if (memory.photos.isNotEmpty ||
+                      memory.photoUrls.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     MemoryPhoto(
-                      data: onThisDay.first.photos.firstOrNull,
-                      url: onThisDay.first.photoUrls.firstOrNull,
+                      data: memory.photos.firstOrNull,
+                      url: memory.photoUrls.firstOrNull,
                       height: 150,
                     ),
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    formatDay(onThisDay.first.day, l10n.localeName),
+                    formatDay(memory.day, l10n.localeName),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _entryTitle(onThisDay.first, l10n),
+                    _entryTitle(memory, l10n),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 6),
                   SensitiveText(
-                    localizedEntryText(
-                      onThisDay.first.body,
-                      onThisDay.first.bodyKey,
-                      l10n,
-                    ),
+                    localizedEntryText(memory.body, memory.bodyKey, l10n),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton(
-                    onPressed: () => open(onThisDay.first.day),
+                    onPressed: () => open(memory.day),
                     child: Text(l10n.openMemory),
                   ),
                 ],

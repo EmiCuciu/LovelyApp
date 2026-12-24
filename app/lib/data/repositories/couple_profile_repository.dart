@@ -16,6 +16,8 @@ class CoupleProfileRepository {
 
   Future<String?> anniversaryDate() async => (await _row())?.anniversaryDate;
 
+  Future<String?> timezone() async => (await _row())?.timezone;
+
   Future<void> saveAnniversaryDate(String? date, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {

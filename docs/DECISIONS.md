@@ -209,3 +209,9 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Expiry:** trash that ran out is purged on the server only if its `deleted_at` is still older than 30 days, and rows the server knows expire locally only after a pull.
 - **One account per database:** the first account that syncs owns it; any other account neither pushes nor pulls. A pull never removes an entry with media that was not uploaded.
 - **Not pulled yet:** photos and other media, comments and reactions.
+
+## 2026-12-24 — On this day (issue #27)
+
+- A memory returns on the same day of any later month or year. Shorter months clamp: a memory from the 29th, 30th or 31st shows on the last day of a month without that date.
+- "Today" is the date in the couple's timezone (local `couples.timezone`). The local default `UTC` means no timezone was received yet, so the device date is used.
+- The recap is off by default. Its time is a device setting in device local time and respects quiet hours; only memories readable on that day schedule it.
