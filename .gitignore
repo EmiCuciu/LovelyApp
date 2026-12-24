@@ -45,3 +45,10 @@ Thumbs.db
 .openidea/
 
 .mine/
+
+# Backups
+ops/backup/*.json
+!ops/backup/backup.config.example.json
+*.age
+*.agekey
+*.zip.age.partial

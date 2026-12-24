@@ -164,3 +164,9 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
+
+## 2026-12-24 — Backups (#49)
+
+- Weekly backup runs from Windows Task Scheduler on the owner's PC (`ops/backup/`), not from GitHub Actions: no production credentials or backup files leave the owner's machine through CI.
+- Archives are encrypted with `age` to the owner's public key; the private key is needed only for restore.
+- Procedure, retention and the restore drill: `docs/BACKUP.md`.
