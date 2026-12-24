@@ -127,11 +127,11 @@ final liveEntriesProvider = Provider<List<MemoryEntry>>((ref) {
       .toList();
 });
 final trashEntriesProvider = Provider<List<MemoryEntry>>((ref) {
-  final access = ref.watch(entryAccessProvider);
+  final currentUserId = ref.watch(currentUserIdProvider);
   return ref
       .watch(appDataProvider)
       .entries
-      .where((e) => e.isDeleted && access(e) != MemoryAccess.hidden)
+      .where((e) => e.isDeleted && isOwnMemory(e.authorId, currentUserId))
       .toList();
 });
 final milestoneProvider = Provider<List<MemoryEntry>>((ref) {
@@ -160,11 +160,15 @@ final dayCapsuleProvider = Provider.autoDispose.family<MemoryEntry?, String>((
   ref,
   day,
 ) {
+  final currentUserId = ref.watch(currentUserIdProvider);
   final list = ref
       .watch(dayEntriesProvider(day))
       .where((e) => e.kind == EntryKind.capsule)
       .toList();
-  return list.isEmpty ? null : list.first;
+  return list
+          .where((e) => isOwnMemory(e.authorId, currentUserId))
+          .firstOrNull ??
+      list.firstOrNull;
 });
 final perspectivesProvider = Provider.autoDispose
     .family<List<Perspective>, String>(
@@ -313,13 +317,15 @@ class AppDataNotifier extends Notifier<AppData> {
   }
 
   void emptyTrash() {
-    final removed = [
+    final currentUserId = ref.read(currentUserIdProvider);
+    final removed = {
       for (final entry in state.entries)
-        if (entry.isDeleted) entry.id,
-    ];
+        if (entry.isDeleted && isOwnMemory(entry.authorId, currentUserId))
+          entry.id,
+    };
     _set(
       state.copyWith(
-        entries: state.entries.where((e) => !e.isDeleted).toList(),
+        entries: state.entries.where((e) => !removed.contains(e.id)).toList(),
       ),
     );
     if (removed.isNotEmpty) {

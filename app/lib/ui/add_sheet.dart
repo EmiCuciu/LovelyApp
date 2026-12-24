@@ -200,14 +200,17 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   List<MemoryEntry> _editableEntries() {
     final access = ref.read(entryAccessProvider);
     final currentUserId = ref.read(currentUserIdProvider);
-    return ref
-        .read(dayEntriesProvider(widget.day))
-        .where(
-          (entry) =>
-              isOwnMemory(entry.authorId, currentUserId) ||
-              access(entry) == MemoryAccess.readable,
-        )
-        .toList();
+    final entries = ref.read(dayEntriesProvider(widget.day));
+    bool own(MemoryEntry entry) => isOwnMemory(entry.authorId, currentUserId);
+    return [
+      ...entries.where(own),
+      ...entries.where(
+        (entry) =>
+            !own(entry) &&
+            entry.kind == EntryKind.milestone &&
+            access(entry) == MemoryAccess.readable,
+      ),
+    ];
   }
 
   MemoryEntry? _existingEntryFor(EntryKind kind) {

@@ -83,7 +83,7 @@ class DayDetail extends ConsumerWidget {
     }
 
     String profileLabel(String authorId) {
-      if (authorId == currentUserId) {
+      if (isOwnMemory(authorId, currentUserId)) {
         final name = currentProfile?.displayName.trim() ?? '';
         return name.isEmpty ? l10n.you : name;
       }
@@ -97,12 +97,14 @@ class DayDetail extends ConsumerWidget {
     }
 
     final myName = profileLabel(currentUserId);
-    final partnerName = profileLabel(partnerProfile?.id ?? '');
+    final partnerName = partnerProfile == null
+        ? l10n.partner
+        : profileLabel(partnerProfile.id);
     final mine = perspectives
-        .where((p) => p.authorId == currentUserId)
+        .where((p) => isOwnMemory(p.authorId, currentUserId))
         .toList();
     final theirs = perspectives
-        .where((p) => p.authorId != currentUserId)
+        .where((p) => !isOwnMemory(p.authorId, currentUserId))
         .toList();
     final myP = mine.isEmpty ? null : mine.first;
     final partnerP = theirs.isEmpty ? null : theirs.first;

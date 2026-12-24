@@ -120,10 +120,14 @@ List<MemoryDocument> buildMemoryIndex({
 
   final mineByDay = {
     for (final perspective in perspectives)
-      if (perspective.authorId == currentUserId) perspective.day: perspective,
+      if (isOwnMemory(perspective.authorId, currentUserId))
+        perspective.day: perspective,
   };
   for (final perspective in perspectives) {
-    final own = perspective.authorId == currentUserId;
+    final own = isOwnMemory(perspective.authorId, currentUserId);
+    if (perspective.body.trim().isEmpty && perspective.bodyKey == null) {
+      continue;
+    }
     if (!own &&
         !isPartnerPerspectiveVisible(mineByDay[perspective.day], perspective)) {
       continue;

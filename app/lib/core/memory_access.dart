@@ -1,10 +1,11 @@
+import '../data/local/ids.dart';
 import '../data/models.dart';
 import 'date_logic.dart';
 
 enum MemoryAccess { hidden, locked, readable }
 
 bool isOwnMemory(String authorId, String currentUserId) =>
-    authorId.isEmpty || authorId == currentUserId;
+    authorId.isEmpty || authorId == localProfileId || authorId == currentUserId;
 
 MemoryAccess entryAccess(
   MemoryEntry entry, {
