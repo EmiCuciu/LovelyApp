@@ -1,4 +1,4 @@
-#define AppName "Varvara & Emi"
+﻿#define AppName "Varvara & Emi"
 #define AppExeName "lovely_app.exe"
 
 [Setup]
@@ -7,6 +7,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
+DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -24,6 +25,10 @@ SolidCompression=yes
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "romanian"; MessagesFile: "{#RomanianMessages}"
 
+[CustomMessages]
+english.NewerInstalled=A newer version of %1 is already installed. Setup will now close.
+romanian.NewerInstalled=O versiune mai nouă de %1 este deja instalată. Programul de instalare se va închide.
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
@@ -39,3 +44,20 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function InitializeSetup: Boolean;
+var
+  InstalledText: String;
+  Installed, Offered: Int64;
+begin
+  Result := True;
+  if RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{1E4E8755-A7FB-4708-A1DE-53081866A8D9}_is1', 'DisplayVersion', InstalledText)
+    and StrToVersion(InstalledText, Installed)
+    and StrToVersion('{#AppVersion}', Offered)
+    and (ComparePackedVersion(Installed, Offered) > 0) then
+  begin
+    SuppressibleMsgBox(FmtMessage(CustomMessage('NewerInstalled'), ['{#AppName}']), mbError, MB_OK, IDOK);
+    Result := False;
+  end;
+end;

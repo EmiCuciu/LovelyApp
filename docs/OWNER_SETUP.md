@@ -243,14 +243,17 @@ Distribuția V1 este un installer descărcabil din GitHub Releases (2026-12-19, 
 
 ### 9.1 Ce produce workflow-ul `release`
 
-Artefactul `lovely-windows` conține `VarvaraEmi-Setup-<versiune>.exe` și suma lui de control `.sha256`. Versiunea vine din `app/pubspec.yaml` plus numărul rulării; crește versiunea din `pubspec.yaml` înainte de fiecare release. Workflow-ul nu creează singur GitHub Release: descarcă artefactul și atașează ambele fișiere.
+Artefactul `lovely-windows` conține `VarvaraEmi-Setup-<versiune>.exe` și suma lui de control `.sha256`. Versiunea vine din `app/pubspec.yaml` plus numărul rulării; crește versiunea din `pubspec.yaml` înainte de fiecare release. Workflow-ul nu creează singur GitHub Release. Pune întâi tag-ul pe commitul dorit și trimite-l (asta pornește workflow-ul), apoi descarcă artefactul **din acea rulare** și atașează ambele fișiere.
 
 ```powershell
+git tag v1.0.0 <COMMIT>
+git push origin v1.0.0
+gh run list --workflow release --branch v1.0.0
 gh run download <RUN_ID> --name lovely-windows --dir release-windows
-gh release create v1.0.0 release-windows\VarvaraEmi-Setup-*
+gh release create v1.0.0 --verify-tag release-windows\VarvaraEmi-Setup-*
 ```
 
-Local (cu Inno Setup 6 instalat): `flutter build windows --release --dart-define-from-file=<fișier>`, apoi `./windows/installer/build-installer.ps1` din `app/`.
+Local (cu Inno Setup 6 instalat și `OPENSSL_ROOT_DIR` setat ca în `app/windows/setup-openssl.ps1`): `flutter build windows --release --dart-define-from-file=<fișier>`, apoi `./windows/installer/build-installer.ps1` din `app/`.
 
 ### 9.2 Installerul nu este semnat
 
@@ -265,7 +268,7 @@ Pe un PC cu **Smart App Control** activ, installerul nesemnat este blocat fără
 ### 9.3 Instalare, actualizare, date
 
 - Se instalează doar pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\Varvara & Emi`.
-- Actualizare: rulează installerul nou peste cel vechi.
+- Actualizare: rulează installerul nou peste cel vechi. O versiune mai veche este refuzată.
 - Date: baza de date criptată `Documents\lovely.sqlite`; cheia și setările în `%APPDATA%\com.lovely\lovely_app`. Exporturile ZIP sunt în `Documents`.
 - Dezinstalarea **nu** șterge aceste date. Pentru ștergere completă, fă întâi export, apoi șterge manual fișierele de mai sus.
 - Schema URI pentru deep link-uri Auth nu este încă decisă (§4 pasul 8), deci installerul nu înregistrează niciuna.
