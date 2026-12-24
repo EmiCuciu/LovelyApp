@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(15);
+select plan(14);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
