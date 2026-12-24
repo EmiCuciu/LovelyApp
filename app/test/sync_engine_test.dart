@@ -483,6 +483,34 @@ void main() {
       expect(sent.id, isNot(dateNight));
     });
 
+    test('clearing a pushed demo milestone reaches the server', () async {
+      final engine = engineFor(db);
+      await entries.save(seeded(dateNight).copyWith(body: 'our table'));
+      await engine.push();
+
+      await entries.save(
+        seeded(dateNight).copyWith(body: '', visibility: Visibility.private),
+      );
+      await engine.push();
+
+      final sent = remote.attempts.cast<EntryUpsert>();
+      expect(sent, hasLength(2));
+      expect(sent.last.body, '');
+      expect(sent.last.visibility, Visibility.private);
+    });
+
+    test('a pushed demo note reverted to demo text is cleared', () async {
+      final engine = engineFor(db);
+      await entries.save(seeded(plainNote).copyWith(body: 'mine'));
+      await engine.push();
+
+      await entries.save(seeded(plainNote));
+      await engine.push();
+
+      expect(remote.attempts, hasLength(2));
+      expect((remote.attempts.last as EntryUpsert).body, '');
+    });
+
     test('a photo on a demo note does not carry its demo text', () async {
       await entries.save(
         seeded(plainNote).copyWith(photos: const ['cGhvdG8=']),

@@ -106,6 +106,8 @@ class MemoryEntries extends Table with SyncColumns {
       boolean().withDefault(const Constant(true))();
 
   TextColumn get recurrence => text().withDefault(const Constant('none'))();
+
+  BoolColumn get wasPushed => boolean().withDefault(const Constant(false))();
 }
 
 /// Mirrors `public.entry_bodies`: the text of a [MemoryEntries] row.

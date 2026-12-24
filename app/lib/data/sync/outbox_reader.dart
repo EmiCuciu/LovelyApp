@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/app_error.dart';
@@ -81,12 +82,16 @@ class OutboxReader {
         row.title != seed?.title;
     final isDemo = seed != null || row.bodyKey != null || row.titleKey != null;
     if (isDemo &&
+        !row.wasPushed &&
         body.isEmpty &&
         !wroteTitle &&
         photos.every((photo) => photo.localBase64 == null)) {
       return const OutboxTask();
     }
     _requireOwn(row.authorId, session);
+    await (_db.update(_db.memoryEntries)..where((t) => t.id.equals(id))).write(
+      const MemoryEntriesCompanion(wasPushed: Value(true)),
+    );
     final day = await (_db.select(
       _db.dayPages,
     )..where((t) => t.id.equals(row.dayId))).getSingle();

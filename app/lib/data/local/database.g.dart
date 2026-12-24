@@ -2054,6 +2054,21 @@ class $MemoryEntriesTable extends MemoryEntries
     requiredDuringInsert: false,
     defaultValue: const Constant('none'),
   );
+  static const VerificationMeta _wasPushedMeta = const VerificationMeta(
+    'wasPushed',
+  );
+  @override
+  late final GeneratedColumn<bool> wasPushed = GeneratedColumn<bool>(
+    'was_pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("was_pushed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2075,6 +2090,7 @@ class $MemoryEntriesTable extends MemoryEntries
     titleKey,
     capsuleVisibleToPartner,
     recurrence,
+    wasPushed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2169,6 +2185,12 @@ class $MemoryEntriesTable extends MemoryEntries
       context.handle(
         _recurrenceMeta,
         recurrence.isAcceptableOrUnknown(data['recurrence']!, _recurrenceMeta),
+      );
+    }
+    if (data.containsKey('was_pushed')) {
+      context.handle(
+        _wasPushedMeta,
+        wasPushed.isAcceptableOrUnknown(data['was_pushed']!, _wasPushedMeta),
       );
     }
     return context;
@@ -2270,6 +2292,10 @@ class $MemoryEntriesTable extends MemoryEntries
         DriftSqlType.string,
         data['${effectivePrefix}recurrence'],
       )!,
+      wasPushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}was_pushed'],
+      )!,
     );
   }
 
@@ -2320,6 +2346,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
   final String? titleKey;
   final bool capsuleVisibleToPartner;
   final String recurrence;
+  final bool wasPushed;
   const MemoryEntryRow({
     required this.id,
     required this.createdAt,
@@ -2340,6 +2367,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     this.titleKey,
     required this.capsuleVisibleToPartner,
     required this.recurrence,
+    required this.wasPushed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2397,6 +2425,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     }
     map['capsule_visible_to_partner'] = Variable<bool>(capsuleVisibleToPartner);
     map['recurrence'] = Variable<String>(recurrence);
+    map['was_pushed'] = Variable<bool>(wasPushed);
     return map;
   }
 
@@ -2433,6 +2462,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           : Value(titleKey),
       capsuleVisibleToPartner: Value(capsuleVisibleToPartner),
       recurrence: Value(recurrence),
+      wasPushed: Value(wasPushed),
     );
   }
 
@@ -2463,6 +2493,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
         json['capsuleVisibleToPartner'],
       ),
       recurrence: serializer.fromJson<String>(json['recurrence']),
+      wasPushed: serializer.fromJson<bool>(json['wasPushed']),
     );
   }
   @override
@@ -2490,6 +2521,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
         capsuleVisibleToPartner,
       ),
       'recurrence': serializer.toJson<String>(recurrence),
+      'wasPushed': serializer.toJson<bool>(wasPushed),
     };
   }
 
@@ -2513,6 +2545,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     Value<String?> titleKey = const Value.absent(),
     bool? capsuleVisibleToPartner,
     String? recurrence,
+    bool? wasPushed,
   }) => MemoryEntryRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -2534,6 +2567,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     capsuleVisibleToPartner:
         capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
     recurrence: recurrence ?? this.recurrence,
+    wasPushed: wasPushed ?? this.wasPushed,
   );
   MemoryEntryRow copyWithCompanion(MemoryEntriesCompanion data) {
     return MemoryEntryRow(
@@ -2568,6 +2602,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
       recurrence: data.recurrence.present
           ? data.recurrence.value
           : this.recurrence,
+      wasPushed: data.wasPushed.present ? data.wasPushed.value : this.wasPushed,
     );
   }
 
@@ -2592,7 +2627,8 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           ..write('title: $title, ')
           ..write('titleKey: $titleKey, ')
           ..write('capsuleVisibleToPartner: $capsuleVisibleToPartner, ')
-          ..write('recurrence: $recurrence')
+          ..write('recurrence: $recurrence, ')
+          ..write('wasPushed: $wasPushed')
           ..write(')'))
         .toString();
   }
@@ -2618,6 +2654,7 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
     titleKey,
     capsuleVisibleToPartner,
     recurrence,
+    wasPushed,
   );
   @override
   bool operator ==(Object other) =>
@@ -2641,7 +2678,8 @@ class MemoryEntryRow extends DataClass implements Insertable<MemoryEntryRow> {
           other.title == this.title &&
           other.titleKey == this.titleKey &&
           other.capsuleVisibleToPartner == this.capsuleVisibleToPartner &&
-          other.recurrence == this.recurrence);
+          other.recurrence == this.recurrence &&
+          other.wasPushed == this.wasPushed);
 }
 
 class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
@@ -2664,6 +2702,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
   final Value<String?> titleKey;
   final Value<bool> capsuleVisibleToPartner;
   final Value<String> recurrence;
+  final Value<bool> wasPushed;
   final Value<int> rowid;
   const MemoryEntriesCompanion({
     this.id = const Value.absent(),
@@ -2685,6 +2724,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.titleKey = const Value.absent(),
     this.capsuleVisibleToPartner = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MemoryEntriesCompanion.insert({
@@ -2707,6 +2747,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     this.titleKey = const Value.absent(),
     this.capsuleVisibleToPartner = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2736,6 +2777,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Expression<String>? titleKey,
     Expression<bool>? capsuleVisibleToPartner,
     Expression<String>? recurrence,
+    Expression<bool>? wasPushed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2759,6 +2801,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       if (capsuleVisibleToPartner != null)
         'capsule_visible_to_partner': capsuleVisibleToPartner,
       if (recurrence != null) 'recurrence': recurrence,
+      if (wasPushed != null) 'was_pushed': wasPushed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2783,6 +2826,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     Value<String?>? titleKey,
     Value<bool>? capsuleVisibleToPartner,
     Value<String>? recurrence,
+    Value<bool>? wasPushed,
     Value<int>? rowid,
   }) {
     return MemoryEntriesCompanion(
@@ -2806,6 +2850,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
       capsuleVisibleToPartner:
           capsuleVisibleToPartner ?? this.capsuleVisibleToPartner,
       recurrence: recurrence ?? this.recurrence,
+      wasPushed: wasPushed ?? this.wasPushed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2886,6 +2931,9 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
     if (recurrence.present) {
       map['recurrence'] = Variable<String>(recurrence.value);
     }
+    if (wasPushed.present) {
+      map['was_pushed'] = Variable<bool>(wasPushed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2914,6 +2962,7 @@ class MemoryEntriesCompanion extends UpdateCompanion<MemoryEntryRow> {
           ..write('titleKey: $titleKey, ')
           ..write('capsuleVisibleToPartner: $capsuleVisibleToPartner, ')
           ..write('recurrence: $recurrence, ')
+          ..write('wasPushed: $wasPushed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8225,6 +8274,7 @@ typedef $$MemoryEntriesTableCreateCompanionBuilder =
       Value<String?> titleKey,
       Value<bool> capsuleVisibleToPartner,
       Value<String> recurrence,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 typedef $$MemoryEntriesTableUpdateCompanionBuilder =
@@ -8248,6 +8298,7 @@ typedef $$MemoryEntriesTableUpdateCompanionBuilder =
       Value<String?> titleKey,
       Value<bool> capsuleVisibleToPartner,
       Value<String> recurrence,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 
@@ -8361,6 +8412,11 @@ class $$MemoryEntriesTableFilterComposer
     column: $table.recurrence,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MemoryEntriesTableOrderingComposer
@@ -8466,6 +8522,11 @@ class $$MemoryEntriesTableOrderingComposer
     column: $table.recurrence,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MemoryEntriesTableAnnotationComposer
@@ -8548,6 +8609,9 @@ class $$MemoryEntriesTableAnnotationComposer
     column: $table.recurrence,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get wasPushed =>
+      $composableBuilder(column: $table.wasPushed, builder: (column) => column);
 }
 
 class $$MemoryEntriesTableTableManager
@@ -8600,6 +8664,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String?> titleKey = const Value.absent(),
                 Value<bool> capsuleVisibleToPartner = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MemoryEntriesCompanion(
                 id: id,
@@ -8621,6 +8686,7 @@ class $$MemoryEntriesTableTableManager
                 titleKey: titleKey,
                 capsuleVisibleToPartner: capsuleVisibleToPartner,
                 recurrence: recurrence,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8644,6 +8710,7 @@ class $$MemoryEntriesTableTableManager
                 Value<String?> titleKey = const Value.absent(),
                 Value<bool> capsuleVisibleToPartner = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MemoryEntriesCompanion.insert(
                 id: id,
@@ -8665,6 +8732,7 @@ class $$MemoryEntriesTableTableManager
                 titleKey: titleKey,
                 capsuleVisibleToPartner: capsuleVisibleToPartner,
                 recurrence: recurrence,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -637,6 +637,20 @@
             "default_dart": "const Constant('none')",
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "was_pushed",
+            "getter_name": "wasPushed",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"was_pushed\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"was_pushed\" IN (0, 1))"
+            },
+            "default_dart": "const Constant(false)",
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,

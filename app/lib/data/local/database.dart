@@ -57,6 +57,9 @@ class AppDatabase extends _$AppDatabase {
       await m.addColumn(localSettings, localSettings.notificationTimezone);
     }
     if (from < 4) {
+      if (from >= 2) {
+        await m.addColumn(memoryEntries, memoryEntries.wasPushed);
+      }
       await m.addColumn(syncOperations, syncOperations.nextAttemptAt);
       await m.addColumn(syncOperations, syncOperations.failure);
     }
@@ -103,7 +106,9 @@ class AppDatabase extends _$AppDatabase {
       'UPDATE memory_entries SET author_id = ? WHERE author_id IS NULL',
       [localProfileId],
     );
-    await m.alterTable(TableMigration(memoryEntries));
+    await m.alterTable(
+      TableMigration(memoryEntries, newColumns: [memoryEntries.wasPushed]),
+    );
 
     await customStatement(
       'INSERT OR IGNORE INTO profiles (id, created_at, updated_at) '

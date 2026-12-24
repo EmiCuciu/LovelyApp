@@ -921,6 +921,13 @@ void main() {
     expect(operation.attemptCount, 2);
     expect(operation.nextAttemptAt, isNull);
     expect(operation.failure, isNull);
+    final columns = await db
+        .customSelect('PRAGMA table_info(memory_entries);')
+        .get();
+    expect(
+      columns.map((column) => column.read<String>('name')),
+      contains('was_pushed'),
+    );
   });
 
   test('a failed upgrade leaves the database at its old version', () async {
