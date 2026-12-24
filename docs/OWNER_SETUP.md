@@ -234,7 +234,13 @@ Workflow-ul folosește pentru backend secretele `SUPABASE_PROD_URL` și `SUPABAS
 
 Workflow-ul se oprește dacă lipsește un secret sau variabila. După fiecare release descarcă artefactul `lovely-android-symbols` (arhivă 7z criptată cu `ANDROID_SYMBOLS_PASSWORD`, expiră odată cu artefactele Actions) și păstrează-l privat: fără el nu poți citi stack trace-urile din acel build (`flutter symbolize`). Deoarece repository-ul este public, parola trebuie să fie generată aleator și păstrată în password manager.
 
-**O singură dată:** un build semnat cu cheia de debug (de exemplu un release local mai vechi) nu poate fi actualizat cu APK-ul semnat cu cheia de upload. Fă întâi **export** din aplicație, apoi dezinstalează buildul vechi (dezinstalarea șterge datele locale) și instalează APK-ul nou.
+**O singură dată:** un build semnat cu cheia de debug (de exemplu un release local mai vechi) nu poate fi actualizat cu APK-ul semnat cu cheia de upload. Buildurile de dinainte de #31 salvează exportul în spațiul privat al aplicației, unde nu îl poți deschide, deci **nu** dezinstala înainte de acești pași:
+
+1. Pe același PC care a semnat buildul vechi, construiește din codul actual un APK semnat tot cu cheia de debug: `flutter build apk --debug --dart-define-from-file=env/test.json` (folosește fișierul `env` al buildului vechi).
+2. Instalează-l **peste** cel vechi, fără dezinstalare: `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Dacă instalarea este refuzată, oprește-te și nu dezinstala.
+3. În aplicație apasă **export** și alege în dialog un loc al tău (de exemplu Downloads sau Drive).
+4. Deschide ZIP-ul și verifică jurnalul și fotografiile.
+5. Abia apoi dezinstalează buildul vechi (dezinstalarea șterge datele locale) și instalează APK-ul nou.
 
 Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console sau de primul APK distribuit direct.
 

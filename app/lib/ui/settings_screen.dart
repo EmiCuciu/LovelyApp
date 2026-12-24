@@ -43,7 +43,7 @@ class SettingsScreen extends ConsumerWidget {
     Future<void> exportArchive() async {
       try {
         final path = await saveExportFile(data.encode(), data);
-        if (context.mounted) {
+        if (path != null && context.mounted) {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text('${l10n.exportDone}: $path')));

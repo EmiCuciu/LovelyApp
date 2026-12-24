@@ -172,7 +172,7 @@
   "notificationPermissionsNeeded": "Allow notifications and exact alarms to receive gentle reminders.",
   "notificationPermissionsAction": "Allow notifications",
   "dismiss": "Dismiss",
-  "keyLossWarning": "Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.",
+  "keyLossWarning": "Your private key for this device was lost, so the local cache was reset. Memories already sent to the server are still there, but this version of the app cannot download them again yet. Anything not yet sent is gone.",
   "pressBackAgainToExit": "Press back again to exit",
   "notificationChannelName": "Gentle reminders",
   "notificationChannelDescription": "Discreet reminders from Lovely",
