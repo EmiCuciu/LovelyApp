@@ -149,6 +149,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addPhoto => 'Photographs';
 
   @override
+  String get removePhoto => 'Remove photo';
+
+  @override
   String get addNote => 'Note';
 
   @override

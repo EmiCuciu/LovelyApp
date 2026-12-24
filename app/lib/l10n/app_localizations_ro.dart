@@ -149,6 +149,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addPhoto => 'Fotografii';
 
   @override
+  String get removePhoto => 'Elimină fotografia';
+
+  @override
   String get addNote => 'Notă';
 
   @override

@@ -368,6 +368,12 @@ abstract class AppLocalizations {
   /// **'Photographs'**
   String get addPhoto;
 
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
   /// No description provided for @addNote.
   ///
   /// In en, this message translates to:

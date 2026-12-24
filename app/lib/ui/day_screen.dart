@@ -34,6 +34,20 @@ class DayScreen extends ConsumerWidget {
   }
 }
 
+class DayPane extends StatelessWidget {
+  final String day;
+
+  const DayPane({super.key, required this.day});
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+      child: DayDetail(key: ValueKey(day), day: day),
+    ),
+  );
+}
+
 class DayDetail extends ConsumerWidget {
   final String day;
 
