@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
+import 'sync_state_label.dart';
 import 'widgets.dart';
 
 class MemoriesScreen extends ConsumerStatefulWidget {
@@ -217,6 +218,7 @@ class _MemoryRow extends StatelessWidget {
                       formatDay(entry.day, l10n.localeName),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    SyncStateLabel.entry(entry.id),
                   ],
                 ),
               ),

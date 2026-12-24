@@ -261,9 +261,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthly => 'monthly';
 
   @override
-  String get savedLocallyShort => 'saved locally';
-
-  @override
   String get milestoneAnniversary => 'Our anniversary';
 
   @override
@@ -588,4 +585,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get errorPermissionDenied => 'The server did not allow this change.';
+
+  @override
+  String get errorInvalidData => 'The server could not accept this content.';
+
+  @override
+  String get syncSavedOnDevice => 'Saved on this device';
+
+  @override
+  String get syncSyncing => 'Syncing';
+
+  @override
+  String get syncSynced => 'Synced';
+
+  @override
+  String get syncNeedsAttention => 'Needs attention';
+
+  @override
+  String syncFailedBanner(String reason) {
+    return 'Some changes could not be synced. $reason';
+  }
+
+  @override
+  String get syncRetry => 'Try again';
 }

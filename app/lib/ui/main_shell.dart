@@ -4,8 +4,10 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_error_messages.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
+import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
 import 'widgets.dart';
 
@@ -48,6 +50,7 @@ class MainShell extends ConsumerWidget {
     final data = ref.watch(appDataProvider);
     final reminder = ref.watch(inAppReminderProvider);
     final keyLost = ref.watch(keyLossNoticeProvider);
+    final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
@@ -139,6 +142,25 @@ class MainShell extends ConsumerWidget {
                         .read(notificationCoordinatorProvider)
                         .dismissInAppReminder(),
                     child: Text(l10n.dismiss),
+                  ),
+                ],
+              ),
+            ),
+          if (syncFailure != null && !keyLost)
+            Positioned(
+              bottom: MediaQuery.paddingOf(context).bottom + 90,
+              left: MediaQuery.paddingOf(context).left + 14,
+              right: MediaQuery.paddingOf(context).right + 14,
+              child: MaterialBanner(
+                backgroundColor: scheme.errorContainer,
+                content: Text(
+                  l10n.syncFailedBanner(appErrorMessage(syncFailure, l10n)),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(syncEngineProvider)?.retryFailed(),
+                    child: Text(l10n.syncRetry),
                   ),
                 ],
               ),

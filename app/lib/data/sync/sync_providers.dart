@@ -1,0 +1,63 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app_state.dart';
+import '../repositories/sync_remote.dart';
+import 'connectivity_monitor.dart';
+import 'sync_config.dart';
+import 'sync_engine.dart';
+import 'sync_overview.dart';
+
+final syncRemoteProvider = Provider<SyncRemote?>((ref) => null);
+
+final connectivityMonitorProvider = Provider<ConnectivityMonitor>(
+  (ref) => PlatformConnectivityMonitor(),
+);
+
+final syncConfigProvider = Provider<SyncConfig>((ref) => const SyncConfig());
+
+final syncEngineProvider = Provider<SyncEngine?>((ref) {
+  final remote = ref.watch(syncRemoteProvider);
+  if (remote == null) return null;
+  final engine = SyncEngine(
+    database: ref.watch(databaseProvider),
+    remote: remote,
+    connectivity: ref.watch(connectivityMonitorProvider),
+    config: ref.watch(syncConfigProvider),
+  );
+  ref.onDispose(engine.dispose);
+  return engine;
+});
+
+class SyncInFlightNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    final inFlight = ref.watch(syncEngineProvider)?.inFlight;
+    if (inFlight == null) return const {};
+    void update() => state = inFlight.value;
+    inFlight.addListener(update);
+    ref.onDispose(() => inFlight.removeListener(update));
+    return inFlight.value;
+  }
+}
+
+final syncInFlightProvider =
+    NotifierProvider<SyncInFlightNotifier, Set<String>>(
+      SyncInFlightNotifier.new,
+    );
+
+final syncOverviewProvider = StreamProvider<SyncOverview>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final inFlight = ref.watch(syncInFlightProvider);
+  final updates = db.tableUpdates(
+    TableUpdateQuery.onAllTables([
+      db.syncOperations,
+      db.memoryEntries,
+      db.perspectives,
+    ]),
+  );
+  yield await loadSyncOverview(db, inFlight);
+  await for (final _ in updates) {
+    yield await loadSyncOverview(db, inFlight);
+  }
+});

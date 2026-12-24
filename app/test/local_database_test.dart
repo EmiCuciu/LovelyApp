@@ -830,7 +830,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      3,
+      4,
     );
   });
 
@@ -869,6 +869,49 @@ void main() {
     expect(settings.notificationTimezone, isNull);
     final loaded = await SettingsRepository(db).load();
     expect(loaded!.notifications.quietHoursStart, 22 * 60);
+  });
+
+  test('a version 3 outbox keeps its rows and gains retry columns', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v3');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final schema =
+        jsonDecode(
+              File('drift_schemas/drift_schema_v2.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final db = AppDatabase(
+      NativeDatabase(
+        File('${temp.path}${Platform.pathSeparator}lovely.sqlite'),
+        setup: (raw) {
+          for (final entity in schema['fixed_sql'] as List<dynamic>) {
+            for (final sql
+                in (entity as Map<String, dynamic>)['sql'] as List<dynamic>) {
+              raw.execute((sql as Map<String, dynamic>)['sql'] as String);
+            }
+          }
+          raw.execute(
+            "ALTER TABLE local_settings ADD COLUMN notification_settings "
+            "TEXT NOT NULL DEFAULT '{}';",
+          );
+          raw.execute(
+            'ALTER TABLE local_settings ADD COLUMN notification_timezone TEXT;',
+          );
+          raw.execute('PRAGMA user_version = 3;');
+          raw.execute(
+            "INSERT INTO sync_operations (id, entity_type, entity_id, "
+            "operation, attempt_count, created_at, updated_at) VALUES "
+            "('op-1', 'memory_entry', 'entry-1', 'upsert', 2, 0, 0);",
+          );
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    final operation = (await SyncQueueRepository(db).pending()).single;
+
+    expect(operation.attemptCount, 2);
+    expect(operation.nextAttemptAt, isNull);
+    expect(operation.failure, isNull);
   });
 
   test('legacy JSON author names map to local profile ids per day', () async {

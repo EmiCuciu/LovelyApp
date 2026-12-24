@@ -164,3 +164,12 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
+
+## 2026-12-24 — Outbox push (issue #19)
+
+- The push worker (`app/lib/data/sync/`) reads the current row for each queued entity, so several edits are sent once and the newest content wins. Rows are removed only after the server answers; every call is safe to repeat.
+- Writes go through `push_entry`, `push_perspective` and `purge_entry` (migration `0007_sync_push.sql`). Titles and recurrence live in `entry_bodies`, behind the same RLS boundary as the text; only shared milestones get a `milestones` row. "Delete forever" leaves a server tombstone and removes the body.
+- SQLSTATE 42501, 22xxx and 23xxx park the operation as *Needs attention* (schema v4 columns `failure`, `next_attempt_at`); other errors retry with exponential backoff and jitter.
+- Demo rows (with a `body_key` or `title_key`) are never sent. A local id that is not a UUID is sent as `serverEntityId(localId, coupleId)`, which pull (#20) has to apply too.
+- Pull (#20) must skip rows for which `SyncQueueRepository.hasPending` is true.
+- Photos are not uploaded yet: their media operations stay queued and their entry is not labelled *Synced*.

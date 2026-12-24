@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Version 1 stored the author's display name. Version 2 replaces it with the
   /// `author_id` profile id on entries and perspectives. Version 3 adds the
-  /// local notification settings. Every bump adds `if (from < N) { ... }` here
+  /// local notification settings. Version 4 adds the outbox retry columns. Every bump adds `if (from < N) { ... }` here
   /// together with a new dump produced by
   /// `dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/drift_schema_vN.json`
   /// and a test for that step.
@@ -52,6 +52,10 @@ class AppDatabase extends _$AppDatabase {
     if (from < 3) {
       await m.addColumn(localSettings, localSettings.notificationSettings);
       await m.addColumn(localSettings, localSettings.notificationTimezone);
+    }
+    if (from < 4) {
+      await m.addColumn(syncOperations, syncOperations.nextAttemptAt);
+      await m.addColumn(syncOperations, syncOperations.failure);
     }
   }
 

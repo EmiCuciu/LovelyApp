@@ -228,6 +228,11 @@ class SyncOperations extends Table {
 
   IntColumn get updatedAt => integer().map(const UtcDateTimeConverter())();
 
+  IntColumn get nextAttemptAt =>
+      integer().map(const UtcDateTimeConverter()).nullable()();
+
+  TextColumn get failure => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
