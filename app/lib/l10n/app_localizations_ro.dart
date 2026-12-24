@@ -675,4 +675,38 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get noResults => 'Nicio amintire nu se potrivește căutării.';
+
+  @override
+  String get errorBackendUnreachable =>
+      'Sincronizarea în cloud nu poate fi contactată acum.';
+
+  @override
+  String get cloudPausedBanner =>
+      'Sincronizarea în cloud este în pauză; amintirile tale sunt în siguranță pe acest dispozitiv.';
+
+  @override
+  String get storageTitle => 'Spațiu de stocare';
+
+  @override
+  String get storageOnDevice => 'Pe acest dispozitiv';
+
+  @override
+  String get storageUploaded => 'Fotografii încărcate (estimare)';
+
+  @override
+  String storageOfLimit(String used, String limit) {
+    return '$used din $limit';
+  }
+
+  @override
+  String storageMegabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get storageNearLimit =>
+      'Spațiul pentru fotografii din cloud este aproape plin.';
+
+  @override
+  String get storageFull => 'Spațiul pentru fotografii din cloud este plin.';
 }

@@ -208,5 +208,16 @@
   "filterHasPhotos": "Cu fotografii",
   "filterMilestones": "Momente importante",
   "clearFilters": "Șterge filtrele",
-  "noResults": "Nicio amintire nu se potrivește căutării."
+  "noResults": "Nicio amintire nu se potrivește căutării.",
+  "errorBackendUnreachable": "Sincronizarea în cloud nu poate fi contactată acum.",
+  "cloudPausedBanner": "Sincronizarea în cloud este în pauză; amintirile tale sunt în siguranță pe acest dispozitiv.",
+  "storageTitle": "Spațiu de stocare",
+  "storageOnDevice": "Pe acest dispozitiv",
+  "storageUploaded": "Fotografii încărcate (estimare)",
+  "storageOfLimit": "{used} din {limit}",
+  "@storageOfLimit": {"placeholders": {"used": {"type": "String"}, "limit": {"type": "String"}}},
+  "storageMegabytes": "{size} MB",
+  "@storageMegabytes": {"placeholders": {"size": {"type": "String"}}},
+  "storageNearLimit": "Spațiul pentru fotografii din cloud este aproape plin.",
+  "storageFull": "Spațiul pentru fotografii din cloud este plin."
 }

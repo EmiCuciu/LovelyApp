@@ -70,11 +70,13 @@ class SyncEngine {
   final SyncAccount _account;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
+  final unreachable = ValueNotifier<bool>(false);
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void>? _running;
   Timer? _timer;
   int _passFailures = 0;
+  int _unreachableFailures = 0;
   bool _again = false;
   bool _disposed = false;
   bool _pullRequested = false;
@@ -87,7 +89,7 @@ class SyncEngine {
           .tableUpdates(TableUpdateQuery.onTable(_db.syncOperations))
           .listen((_) => unawaited(push())),
       _connectivity.changes.listen((online) {
-        if (online) unawaited(resume());
+        online ? unawaited(resume()) : _clearUnreachable();
       }, onError: _report),
       _remote.sessionChanges.listen(
         (_) => unawaited(resume()),
@@ -135,6 +137,7 @@ class SyncEngine {
     }
     _unsubscribe();
     inFlight.dispose();
+    unreachable.dispose();
   }
 
   Future<void> _drain() async {
@@ -146,6 +149,7 @@ class SyncEngine {
         _passFailures = 0;
       } catch (error) {
         _report(error);
+        await _noteFailure(error);
         _wakeAfter(config.retryDelay(++_passFailures, _random));
       }
     } while (_again && !_disposed);
@@ -153,7 +157,7 @@ class SyncEngine {
 
   Future<void> _pass() async {
     _timer?.cancel();
-    if (!await _connectivity.isOnline()) return;
+    if (!await _connectivity.isOnline()) return _clearUnreachable();
     final due = (await _queuedEntities()).where(_isDue).toList();
     if (due.isNotEmpty) {
       final session = await _remote.session().timeout(config.requestTimeout);
@@ -171,12 +175,14 @@ class SyncEngine {
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
     if (session == null || !await _account.claim(session)) {
+      _clearUnreachable();
       return _unsubscribe();
     }
     _subscribe(session);
     _pullRequested = false;
     try {
       final changed = await _pull.run(session);
+      _clearUnreachable();
       if (!_disposed) await _onPulled?.call(changed);
     } catch (_) {
       _pullRequested = true;
@@ -237,12 +243,14 @@ class SyncEngine {
       final mutation = task.mutation;
       if (mutation != null) {
         await _remote.push(mutation, session).timeout(config.requestTimeout);
+        _clearUnreachable();
       }
       await _acknowledge(operations, task.syncState);
     } catch (error) {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
       _report(error);
+      await _noteFailure(error);
       await _recordFailure(operations, code);
     } finally {
       if (!_disposed) inFlight.value = {...inFlight.value}..remove(key);
@@ -324,6 +332,21 @@ class SyncEngine {
     if (_disposed) return;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(push()));
+  }
+
+  Future<void> _noteFailure(Object error) async {
+    final transport =
+        error is TimeoutException ||
+        error is AppException && error.code == AppErrorCode.backendUnreachable;
+    if (!transport || !await _connectivity.isOnline() || _disposed) return;
+    if (++_unreachableFailures >= config.unreachableThreshold) {
+      unreachable.value = true;
+    }
+  }
+
+  void _clearUnreachable() {
+    _unreachableFailures = 0;
+    if (!_disposed) unreachable.value = false;
   }
 
   void _report(Object error) =>

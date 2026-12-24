@@ -14,5 +14,6 @@ String appErrorMessage(AppErrorCode code, AppLocalizations l10n) =>
       AppErrorCode.permissionDenied => l10n.errorPermissionDenied,
       AppErrorCode.invalidData => l10n.errorInvalidData,
       AppErrorCode.entryPurged => l10n.errorEntryPurged,
+      AppErrorCode.backendUnreachable => l10n.errorBackendUnreachable,
       AppErrorCode.unknown => l10n.errorUnknown,
     };

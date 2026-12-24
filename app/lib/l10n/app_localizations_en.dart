@@ -668,4 +668,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noResults => 'No memories match your search.';
+
+  @override
+  String get errorBackendUnreachable =>
+      'Cloud sync cannot be reached right now.';
+
+  @override
+  String get cloudPausedBanner =>
+      'Cloud sync paused; your memories are safe on this device.';
+
+  @override
+  String get storageTitle => 'Storage';
+
+  @override
+  String get storageOnDevice => 'On this device';
+
+  @override
+  String get storageUploaded => 'Uploaded photos (estimate)';
+
+  @override
+  String storageOfLimit(String used, String limit) {
+    return '$used of $limit';
+  }
+
+  @override
+  String storageMegabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get storageNearLimit => 'Cloud photo storage is almost full.';
+
+  @override
+  String get storageFull => 'Cloud photo storage is full.';
 }
