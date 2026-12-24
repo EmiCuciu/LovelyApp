@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
+import '../core/export_content.dart';
 import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
@@ -14,16 +15,32 @@ import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
-typedef ExportSaver = Future<String?> Function(String content, AppData data);
+typedef ExportSaver =
+    Future<String?> Function(
+      String content,
+      AppData data,
+      void Function(int missing) onMissing,
+    );
 
 final exportSaverProvider = Provider<ExportSaver>(
-  (ref) =>
-      (content, data) => saveExportFile(
-        content,
-        data,
-        null,
-        ref.read(mediaLibraryProvider).exportBytes,
+  (ref) => (content, data, onMissing) async {
+    final library = ref.read(mediaLibraryProvider);
+    final unattached = await library.unattachedRefs();
+    final descriptions = await library.descriptionsOf([
+      for (final entry in data.entries) ...entry.photos,
+      ...unattached,
+    ]);
+    return saveExportFile(
+      withPhotoDescriptions(content, descriptions),
+      data,
+      null,
+      ExportMedia(
+        load: library.exportBytes,
+        unattached: unattached,
+        onMissing: onMissing,
       ),
+    );
+  },
 );
 
 class WifiOnlyUploadsNotifier extends AsyncNotifier<bool> {
@@ -76,14 +93,19 @@ class SettingsScreen extends ConsumerWidget {
     Future<void> exportArchive() async {
       try {
         final visible = ref.read(exportDataProvider);
+        var missing = 0;
         final path = await ref.read(exportSaverProvider)(
           visible.encode(),
           visible,
+          (count) => missing = count,
         );
         if (path != null && context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('${l10n.exportDone}: $path')));
+          final warning = missing == 0
+              ? ''
+              : '\n${l10n.exportMissingPhotos(missing)}';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${l10n.exportDone}: $path$warning')),
+          );
         }
       } catch (_) {
         if (context.mounted) {

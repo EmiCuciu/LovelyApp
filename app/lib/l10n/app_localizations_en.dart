@@ -446,6 +446,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoDescriptionHint => 'What is in this photo?';
 
   @override
+  String get addingPhoto => 'Adding photo';
+
+  @override
+  String get originalsStayOnDevice =>
+      'Originals stay on this device; only a smaller copy is uploaded.';
+
+  @override
+  String exportMissingPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos could not be included. See manifest.json.',
+      one: '$count photo could not be included. See manifest.json.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get saveFailed => 'Could not save photo';
 
   @override

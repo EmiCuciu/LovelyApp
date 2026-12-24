@@ -116,8 +116,35 @@ class MediaLibrary {
   Future<Uint8List?> exportBytes(String ref) async {
     final id = mediaIdOf(ref);
     if (id == null) return null;
-    return await bytes(id, MediaVariant.original) ??
-        await bytes(id, MediaVariant.display);
+    for (final variant in MediaVariant.values) {
+      try {
+        final found = await bytes(id, variant);
+        if (found != null) return found;
+      } catch (error) {
+        debugPrint('Lovely: photo not exported: ${error.runtimeType}');
+      }
+    }
+    return null;
+  }
+
+  Future<List<String>> unattachedRefs() async {
+    final rows =
+        await (_db.select(_db.mediaAttachments)
+              ..where((t) => t.syncState.equals(SyncStates.detached))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    return [for (final row in rows) mediaRef(row.id)];
+  }
+
+  Future<Map<String, String>> descriptionsOf(Iterable<String> refs) async {
+    final descriptions = <String, String>{};
+    for (final ref in refs) {
+      final id = mediaIdOf(ref);
+      if (id == null) continue;
+      final description = await descriptionOf(id);
+      if (description.isNotEmpty) descriptions[ref] = description;
+    }
+    return descriptions;
   }
 
   Future<String> descriptionOf(String id) async =>
@@ -151,13 +178,13 @@ class MediaLibrary {
       _db.mediaAttachments,
     )..where((t) => t.thumbPath.isNotNull())).get();
     var fetched = false;
-    try {
-      for (final row in rows) {
+    for (final row in rows) {
+      try {
         if (await _has(row.id, MediaVariant.thumb)) continue;
         fetched = await bytes(row.id, MediaVariant.thumb) != null || fetched;
+      } catch (error) {
+        debugPrint('Lovely: thumbnail download failed: ${error.runtimeType}');
       }
-    } catch (error) {
-      debugPrint('Lovely: thumbnail download failed: ${error.runtimeType}');
     }
     return fetched;
   }
@@ -173,6 +200,7 @@ class MediaLibrary {
     await (_db.delete(_db.mediaAttachments)..where(
           (t) =>
               t.entryId.isNull() &
+              t.syncState.equals(SyncStates.detached).not() &
               t.dayId.isNull() &
               t.storagePath.isNull() &
               t.remoteUrl.isNull() &

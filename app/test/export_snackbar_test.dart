@@ -16,7 +16,9 @@ Future<void> _export(WidgetTester tester, String? saved) async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         initialAppDataProvider.overrideWithValue(data),
-        exportSaverProvider.overrideWithValue((content, data) async => saved),
+        exportSaverProvider.overrideWithValue(
+          (content, data, onMissing) async => saved,
+        ),
       ],
       child: const MaterialApp(
         locale: Locale('en'),

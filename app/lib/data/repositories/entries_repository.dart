@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/memory_access.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
@@ -99,11 +100,12 @@ class EntriesRepository {
         final sharedMilestone =
             await _milestoneRow(id) != null &&
             (await _entryRow(id))?.authorId != localProfileId;
+        final own = await _isOwnEntry(id);
         final photos = await (_db.select(
           _db.mediaAttachments,
         )..where((t) => t.entryId.equals(id))).get();
-        await removeRows(id);
-        for (final photo in photos) {
+        await removeRows(id, keepOriginals: !own);
+        for (final photo in own ? photos : const <MediaAttachmentRow>[]) {
           await _sync.enqueue(
             entityType: mediaEntityType,
             entityId: photo.id,
@@ -561,6 +563,40 @@ class EntriesRepository {
     )..where((t) => t.id.equals(id))).go();
   }
 
+  Future<void> detachOrRemoveMedia(MediaAttachmentRow row) async {
+    if (row.localBase64 == null && !await _hasOriginal(row.id)) {
+      return _removeMedia(row.id);
+    }
+    await (_db.update(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(row.id))).write(
+      const MediaAttachmentsCompanion(
+        entryId: Value(null),
+        dayId: Value(null),
+        syncState: Value(SyncStates.detached),
+      ),
+    );
+  }
+
+  Future<bool> _hasOriginal(String id) async {
+    final rows =
+        await (_db.selectOnly(_db.mediaBlobs)
+              ..addColumns([_db.mediaBlobs.byteSize])
+              ..where(
+                _db.mediaBlobs.mediaId.equals(id) &
+                    _db.mediaBlobs.variant.equals(MediaVariant.original.name),
+              ))
+            .get();
+    return rows.isNotEmpty;
+  }
+
+  Future<bool> _isOwnEntry(String id) async {
+    final authorId = (await _entryRow(id))?.authorId;
+    if (authorId == null) return true;
+    final account = await _db.select(_db.syncAccounts).getSingleOrNull();
+    return isOwnMemory(authorId, account?.userId ?? localProfileId);
+  }
+
   Future<void> _insertMedia({
     required String entryId,
     required DateTime stamp,
@@ -614,12 +650,16 @@ class EntriesRepository {
         );
   }
 
-  Future<void> removeRows(String id) async {
+  Future<void> removeRows(String id, {bool keepOriginals = true}) async {
     final photos = await (_db.select(
       _db.mediaAttachments,
     )..where((t) => t.entryId.equals(id))).get();
     for (final photo in photos) {
-      await _removeMedia(photo.id);
+      if (keepOriginals) {
+        await detachOrRemoveMedia(photo);
+      } else {
+        await _removeMedia(photo.id);
+      }
     }
     await (_db.delete(
       _db.entryBodies,

@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/memory_access.dart';
+import '../core/picked_file.dart';
 import '../data/app_state.dart';
 import '../data/local/ids.dart';
 import '../data/media/media_providers.dart';
@@ -70,7 +71,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   String _recurrence = 'none';
   String? _milestoneId;
   bool _visibleToPartner = true;
-  bool _busy = false;
+  EntryKind? _pickingKind;
 
   TextEditingController get _body => _bodies[_kind]!;
   Visibility get _visibility => _visibilities[_kind]!;
@@ -124,28 +125,32 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   Future<void> _pickPhoto() async {
+    final photos = _kindPhotos;
+    final library = ref.read(mediaLibraryProvider);
+    final maxBytes = ref.read(mediaConfigProvider).maxSourceBytes;
+    setState(() => _pickingKind = _kind);
     try {
       final file = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (file == null) return;
       final bytes = await file.readAsBytes();
+      unawaited(discardPickedCopy(file.path));
       if (!mounted) return;
-      if (bytes.lengthInBytes > ref.read(mediaConfigProvider).maxSourceBytes) {
+      if (bytes.lengthInBytes > maxBytes) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).photoTooLarge)),
         );
         return;
       }
-      final photos = _kindPhotos;
-      final photo = await ref
-          .read(mediaLibraryProvider)
-          .ingest(bytes, attached: photos);
-      if (mounted && !photos.contains(photo)) setState(() => photos.add(photo));
+      final photo = await library.ingest(bytes, attached: photos);
+      if (mounted && !photos.contains(photo)) photos.add(photo);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).saveFailed)),
         );
       }
+    } finally {
+      if (mounted) setState(() => _pickingKind = null);
     }
   }
 
@@ -177,6 +182,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   void _save() {
+    if (_pickingKind != null) return;
     final l10n = AppLocalizations.of(context);
     final existing = _existingEntryFor(_kind);
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
@@ -418,25 +424,34 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 l10n.photoOptional,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.originalsStayOnDevice,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               const SizedBox(height: 8),
               SizedBox(
                 height: 82,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _kindPhotos.length + 1,
+                  itemCount:
+                      _kindPhotos.length + (_pickingKind == _kind ? 2 : 1),
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    if (index == _kindPhotos.length) {
+                    if (_pickingKind == _kind && index == _kindPhotos.length) {
+                      return Semantics(
+                        label: l10n.addingPhoto,
+                        child: const SizedBox(
+                          width: 82,
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      );
+                    }
+                    if (index >= _kindPhotos.length) {
                       return FocusableTap(
                         label: l10n.addPhoto,
-                        onTap: _busy
-                            ? null
-                            : () async {
-                                setState(() => _busy = true);
-                                await _pickPhoto();
-                                if (mounted) setState(() => _busy = false);
-                              },
+                        onTap: _pickingKind == null ? _pickPhoto : null,
                         child: Container(
                           width: 82,
                           decoration: BoxDecoration(
@@ -445,9 +460,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                             border: Border.all(color: scheme.outline),
                           ),
                           child: Icon(
-                            _busy
-                                ? Icons.hourglass_top
-                                : Icons.add_a_photo_outlined,
+                            _pickingKind == null
+                                ? Icons.add_a_photo_outlined
+                                : Icons.hourglass_top,
                             color: scheme.primary,
                           ),
                         ),
@@ -505,7 +520,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                   child: Text(l10n.cancel),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(onPressed: _save, child: Text(l10n.save)),
+                FilledButton(
+                  onPressed: _pickingKind == null ? _save : null,
+                  child: Text(l10n.save),
+                ),
               ],
             ),
           ],

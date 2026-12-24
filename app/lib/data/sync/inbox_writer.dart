@@ -307,33 +307,11 @@ class InboxWriter {
               queued.contains(row.id)) {
             continue;
           }
-          await _dropOrDetach(row);
+          await _entries.detachOrRemoveMedia(row);
           changed = true;
         }
         return changed;
       });
-
-  Future<void> _dropOrDetach(MediaAttachmentRow row) async {
-    final original =
-        await (_db.selectOnly(_db.mediaBlobs)
-              ..addColumns([_db.mediaBlobs.byteSize])
-              ..where(
-                _db.mediaBlobs.mediaId.equals(row.id) &
-                    _db.mediaBlobs.variant.equals(MediaVariant.original.name),
-              ))
-            .get();
-    final media = _db.mediaAttachments;
-    if (original.isNotEmpty || row.localBase64 != null) {
-      await (_db.update(media)..where((t) => t.id.equals(row.id))).write(
-        const MediaAttachmentsCompanion(entryId: Value(null)),
-      );
-      return;
-    }
-    await (_db.delete(
-      _db.mediaBlobs,
-    )..where((t) => t.mediaId.equals(row.id))).go();
-    await (_db.delete(media)..where((t) => t.id.equals(row.id))).go();
-  }
 
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
     final queued = await _queued(CoupleProfileRepository.entityType);
@@ -379,7 +357,10 @@ class InboxWriter {
         !deletedAt.isAfter(_clock().subtract(trashRetention));
     if (remote.purgedAt != null || expired) {
       if (existing == null || await _hasLocalOnlyMedia(id)) return false;
-      await _entries.removeRows(id);
+      await _entries.removeRows(
+        id,
+        keepOriginals: remote.authorId != session.userId,
+      );
       return true;
     }
     if (existing != null && _isCurrent(existing.updatedAt, remote)) {

@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(13);
+select plan(22);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -144,6 +144,86 @@ select is(
   0,
   'B can no longer read a purged photo'
 );
+
+reset role;
+
+create function pg_temp.dml_count(q text) returns int language plpgsql as $f$
+declare n int;
+begin
+  perform set_config('storage.allow_delete_query', 'true', true);
+  execute q;
+  get diagnostics n = row_count;
+  return n;
+end $f$;
+grant execute on function pg_temp.dml_count(text) to public;
+
+create function pg_temp.thumb(p_owner text, p_media text) returns text language sql as $f$
+  select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/' || p_owner || '/' || p_media || '/thumb.jpg';
+$f$;
+
+create function pg_temp.seen(p_name text) returns int language sql as $f$
+  select count(*)::int from storage.objects where name = p_name;
+$f$;
+
+insert into public.memory_entries (id, day_id, couple_id, author_id, visibility, sealed_state, reveal_date)
+values
+  ('e3333333-3333-4333-8333-333333333333', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'sealed', 'draft', null),
+  ('e4444444-4444-4444-8444-444444444444', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'secret_capsule', null, current_date + 30),
+  ('e5555555-5555-4555-8555-555555555555', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'shared', null, null);
+
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+set local role authenticated;
+
+do $$
+declare
+  a constant text := '11111111-1111-4111-8111-111111111111';
+  p record;
+begin
+  for p in
+    select * from (values
+      ('f6666666-6666-4666-8666-666666666666', 'e3333333-3333-4333-8333-333333333333'),
+      ('f7777777-7777-4777-8777-777777777777', 'e4444444-4444-4444-8444-444444444444'),
+      ('f8888888-8888-4888-8888-888888888888', 'e5555555-5555-4555-8555-555555555555')
+    ) as v(media, entry)
+  loop
+    perform pg_temp.upload(pg_temp.path(a, p.media));
+    perform pg_temp.upload(pg_temp.thumb(a, p.media));
+    insert into public.media_attachments (id, couple_id, entry_id, owner_id, storage_path, thumb_path)
+    values (p.media::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', p.entry::uuid, auth.uid(), pg_temp.path(a, p.media), pg_temp.thumb(a, p.media));
+  end loop;
+end
+$$;
+
+select pg_temp.act_as('22222222-2222-4222-8222-222222222222');
+
+select is(pg_temp.seen(pg_temp.path('11111111-1111-4111-8111-111111111111', 'f6666666-6666-4666-8666-666666666666')), 0, 'B cannot read a sealed photo');
+select is(pg_temp.seen(pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f6666666-6666-4666-8666-666666666666')), 0, 'B cannot read a sealed thumbnail');
+select is(pg_temp.seen(pg_temp.path('11111111-1111-4111-8111-111111111111', 'f7777777-7777-4777-8777-777777777777')), 0, 'B cannot read a secret capsule photo');
+select is(pg_temp.seen(pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f7777777-7777-4777-8777-777777777777')), 0, 'B cannot read a secret capsule thumbnail');
+select is(pg_temp.seen(pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f8888888-8888-4888-8888-888888888888')), 1, 'B reads a shared thumbnail');
+select is(
+  pg_temp.dml_count($q$ delete from storage.objects where name = pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f8888888-8888-4888-8888-888888888888') $q$),
+  0,
+  'B cannot delete A''s file'
+);
+select is(
+  pg_temp.dml_count($q$ delete from public.media_attachments where id = 'f8888888-8888-4888-8888-888888888888' $q$),
+  0,
+  'B cannot delete A''s photo row'
+);
+
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+update public.memory_entries set revealed_at = now() where id = 'e3333333-3333-4333-8333-333333333333';
+
+select is(
+  pg_temp.dml_count($q$ delete from storage.objects where name = pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f8888888-8888-4888-8888-888888888888') $q$),
+  1,
+  'A deletes their own file'
+);
+
+select pg_temp.act_as('22222222-2222-4222-8222-222222222222');
+
+select is(pg_temp.seen(pg_temp.thumb('11111111-1111-4111-8111-111111111111', 'f6666666-6666-4666-8666-666666666666')), 1, 'B reads the sealed thumbnail after the reveal');
 
 select * from finish();
 rollback;

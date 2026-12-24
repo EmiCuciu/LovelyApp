@@ -3,5 +3,5 @@ Future<String?> saveExportFile(
   String content, [
   dynamic data,
   bool? isAndroid,
-  dynamic loadMedia,
+  dynamic media,
 ]) async => 'Export is not supported on this platform';

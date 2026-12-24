@@ -404,6 +404,7 @@ void main() {
       await library.prune();
 
       expect((await entries.all()).single.photos, isEmpty);
+      expect(await library.unattachedRefs(), [mediaRef(id)]);
       expect(await library.bytes(id, MediaVariant.original), source);
     });
 
@@ -455,23 +456,175 @@ void main() {
     final id = await addPhoto();
     final data = AppData(entries: await entries.all());
 
-    final files = await buildMediaFiles(data, library.exportBytes).toList();
+    final files = await buildMediaFiles(
+      data,
+      ExportMedia(load: library.exportBytes),
+    ).toList();
 
     expect(files.single.name, 'media/2026-12-12-$_entryId-$id.jpg');
     expect(files.single.content, source);
   });
 
-  test('the export fails rather than leaving a photo out', () async {
+  test('a missing photo is listed and does not stop the export', () async {
+    final id = await addPhoto();
     final data = AppData(
       entries: [
-        _entry(photos: const ['media:gone']),
+        _entry(photos: [mediaRef('gone'), mediaRef(id)]),
       ],
     );
+    var missing = 0;
 
-    await expectLater(
-      buildMediaFiles(data, library.exportBytes).toList(),
-      throwsA(isA<AppException>()),
+    final files = await buildMediaFiles(
+      data,
+      ExportMedia(load: library.exportBytes, onMissing: (n) => missing = n),
+    ).toList();
+
+    expect(missing, 1);
+    expect(files.map((file) => file.name), [
+      'media/2026-12-12-$_entryId-$id.jpg',
+      'manifest.json',
+    ]);
+    expect(
+      utf8.decode(files.last.content),
+      contains('media/2026-12-12-$_entryId-gone'),
     );
+  });
+
+  test('an offline export falls back to the cached thumbnail', () async {
+    await db
+        .into(db.mediaAttachments)
+        .insert(
+          MediaAttachmentsCompanion.insert(
+            id: 'theirs',
+            createdAt: now,
+            updatedAt: now,
+            coupleId: localCoupleId,
+            entryId: const Value(_entryId),
+            storagePath: const Value('a/display.jpg'),
+            thumbPath: const Value('a/thumb.jpg'),
+          ),
+        );
+    remote.objects['a/thumb.jpg'] = Uint8List.fromList([7]);
+    await library.bytes('theirs', MediaVariant.thumb);
+    remote.objects.clear();
+
+    expect(await library.exportBytes(mediaRef('theirs')), [7]);
+  });
+
+  test('one failed thumbnail does not stop the others', () async {
+    for (final id in ['a', 'b']) {
+      await db
+          .into(db.mediaAttachments)
+          .insert(
+            MediaAttachmentsCompanion.insert(
+              id: id,
+              createdAt: now,
+              updatedAt: now,
+              coupleId: localCoupleId,
+              thumbPath: Value('$id/thumb.jpg'),
+            ),
+          );
+    }
+    remote.objects['b/thumb.jpg'] = Uint8List.fromList([1]);
+
+    expect(await library.prefetchThumbnails(), isTrue);
+    expect(remote.downloads, ['a/thumb.jpg', 'b/thumb.jpg']);
+  });
+
+  group('photos on a partner entry', () {
+    const partner = '22222222-2222-4222-8222-222222222222';
+
+    Future<String> onPartnerEntry({bool uploaded = true}) async {
+      final id = await addPhoto();
+      if (uploaded) await engineFor(db, library).push();
+      await (db.update(db.memoryEntries)..where((t) => t.id.equals(_entryId)))
+          .write(const MemoryEntriesCompanion(authorId: Value(partner)));
+      return id;
+    }
+
+    Future<void> expectDetached(String id) async {
+      await library.prune();
+      expect(await library.unattachedRefs(), [mediaRef(id)]);
+      expect(await library.bytes(id, MediaVariant.original), source);
+      final files = await buildMediaFiles(
+        const AppData(),
+        ExportMedia(
+          load: library.exportBytes,
+          unattached: await library.unattachedRefs(),
+        ),
+      ).toList();
+      expect(files.single.name, 'unattached/$id.jpg');
+    }
+
+    test('are detached when the entry is hidden', () async {
+      final id = await onPartnerEntry();
+
+      await engineFor(db, library).pull();
+
+      expect(await entries.all(), isEmpty);
+      await expectDetached(id);
+    });
+
+    test('are detached when the entry is purged', () async {
+      final id = await onPartnerEntry();
+      remote.rows[_entryId] = RemoteEntry(
+        id: _entryId,
+        authorId: partner,
+        localDate: '2026-12-12',
+        createdAt: DateTime.utc(2026, 12, 12),
+        updatedAt: DateTime.utc(2027),
+        purgedAt: DateTime.utc(2027),
+      );
+
+      await engineFor(db, library).pull();
+
+      expect(await entries.all(), isEmpty);
+      await expectDetached(id);
+    });
+
+    test('are detached when their trash expires here', () async {
+      final id = await onPartnerEntry();
+
+      await entries.deleteForever(_entryId);
+      await engineFor(db, library).push();
+
+      expect(remote.attempts.whereType<MediaDelete>(), isEmpty);
+      await expectDetached(id);
+    });
+
+    test('stay detached when the upload was still queued', () async {
+      final id = await onPartnerEntry(uploaded: false);
+      await entries.removeRows(_entryId);
+
+      await engineFor(db, library).push();
+
+      await expectDetached(id);
+    });
+  });
+
+  test('deleting my own entry forever deletes the original', () async {
+    await addPhoto();
+
+    await entries.deleteForever(_entryId);
+    await library.prune();
+
+    expect(await db.select(db.mediaBlobs).get(), isEmpty);
+    expect(await library.unattachedRefs(), isEmpty);
+  });
+
+  test('photo descriptions are part of data.json', () async {
+    final id = await addPhoto();
+    await library.describe(id, 'Lake');
+
+    final content = withPhotoDescriptions(
+      '{"version":1}',
+      await library.descriptionsOf([mediaRef(id)]),
+    );
+
+    expect(jsonDecode(content), {
+      'version': 1,
+      'photoDescriptions': {mediaRef(id): 'Lake'},
+    });
   });
 
   test('an uploaded state is stored as synced', () async {

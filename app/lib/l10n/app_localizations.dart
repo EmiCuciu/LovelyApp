@@ -890,6 +890,24 @@ abstract class AppLocalizations {
   /// **'What is in this photo?'**
   String get photoDescriptionHint;
 
+  /// No description provided for @addingPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding photo'**
+  String get addingPhoto;
+
+  /// No description provided for @originalsStayOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Originals stay on this device; only a smaller copy is uploaded.'**
+  String get originalsStayOnDevice;
+
+  /// No description provided for @exportMissingPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} photo could not be included. See manifest.json.} other{{count} photos could not be included. See manifest.json.}}'**
+  String exportMissingPhotos(int count);
+
   /// No description provided for @saveFailed.
   ///
   /// In en, this message translates to:

@@ -451,6 +451,25 @@ class AppLocalizationsRo extends AppLocalizations {
   String get photoDescriptionHint => 'Ce se vede în fotografie?';
 
   @override
+  String get addingPhoto => 'Se adaugă fotografia';
+
+  @override
+  String get originalsStayOnDevice =>
+      'Originalele rămân pe acest dispozitiv; se încarcă doar o copie mai mică.';
+
+  @override
+  String exportMissingPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de fotografii nu au putut fi incluse. Vezi manifest.json.',
+      few: '$count fotografii nu au putut fi incluse. Vezi manifest.json.',
+      one: '$count fotografie nu a putut fi inclusă. Vezi manifest.json.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get saveFailed => 'Fotografia nu a putut fi salvată';
 
   @override

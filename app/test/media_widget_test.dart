@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:lovely_app/app.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/database.dart';
@@ -10,6 +14,7 @@ import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
+import 'package:lovely_app/ui/add_sheet.dart';
 import 'package:lovely_app/ui/settings_screen.dart';
 import 'package:lovely_app/ui/widgets.dart';
 
@@ -128,4 +133,82 @@ void main() {
     );
     await finish(tester);
   });
+
+  testWidgets('Save waits for a picked photo', (tester) async {
+    await start(tester);
+    final picker = _SlowPicker();
+    final original = ImagePickerPlatform.instance;
+    addTearDown(() => ImagePickerPlatform.instance = original);
+    ImagePickerPlatform.instance = picker;
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(const AppData()),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 12)),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AddSheet(day: '2026-12-12')),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
+    }
+
+    FilledButton save() =>
+        tester.widget(find.widgetWithText(FilledButton, 'Save memory'));
+
+    await tester.enterText(find.byType(TextField), 'lake');
+    await tester.ensureVisible(find.byIcon(Icons.add_a_photo_outlined));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.add_a_photo_outlined));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(save().onPressed, isNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(container.read(appDataProvider).entries, isEmpty);
+
+    picker.result.complete(
+      XFile.fromData(img.encodePng(img.Image(width: 40, height: 30))),
+    );
+    await settle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(save().onPressed, isNotNull);
+    await tester.ensureVisible(find.text('Save memory'));
+    await tester.pump();
+    await tester.tap(find.text('Save memory'));
+    await settle();
+    expect(
+      container.read(appDataProvider).entries.single.photos.single,
+      startsWith('media:'),
+    );
+    container.dispose();
+    await finish(tester);
+  });
+}
+
+class _SlowPicker extends ImagePickerPlatform {
+  final result = Completer<XFile?>();
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) => result.future;
 }

@@ -12,6 +12,7 @@ abstract final class SyncStates {
   static const pending = 'pending';
   static const synced = 'synced';
   static const failed = 'failed';
+  static const detached = 'detached';
 }
 
 /// Normalizes any date-like string to the `yyyy-MM-dd` calendar date used for

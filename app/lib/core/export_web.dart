@@ -9,10 +9,10 @@ Future<String?> saveExportFile(
   String content, [
   AppData? data,
   bool? isAndroid,
-  MediaLoader? loadMedia,
+  ExportMedia? media,
 ]) async {
   final filename = 'lovely-export-${DateTime.now().millisecondsSinceEpoch}.zip';
-  final bytes = await buildExportArchiveWithMedia(content, data, loadMedia);
+  final bytes = await buildExportArchiveWithMedia(content, data, media);
   final blob = web.Blob(
     [bytes.toJS].toJS,
     web.BlobPropertyBag(type: 'application/zip'),

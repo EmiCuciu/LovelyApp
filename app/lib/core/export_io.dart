@@ -16,7 +16,7 @@ Future<String?> saveExportFile(
   String content, [
   AppData? data,
   bool? isAndroid,
-  MediaLoader? loadMedia,
+  ExportMedia? media,
 ]) async {
   final android = isAndroid ?? Platform.isAndroid;
   final dir = android
@@ -26,27 +26,31 @@ Future<String?> saveExportFile(
   final stamp = DateTime.now().millisecondsSinceEpoch;
   final name = 'lovely-export-$stamp.zip';
   final file = File('${dir.path}/$name');
+  var complete = false;
   try {
     final encoder = ZipFileEncoder()..create(file.path);
     try {
       for (final entry in buildExportFiles(content, data)) {
         encoder.addArchiveFile(entry);
       }
-      if (data != null && loadMedia != null) {
-        await for (final entry in buildMediaFiles(data, loadMedia)) {
+      if (data != null && media != null) {
+        await for (final entry in buildMediaFiles(data, media)) {
           encoder.addArchiveFile(entry);
         }
       }
     } finally {
       await encoder.close();
     }
-    if (!android) return file.path;
+    if (!android) {
+      complete = true;
+      return file.path;
+    }
     return await exportChannel.invokeMethod<String>(saveDocumentMethod, {
       'path': file.path,
       'name': name,
     });
   } finally {
-    if (android && await file.exists()) await file.delete();
+    if (!complete && await file.exists()) await file.delete();
   }
 }
 

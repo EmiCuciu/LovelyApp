@@ -347,7 +347,8 @@ class SyncEngine {
     final value = Value(syncState);
     switch (operation.entityType) {
       case EntriesRepository.mediaEntityType:
-        await (_db.update(_db.mediaAttachments)..where((t) => t.id.equals(id)))
+        await (_db.update(_db.mediaAttachments)
+              ..where((t) => t.id.equals(id) & t.entryId.isNotNull()))
             .write(MediaAttachmentsCompanion(syncState: value));
       case EntriesRepository.entityType:
         await (_db.update(_db.memoryEntries)..where((t) => t.id.equals(id)))
