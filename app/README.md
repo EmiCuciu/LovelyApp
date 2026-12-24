@@ -50,6 +50,12 @@ private service key never ships in `app/`.
 installed; to try a release build on a device, create the file first. The `release`
 workflow takes the build number from the Actions run number.
 
+## Windows release
+
+After `flutter build windows --release`, `./windows/installer/build-installer.ps1` (Inno Setup 6)
+writes the unsigned installer and its SHA-256 to `build/installer/`. See
+`../docs/OWNER_SETUP.md` §9.
+
 ## What works now (local demo)
 
 - Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.

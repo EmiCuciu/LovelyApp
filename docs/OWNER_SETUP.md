@@ -239,12 +239,45 @@ Verifică că aplicația folosește application ID-ul final înainte de primul u
 
 ## 9. Windows release — necesar înainte de distribuție
 
-1. Distribuția V1 este decisă (2026-12-19, `docs/DECISIONS.md`): installer descărcabil din GitHub Releases. Microsoft Store/MSIX rămâne opțional; pașii de mai jos păstrează ambele variante.
-2. Pentru Store, verifică programul curent: la 2026-12-17, Microsoft nu percepe taxa de înregistrare Individual/Company și semnează pachetele MSIX. Confirmă condițiile în Partner Center înainte de lansare.
-3. Pentru installer direct, un certificat de semnare cumpărat separat are cost. Fără semnătură, Windows SmartScreen va afișa avertismente; nu ascunde acest lucru în instrucțiuni.
-4. Configurează numele final, publisher-ul, iconul și versiunea.
-5. Semnează pachetul în procesul release, fără a comite certificatul sau parola.
-6. Testează instalarea pe un Windows curat, exportul ZIP, actualizarea și dezinstalarea.
+Distribuția V1 este un installer descărcabil din GitHub Releases (2026-12-19, `docs/DECISIONS.md`). Microsoft Store/MSIX rămâne opțional și nu este configurat.
+
+### 9.1 Ce produce workflow-ul `release`
+
+Artefactul `lovely-windows` conține `VarvaraEmi-Setup-<versiune>.exe` și suma lui de control `.sha256`. Versiunea vine din `app/pubspec.yaml` plus numărul rulării; crește versiunea din `pubspec.yaml` înainte de fiecare release. Workflow-ul nu creează singur GitHub Release: descarcă artefactul și atașează ambele fișiere.
+
+```powershell
+gh run download <RUN_ID> --name lovely-windows --dir release-windows
+gh release create v1.0.0 release-windows\VarvaraEmi-Setup-*
+```
+
+Local (cu Inno Setup 6 instalat): `flutter build windows --release --dart-define-from-file=<fișier>`, apoi `./windows/installer/build-installer.ps1` din `app/`.
+
+### 9.2 Installerul nu este semnat
+
+Nu există certificat de semnare (unul cumpărat are cost), deci Windows SmartScreen afișează **„Windows protected your PC”** cu editor necunoscut. Continuarea se face din **More info → Run anyway**. Browserul poate marca și el descărcarea ca neobișnuită. Spune-i asta partenerului dinainte și verifică suma de control înainte de rulare:
+
+```powershell
+Get-FileHash .\VarvaraEmi-Setup-<versiune>.exe -Algorithm SHA256
+```
+
+Pe un PC cu **Smart App Control** activ, installerul nesemnat este blocat fără opțiunea „Run anyway”.
+
+### 9.3 Instalare, actualizare, date
+
+- Se instalează doar pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\Varvara & Emi`.
+- Actualizare: rulează installerul nou peste cel vechi.
+- Date: baza de date criptată `Documents\lovely.sqlite`; cheia și setările în `%APPDATA%\com.lovely\lovely_app`. Exporturile ZIP sunt în `Documents`.
+- Dezinstalarea **nu** șterge aceste date. Pentru ștergere completă, fă întâi export, apoi șterge manual fișierele de mai sus.
+- Schema URI pentru deep link-uri Auth nu este încă decisă (§4 pasul 8), deci installerul nu înregistrează niciuna.
+
+### 9.4 Checklist pe un Windows curat
+
+- [ ] Descărcare din GitHub Release și verificarea sumei de control.
+- [ ] Instalare (cu avertismentul SmartScreen), pornire din Start, iconul și numele sunt corecte.
+- [ ] Autentificare.
+- [ ] Export ZIP, deschis și verificat.
+- [ ] Actualizare la versiunea următoare; datele rămân.
+- [ ] Dezinstalare; aplicația dispare, datele rămân în locurile din §9.3.
 
 ## 10. Cloudflare Pages — hosting web opțional, nu backend
 

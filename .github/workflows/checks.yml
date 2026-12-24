@@ -44,6 +44,35 @@ jobs:
       - run: flutter build apk --debug
       - run: flutter build apk --release
       - run: flutter build windows
+      - name: Build the Windows installer
+        shell: pwsh
+        run: ./windows/installer/build-installer.ps1
+      - name: Install, start, update and uninstall the Windows installer
+        shell: pwsh
+        run: |
+          $setup = (Get-Item build/installer/VarvaraEmi-Setup-*.exe).FullName
+          $target = Join-Path $env:RUNNER_TEMP 'installed'
+          function Invoke-Silently($path, $arguments) {
+            $process = Start-Process $path -ArgumentList $arguments -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "$path exited with code $($process.ExitCode)" }
+          }
+          $install = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$target"
+          Invoke-Silently $setup $install
+          foreach ($file in 'lovely_app.exe', 'sqlite3.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            if (-not (Test-Path (Join-Path $target $file))) { throw "$file was not installed" }
+          }
+          $app = Start-Process (Join-Path $target 'lovely_app.exe') -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "The installed app exited with code $($app.ExitCode)" }
+          Stop-Process $app -Force
+          $app.WaitForExit()
+          $database = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'lovely.sqlite'
+          if (-not (Test-Path $database)) { throw "No database at $database" }
+          Invoke-Silently $setup $install
+          Invoke-Silently (Join-Path $target 'unins000.exe') ('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+          Start-Sleep -Seconds 5
+          if (Test-Path (Join-Path $target 'lovely_app.exe')) { throw 'The app is still installed' }
+          if (-not (Test-Path $database)) { throw 'Uninstalling removed the database' }
   supabase:
     runs-on: ubuntu-latest
     steps:

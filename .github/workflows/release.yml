@@ -113,7 +113,11 @@ jobs:
 
       - name: Build Windows release
         shell: pwsh
-        run: flutter build windows --release --dart-define-from-file="$env:APP_ENV_FILE"
+        run: flutter build windows --release --build-number=${{ github.run_number }} --dart-define-from-file="$env:APP_ENV_FILE"
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: ./windows/installer/build-installer.ps1 -BuildNumber ${{ github.run_number }}
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v4
@@ -133,7 +137,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lovely-windows
-          path: app/build/windows/x64/runner/Release/
+          path: |
+            app/build/installer/*.exe
+            app/build/installer/*.sha256
           if-no-files-found: error
 
       - name: Remove signing material
