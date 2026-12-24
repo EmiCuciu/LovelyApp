@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/app_error.dart';
+import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/converters.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
@@ -226,9 +227,20 @@ void main() {
       await entries.save(_entry('note-1', body: 'again'));
       await engine.push();
 
-      final expected = serverEntityId('note-1', testCoupleId);
+      const session = SyncSession(userId: testUserId, coupleId: testCoupleId);
+      final expected = serverEntityId('note-1', session);
       expect(remote.attempts.map((m) => m.id), [expected, expected]);
       expect(expected, isNot('note-1'));
+    });
+
+    test('partners editing the same seed row get different ids', () {
+      const mine = SyncSession(userId: testUserId, coupleId: testCoupleId);
+      const theirs = SyncSession(userId: _second, coupleId: testCoupleId);
+
+      expect(
+        serverEntityId('seed-note', mine),
+        isNot(serverEntityId('seed-note', theirs)),
+      );
     });
   });
 
@@ -260,6 +272,19 @@ void main() {
     test('a delete after an edit sends only the delete', () async {
       await entries.save(_entry(_first));
       await entries.deleteForever(_first);
+
+      await engineFor(db).push();
+
+      expect(remote.attempts.single, isA<EntryPurge>());
+      expect(await outbox.pending(), isEmpty);
+    });
+
+    test('a delete stamped before the upsert is still sent last', () async {
+      await entries.save(_entry(_first), now: now);
+      await entries.deleteForever(
+        _first,
+        now: now.subtract(const Duration(hours: 1)),
+      );
 
       await engineFor(db).push();
 
@@ -418,6 +443,67 @@ void main() {
 
       expect(remote.attempts, hasLength(1));
       expect((await outbox.pending()).map((op) => op.attemptCount), [0, 0]);
+    });
+  });
+
+  group('seeded rows', () {
+    MemoryEntry seeded(String id) =>
+        AppData.seed().entries.singleWhere((entry) => entry.id == id);
+
+    const plainNote = 'seed-2026-12-22-EntryKind.note-';
+    const dateNight = 'seed-2026-12-08-EntryKind.milestone-milestoneDateNight';
+
+    test('untouched demo content is never sent', () async {
+      await replaceAll(db, AppData.seed());
+
+      await engineFor(db).push();
+
+      expect(remote.attempts, isEmpty);
+      expect(await outbox.pending(), isEmpty);
+    });
+
+    test('a demo note with only a new visibility is not sent', () async {
+      await entries.save(
+        seeded(plainNote).copyWith(visibility: Visibility.private),
+      );
+
+      await engineFor(db).push();
+
+      expect(remote.attempts, isEmpty);
+    });
+
+    test('a body written over a demo milestone is sent', () async {
+      await entries.save(seeded(dateNight).copyWith(body: 'our table'));
+
+      await engineFor(db).push();
+
+      final sent = remote.attempts.single as EntryUpsert;
+      expect(sent.body, 'our table');
+      expect(sent.recurrence, 'monthly');
+      expect(sent.id, isNot(dateNight));
+    });
+
+    test('a photo on a demo note does not carry its demo text', () async {
+      await entries.save(
+        seeded(plainNote).copyWith(photos: const ['cGhvdG8=']),
+      );
+
+      await engineFor(db).push();
+
+      expect((remote.attempts.single as EntryUpsert).body, '');
+    });
+  });
+
+  group('reset', () {
+    test('keeps a pending purge and sends it before the reseed', () async {
+      const id = 'seed-2026-12-22-EntryKind.note-';
+      await entries.deleteForever(id);
+
+      await replaceAll(db, AppData.seed());
+      await engineFor(db).push();
+
+      expect(remote.attempts.single, isA<EntryPurge>());
+      expect(await outbox.pending(), isEmpty);
     });
   });
 

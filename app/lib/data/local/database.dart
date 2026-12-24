@@ -34,14 +34,17 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async => m.createAll(),
-    onUpgrade: _upgrade,
+    onUpgrade: (m, from, to) => transaction(() async {
+      await _upgrade(m, from, to);
+      await customStatement('PRAGMA user_version = $to');
+    }),
   );
 
   /// One step per schema version.
   ///
   /// Version 1 stored the author's display name. Version 2 replaces it with the
   /// `author_id` profile id on entries and perspectives. Version 3 adds the
-  /// local notification settings. Version 4 adds the outbox retry columns. Every bump adds `if (from < N) { ... }` here
+  /// local notification settings. Every bump adds `if (from < N) { ... }` here
   /// together with a new dump produced by
   /// `dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/drift_schema_vN.json`
   /// and a test for that step.

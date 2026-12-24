@@ -25,8 +25,9 @@ Future<SyncOverview> loadSyncOverview(
   AppDatabase db,
   Set<String> inFlight,
 ) async {
+  final operations = await SyncQueueRepository(db).pending();
   final latest = {
-    for (final operation in await SyncQueueRepository(db).pending())
+    for (final operation in operations)
       syncKey(operation.entityType, operation.entityId): operation,
   };
 
@@ -44,7 +45,14 @@ Future<SyncOverview> loadSyncOverview(
   final perspectives = await db.select(db.perspectives).join([
     innerJoin(db.dayPages, db.dayPages.id.equalsExp(db.perspectives.dayId)),
   ]).get();
-  final failures = latest.values.map((op) => op.failure).nonNulls;
+  final failures = operations
+      .where(
+        (op) =>
+            op.operation == 'delete' ||
+            op == latest[syncKey(op.entityType, op.entityId)],
+      )
+      .map((op) => op.failure)
+      .nonNulls;
 
   return SyncOverview(
     entries: {

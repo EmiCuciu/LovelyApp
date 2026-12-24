@@ -149,7 +149,12 @@ class SyncEngine {
           )
           .add(operation);
     }
-    return grouped.values.toList();
+    return grouped.values.map(_upToFirstDelete).toList();
+  }
+
+  List<SyncOperation> _upToFirstDelete(List<SyncOperation> operations) {
+    final delete = operations.indexWhere((op) => op.operation == 'delete');
+    return delete < 0 ? operations : operations.sublist(0, delete + 1);
   }
 
   bool _isDue(List<SyncOperation> operations) {
@@ -190,7 +195,9 @@ class SyncEngine {
           await _outbox.acknowledge(operation.id);
         }
         final latest = operations.last;
-        if (!await _outbox.hasPending(latest.entityType, latest.entityId)) {
+        if (await _outbox.hasPending(latest.entityType, latest.entityId)) {
+          _again = true;
+        } else {
           await _mark(latest, syncState);
         }
       });

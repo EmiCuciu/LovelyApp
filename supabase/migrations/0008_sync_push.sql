@@ -73,7 +73,8 @@ begin
       id, couple_id, title, local_date, recurrence, created_at, deleted_at
     )
     values (
-      p_id, p_couple_id, p_title, p_local_date,
+      p_id, p_couple_id,
+      case when p_deleted_at is null then p_title else '' end, p_local_date,
       p_recurrence::public.milestone_recurrence, p_created_at, p_deleted_at
     )
     on conflict (id) do update
@@ -83,8 +84,9 @@ begin
           deleted_at = excluded.deleted_at;
   else
     update public.milestones
-    set deleted_at = now()
-    where id = p_id and deleted_at is null;
+    set deleted_at = coalesce(deleted_at, now()),
+        title = ''
+    where id = p_id;
   end if;
 end;
 $$;
@@ -153,8 +155,9 @@ begin
   where b.entry_id = p_id and e.id = b.entry_id and e.kind <> 'perspective';
 
   update public.milestones
-  set deleted_at = now()
-  where id = p_id and deleted_at is null;
+  set deleted_at = coalesce(deleted_at, now()),
+      title = ''
+  where id = p_id;
 end;
 $$;
 

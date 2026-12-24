@@ -39,16 +39,12 @@ class SyncQueueRepository {
 
   /// Every queued mutation, oldest first.
   Future<List<SyncOperation>> pending() async {
-    final rows =
-        await (_db.select(_db.syncOperations)..orderBy([
-              (t) => OrderingTerm.asc(t.createdAt),
-              (t) => OrderingTerm.asc(t.rowId),
-            ]))
-            .get();
+    final rows = await (_db.select(
+      _db.syncOperations,
+    )..orderBy([(t) => OrderingTerm.asc(t.rowId)])).get();
     return rows.map(_toModel).toList();
   }
 
-  /// Whether a local change of this entity still has to reach the server.
   Future<bool> hasPending(String entityType, String entityId) async {
     final rows =
         await (_db.select(_db.syncOperations)
@@ -68,8 +64,6 @@ class SyncQueueRepository {
   }
 
   /// Bumps the attempt count after a failed push; the row stays queued.
-  ///
-  /// A non-null [failure] parks the row until the user retries or edits again.
   Future<void> recordFailure(
     String id, {
     DateTime? now,
@@ -95,7 +89,6 @@ class SyncQueueRepository {
     });
   }
 
-  /// Makes parked and delayed rows due again.
   Future<void> resetRetries({bool includeFailed = false}) async {
     final update = _db.update(_db.syncOperations);
     if (!includeFailed) update.where((t) => t.failure.isNull());

@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/app_error.dart';
@@ -15,10 +14,17 @@ const pushedEntityTypes = {
   ProfilesRepository.entityType,
 };
 
-String serverEntityId(String localId, String coupleId) =>
+String serverEntityId(String localId, SyncSession session) =>
     Uuid.isValidUUID(fromString: localId)
     ? localId
-    : const Uuid().v5(Namespace.url.value, '$coupleId/$localId');
+    : const Uuid().v5(
+        Namespace.url.value,
+        '${session.coupleId}/${session.userId}/$localId',
+      );
+
+final _seedEntries = {
+  for (final entry in AppData.seed().entries) entry.id: entry,
+};
 
 class OutboxTask {
   const OutboxTask({this.mutation, this.syncState = SyncStates.local});
@@ -51,33 +57,44 @@ class OutboxReader {
     SyncSession session,
   ) async {
     final id = operation.entityId;
-    final serverId = serverEntityId(id, session.coupleId);
+    final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
       return OutboxTask(mutation: EntryPurge(serverId));
     }
     final row = await (_db.select(
       _db.memoryEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (row == null || row.bodyKey != null || row.titleKey != null) {
+    if (row == null) return const OutboxTask();
+    final stored = await (_db.select(
+      _db.entryBodies,
+    )..where((t) => t.entryId.equals(id))).getSingleOrNull();
+    final photos = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.entryId.equals(id))).get();
+    final seed = _seedEntries[id];
+    final body = row.bodyKey != null || stored?.body == seed?.body
+        ? ''
+        : stored?.body ?? '';
+    final wroteTitle =
+        row.titleKey == null &&
+        row.title.isNotEmpty &&
+        row.title != seed?.title;
+    final isDemo = seed != null || row.bodyKey != null || row.titleKey != null;
+    if (isDemo &&
+        body.isEmpty &&
+        !wroteTitle &&
+        photos.every((photo) => photo.localBase64 == null)) {
       return const OutboxTask();
     }
     _requireOwn(row.authorId, session);
     final day = await (_db.select(
       _db.dayPages,
     )..where((t) => t.id.equals(row.dayId))).getSingle();
-    final body = await (_db.select(
-      _db.entryBodies,
-    )..where((t) => t.entryId.equals(id))).getSingleOrNull();
     final milestone = await (_db.select(
       _db.milestones,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    final waitingForUpload =
-        await (_db.select(_db.mediaAttachments)
-              ..where((t) => t.entryId.equals(id) & t.storagePath.isNull())
-              ..limit(1))
-            .get();
     return OutboxTask(
-      syncState: waitingForUpload.isEmpty
+      syncState: photos.every((photo) => photo.storagePath != null)
           ? SyncStates.synced
           : SyncStates.local,
       mutation: EntryUpsert(
@@ -88,7 +105,7 @@ class OutboxReader {
         revealDate: row.revealDate,
         createdAt: row.createdAt,
         deletedAt: row.deletedAt,
-        body: body?.body ?? '',
+        body: body,
         title: row.title,
         recurrence: row.recurrence,
         isMilestone: milestone != null,
@@ -112,7 +129,7 @@ class OutboxReader {
     return OutboxTask(
       syncState: SyncStates.synced,
       mutation: PerspectiveUpsert(
-        serverEntityId(id, session.coupleId),
+        serverEntityId(id, session),
         localDate: day.localDate,
         createdAt: row.createdAt,
         body: row.body,
