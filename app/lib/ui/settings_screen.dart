@@ -42,7 +42,8 @@ class SettingsScreen extends ConsumerWidget {
 
     Future<void> exportArchive() async {
       try {
-        final path = await saveExportFile(data.encode(), data);
+        final visible = ref.read(exportDataProvider);
+        final path = await saveExportFile(visible.encode(), visible);
         if (context.mounted) {
           ScaffoldMessenger.of(
             context,

@@ -44,6 +44,7 @@ jobs:
       - run: flutter test
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
+      - run: flutter build apk --release
       - run: flutter build windows
   supabase:
     runs-on: ubuntu-latest

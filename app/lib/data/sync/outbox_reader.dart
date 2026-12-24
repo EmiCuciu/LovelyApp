@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/app_error.dart';
+import '../../core/memory_access.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
@@ -160,7 +161,7 @@ class OutboxReader {
   }
 
   void _requireOwn(String authorId, SyncSession session) {
-    if (authorId != localProfileId && authorId != session.userId) {
+    if (!isOwnMemory(authorId, session.userId)) {
       throw const AppException(AppErrorCode.permissionDenied);
     }
   }

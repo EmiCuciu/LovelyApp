@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
@@ -74,7 +75,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   void initState() {
     super.initState();
     _revealDate = widget.day;
-    final existing = ref.read(dayEntriesProvider(widget.day));
+    final existing = _editableEntries();
     for (final kind in EntryKind.values) {
       final entries = existing.where((entry) => entry.kind == kind).toList();
       if (entries.isEmpty) continue;
@@ -196,9 +197,24 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     ).showSnackBar(SnackBar(content: Text(l10n.savedLocally)));
   }
 
+  List<MemoryEntry> _editableEntries() {
+    final access = ref.read(entryAccessProvider);
+    final currentUserId = ref.read(currentUserIdProvider);
+    final entries = ref.read(dayEntriesProvider(widget.day));
+    bool own(MemoryEntry entry) => isOwnMemory(entry.authorId, currentUserId);
+    return [
+      ...entries.where(own),
+      ...entries.where(
+        (entry) =>
+            !own(entry) &&
+            entry.kind == EntryKind.milestone &&
+            access(entry) == MemoryAccess.readable,
+      ),
+    ];
+  }
+
   MemoryEntry? _existingEntryFor(EntryKind kind) {
-    final existing = ref
-        .read(dayEntriesProvider(widget.day))
+    final existing = _editableEntries()
         .where((entry) => entry.kind == kind)
         .toList();
     return existing.isEmpty ? null : existing.first;

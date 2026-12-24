@@ -131,6 +131,7 @@ class NotificationCoordinator {
       now: now,
       l10n: l10n,
       syncNeedsAttention: syncAttention,
+      currentUserId: _ref.read(currentUserIdProvider),
     );
     if (!permission.platformSupported || permission.notificationsEnabled) {
       await _gateway.replaceSchedule(notifications, l10n);
@@ -150,6 +151,7 @@ class NotificationCoordinator {
       now: current,
       l10n: notificationsLocalizations(data.locale),
       syncNeedsAttention: _ref.read(syncNeedsAttentionProvider),
+      currentUserId: _ref.read(currentUserIdProvider),
     );
     final existing = _ref.read(inAppReminderProvider);
     if (due.isEmpty) {
