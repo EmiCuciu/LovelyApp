@@ -47,7 +47,55 @@ jobs:
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build apk --release
-      - run: flutter build windows
+      - run: flutter build windows --dart-define=SUPABASE_URL=https://example.supabase.co --dart-define=SUPABASE_ANON_KEY=ci-check
+      - name: Build the Windows installer
+        shell: pwsh
+        run: |
+          ./windows/installer/build-installer.ps1 -BuildNumber 0
+          ./windows/installer/build-installer.ps1 -BuildNumber 1
+      - name: Install, update, refuse a downgrade and uninstall
+        shell: pwsh
+        run: |
+          $older = (Get-Item build/installer/VarvaraEmi-Setup-*.0.exe).FullName
+          $newer = (Get-Item build/installer/VarvaraEmi-Setup-*.1.exe).FullName
+          $target = Join-Path $env:RUNNER_TEMP 'installed'
+          $arguments = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          $install = $arguments + "/DIR=$target"
+          $documents = [Environment]::GetFolderPath('MyDocuments')
+          $data = (Join-Path $documents 'lovely.sqlite'), (Join-Path $env:APPDATA 'com.lovely\lovely_app\flutter_secure_storage.dat')
+          function Get-ExitCode($path, $options) {
+            (Start-Process $path -ArgumentList $options -PassThru -Wait).ExitCode
+          }
+          function Invoke-Silently($path, $options) {
+            $code = Get-ExitCode $path $options
+            if ($code -ne 0) { throw "$path exited with code $code" }
+          }
+          function Start-InstalledApp {
+            $app = Start-Process (Join-Path $target 'lovely_app.exe') -PassThru
+            Start-Sleep -Seconds 15
+            if ($app.HasExited) { throw "The installed app exited with code $($app.ExitCode)" }
+            Stop-Process $app -Force
+            $app.WaitForExit()
+          }
+          function Get-DataHashes {
+            ($data | ForEach-Object { (Get-FileHash -LiteralPath $_ -ErrorAction Stop).Hash }) -join ' '
+          }
+          Invoke-Silently $older $install
+          foreach ($file in 'lovely_app.exe', 'sqlite3.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            if (-not (Test-Path (Join-Path $target $file))) { throw "$file was not installed" }
+          }
+          Start-InstalledApp
+          $before = Get-DataHashes
+          Invoke-Silently $newer $install
+          if ((Get-DataHashes) -ne $before) { throw 'Updating changed the database or the key' }
+          Start-InstalledApp
+          if (Get-ChildItem $documents -Filter 'lovely.sqlite.keylost-*') { throw 'The updated app lost the database key' }
+          if ((Get-ExitCode $older $install) -eq 0) { throw 'The downgrade was not refused' }
+          $before = Get-DataHashes
+          Invoke-Silently (Join-Path $target 'unins000.exe') $arguments
+          Start-Sleep -Seconds 5
+          if (Test-Path (Join-Path $target 'lovely_app.exe')) { throw 'The app is still installed' }
+          if ((Get-DataHashes) -ne $before) { throw 'Uninstalling changed the database or the key' }
   supabase:
     runs-on: ubuntu-latest
     steps:
