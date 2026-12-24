@@ -34,14 +34,21 @@ The Supabase URL and anon key are injected at build time; nothing is hard-coded.
 flutter run -d windows --dart-define-from-file=env/test.json
 ```
 
-Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from GitHub Actions
-secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
+Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the `SUPABASE_PROD_URL`
+and `SUPABASE_PROD_ANON_KEY` GitHub Actions secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
 pass no backend configuration and run against fakes.
 
 When the configuration is missing the app shows a startup screen explaining how
 to inject it instead of crashing. Settings → About shows the environment the
 build uses, with TEST clearly marked. Only the public anon key is read; the
 private service key never ships in `app/`.
+
+## Android release
+
+`flutter build apk --release` signs with the key described in `android/key.properties`
+(`../docs/OWNER_SETUP.md` §8.2). Without that file the APK is unsigned and cannot be
+installed; to try a release build on a device, create the file first. The `release`
+workflow takes the build number from the Actions run number.
 
 ## What works now (local demo)
 
