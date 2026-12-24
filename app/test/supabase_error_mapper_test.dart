@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/core/app_error_messages.dart';
 import 'package:lovely_app/data/remote/supabase_error_mapper.dart';
@@ -123,6 +124,10 @@ void main() {
         AuthRetryableFetchException(),
         TimeoutException('slow'),
         const SocketException('no route'),
+        const HandshakeException('tls'),
+        ClientException('connection closed'),
+        for (var i = 0; i < 4; i++)
+          PostgrestException(message: 'no database', code: 'PGRST00$i'),
       ];
 
       for (final error in errors) {
@@ -134,10 +139,13 @@ void main() {
       }
     });
 
-    test('does not call a malformed answer unreachable', () {
-      final mapped = mapSupabaseError(const FormatException('bad'));
-
-      expect(mapped.code, AppErrorCode.unknown);
+    test('does not call other exceptions unreachable', () {
+      for (final error in <Object>[
+        const FormatException('bad'),
+        Exception('bug'),
+      ]) {
+        expect(mapSupabaseError(error).code, AppErrorCode.unknown);
+      }
     });
 
     test('returns an AppException unchanged', () {

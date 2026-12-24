@@ -40,7 +40,7 @@ The app keeps working: it reads and writes its local database. Once sign-in exis
 6. In the TEST SQL editor, `select count(*) from public.memory_entries;` must include the entries of step 3.
 7. Add a row below.
 
-`app/test/sync_engine_test.dart` covers the same sequence against a fake server. It does not replace this drill.
+`app/test/cloud_paused_test.dart` covers the same sequence against a fake server. It does not replace this drill.
 
 | Date | App build | Result |
 |---|---|---|

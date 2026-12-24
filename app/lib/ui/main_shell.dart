@@ -114,6 +114,34 @@ class MainShell extends ConsumerWidget {
             context.go(_parentPath(path)),
     };
 
+    final navigation = wide
+        ? null
+        : NavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: go,
+            destinations: [
+              for (var i = 0; i < 4; i++)
+                NavigationDestination(
+                  icon: Icon(icons[i]),
+                  selectedIcon: Icon(activeIcons[i]),
+                  label: labels[i],
+                ),
+            ],
+          );
+    final pausedBanner = cloudPaused && syncFailure == null && !keyLost
+        ? MaterialBanner(
+            backgroundColor: scheme.surfaceContainerHigh,
+            content: Text(l10n.cloudPausedBanner),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    ref.read(cloudPausedProvider.notifier).dismiss(),
+                child: Text(l10n.dismiss),
+              ),
+            ],
+          )
+        : null;
+
     final shell = Stack(
       children: [
         ExcludeFocus(
@@ -163,18 +191,14 @@ class MainShell extends ConsumerWidget {
                   : child,
             ),
             floatingActionButton: fab,
-            bottomNavigationBar: wide
-                ? null
-                : NavigationBar(
-                    selectedIndex: index,
-                    onDestinationSelected: go,
-                    destinations: [
-                      for (var i = 0; i < 4; i++)
-                        NavigationDestination(
-                          icon: Icon(icons[i]),
-                          selectedIcon: Icon(activeIcons[i]),
-                          label: labels[i],
-                        ),
+            bottomNavigationBar: pausedBanner == null
+                ? navigation
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      pausedBanner,
+                      navigation ??
+                          const SafeArea(top: false, child: SizedBox.shrink()),
                     ],
                   ),
           ),
@@ -211,23 +235,6 @@ class MainShell extends ConsumerWidget {
                 TextButton(
                   onPressed: () => ref.read(syncEngineProvider)?.retryFailed(),
                   child: Text(l10n.syncRetry),
-                ),
-              ],
-            ),
-          ),
-        if (cloudPaused && syncFailure == null && !keyLost)
-          Positioned(
-            bottom: MediaQuery.paddingOf(context).bottom + 90,
-            left: MediaQuery.paddingOf(context).left + 14,
-            right: MediaQuery.paddingOf(context).right + 14,
-            child: MaterialBanner(
-              backgroundColor: scheme.surfaceContainerHigh,
-              content: Text(l10n.cloudPausedBanner),
-              actions: [
-                TextButton(
-                  onPressed: () =>
-                      ref.read(cloudPausedProvider.notifier).dismiss(),
-                  child: Text(l10n.dismiss),
                 ),
               ],
             ),

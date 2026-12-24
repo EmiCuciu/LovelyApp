@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io' show SocketException, TlsException;
+
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_error.dart';
@@ -6,13 +10,13 @@ const _expiredTokenPostgrestCode = 'PGRST301';
 const _rejectedSessionStatusCodes = {'401', '403'};
 const _insufficientPrivilegeCode = '42501';
 const _invalidDataCodeClasses = {'22', '23'};
-final _serverErrorStatus = RegExp(r'^5\d\d$');
+final _unreachableCodes = RegExp(r'^(5\d\d|PGRST00[0-3])$');
 
 /// Translates a failure from the Supabase client into an [AppException].
 ///
 /// Business errors are matched on the exact message the RPCs raise, because
-/// several of them share one SQLSTATE. A transport failure or a 5xx answer,
-/// which is what a paused project gives, becomes
+/// several of them share one SQLSTATE. A transport failure, a 5xx answer
+/// (a paused project) or PostgREST losing its database becomes
 /// [AppErrorCode.backendUnreachable]. Anything else unrecognised becomes
 /// [AppErrorCode.unknown] and keeps the original error as its cause.
 AppException mapSupabaseError(Object error) {
@@ -39,10 +43,13 @@ AppException mapSupabaseError(Object error) {
 }
 
 bool _isUnreachable(Object error) => switch (error) {
-  PostgrestException(:final code) => _serverErrorStatus.hasMatch(code ?? ''),
-  AuthRetryableFetchException() => true,
-  AuthException() || FormatException() => false,
-  _ => error is Exception,
+  PostgrestException(:final code) => _unreachableCodes.hasMatch(code ?? ''),
+  AuthRetryableFetchException() ||
+  ClientException() ||
+  SocketException() ||
+  TlsException() ||
+  TimeoutException() => true,
+  _ => false,
 };
 
 AppErrorCode _codeFromSqlState(String? sqlState) {

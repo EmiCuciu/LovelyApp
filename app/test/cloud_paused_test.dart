@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,11 +33,13 @@ void main() {
   late AppDatabase db;
   late FakeRemote remote;
 
+  late FakeConnectivity connectivity;
+
   SyncEngine engineFor({SyncConfig config = const SyncConfig()}) {
     final engine = SyncEngine(
       database: db,
       remote: remote,
-      connectivity: FakeConnectivity(),
+      connectivity: connectivity,
       config: config,
       random: Random(1),
     );
@@ -49,6 +51,41 @@ void main() {
     setUp(() async {
       db = await openMemoryDatabase();
       remote = FakeRemote();
+      connectivity = FakeConnectivity();
+    });
+
+    test('one failure is not enough to report a pause', () async {
+      remote.pullFailure = _paused;
+      final engine = engineFor();
+
+      await engine.pull();
+      expect(engine.unreachable.value, isFalse);
+      await engine.pull();
+
+      expect(engine.unreachable.value, isTrue);
+    });
+
+    test('going offline clears the pause and offline failures', () async {
+      remote.pullFailure = _paused;
+      final engine = engineFor();
+      await engine.pull();
+      await engine.pull();
+
+      connectivity.online = false;
+      await engine.pull();
+
+      expect(engine.unreachable.value, isFalse);
+    });
+
+    test('a failure that lands while offline is not counted', () async {
+      remote.pullFailure = _paused;
+      remote.onSession = () => connectivity.online = false;
+      final engine = engineFor();
+      await engine.pull();
+      connectivity.online = true;
+      await engine.pull();
+
+      expect(engine.unreachable.value, isFalse);
     });
 
     test('keeps the outbox while paused and syncs after restore', () async {
@@ -82,7 +119,8 @@ void main() {
         config: const SyncConfig(requestTimeout: Duration(milliseconds: 10)),
       );
 
-      await engine.push();
+      remote.pullFailure = TimeoutException('slow');
+      await engine.resume();
 
       expect(engine.unreachable.value, isTrue);
     });
@@ -102,6 +140,8 @@ void main() {
       remote.pullFailure = _paused;
       final engine = engineFor();
       await engine.pull();
+      await engine.pull();
+      expect(engine.unreachable.value, isTrue);
 
       remote.currentSession = null;
       await engine.pull();
@@ -110,55 +150,74 @@ void main() {
     });
   });
 
-  for (final (locale, banner, dismiss, add) in [
+  for (final (locale, banner, dismiss) in [
     (
       'en',
       'Cloud sync paused; your memories are safe on this device.',
       'Dismiss',
-      '+ Add memory',
     ),
     (
       'ro',
       'Sincronizarea în cloud este în pauză; amintirile tale sunt în siguranță pe acest dispozitiv.',
       'Închide',
-      '+ Adaugă amintire',
     ),
   ]) {
-    testWidgets('shows a calm banner until restored in $locale', (
-      tester,
-    ) async {
-      final data = AppData(locale: locale, welcomeSeen: true);
-      db = await openMemoryDatabase(seed: data);
-      remote = FakeRemote()..pullFailure = _paused;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            initialAppDataProvider.overrideWithValue(data),
-            syncRemoteProvider.overrideWithValue(remote),
-            connectivityMonitorProvider.overrideWithValue(FakeConnectivity()),
-          ],
-          child: const LovelyApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text(banner), findsOneWidget);
-      expect(find.text(add), findsOneWidget);
+    for (final size in const [
+      Size(360, 740),
+      Size(412, 915),
+      Size(1280, 800),
+    ]) {
+      testWidgets('banner leaves adding usable in $locale at $size', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final data = AppData(locale: locale, welcomeSeen: true);
+        db = await openMemoryDatabase(seed: data);
+        remote = FakeRemote()..pullFailure = _paused;
+        final connectivity = FakeConnectivity();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseProvider.overrideWithValue(db),
+              initialAppDataProvider.overrideWithValue(data),
+              syncRemoteProvider.overrideWithValue(remote),
+              connectivityMonitorProvider.overrideWithValue(connectivity),
+            ],
+            child: const LovelyApp(),
+          ),
+        );
+        Future<void> fail() async {
+          remote.sessions.add(null);
+          await tester.pumpAndSettle();
+        }
 
-      remote.pullFailure = null;
-      remote.sessions.add(null);
-      await tester.pumpAndSettle();
-      expect(find.text(banner), findsNothing);
+        await tester.pumpAndSettle();
+        expect(find.text(banner), findsNothing);
+        await fail();
+        expect(find.text(banner), findsOneWidget);
+        expect(find.byType(FloatingActionButton).hitTestable(), findsOneWidget);
+        expect(find.text(dismiss).hitTestable(), findsOneWidget);
 
-      remote.pullFailure = _paused;
-      remote.sessions.add(null);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(dismiss));
-      await tester.pumpAndSettle();
-      expect(find.text(banner), findsNothing);
+        connectivity.set(false);
+        await tester.pumpAndSettle();
+        expect(find.text(banner), findsNothing);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-    });
+        remote.pullFailure = null;
+        connectivity.set(true);
+        await tester.pumpAndSettle();
+        remote.pullFailure = _paused;
+        await fail();
+        await fail();
+        await tester.tap(find.text(dismiss));
+        await tester.pumpAndSettle();
+        expect(find.text(banner), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
   }
 }
