@@ -187,7 +187,7 @@ Exemplu de comandă, cu nume și alias reale:
 keytool -genkey -v -keystore C:\SecureKeys\lovely-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias lovely-upload
 ```
 
-Completează local `app/android/key.properties` când configurația Gradle release este implementată:
+Fă backup keystore-ului și parolelor în **două** locuri separate. Completează local `app/android/key.properties`:
 
 ```properties
 storeFile=C:\\SecureKeys\\lovely-upload.jks
@@ -196,7 +196,24 @@ keyAlias=lovely-upload
 keyPassword=<PAROLA_CHEIE>
 ```
 
-Nu publica acest fișier. Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console sau de primul APK distribuit direct.
+Nu publica acest fișier. Fără el, `flutter build apk --release` produce un APK **nesemnat**, care nu se poate instala.
+
+Pentru workflow-ul `release` adaugă în GitHub → Settings → Secrets and variables → Actions:
+
+| Secret | Valoare |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | keystore-ul codificat base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | parola keystore-ului |
+| `ANDROID_KEY_ALIAS` | `lovely-upload` |
+| `ANDROID_KEY_PASSWORD` | parola cheii |
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\SecureKeys\lovely-upload.jks')) | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+Workflow-ul se oprește dacă lipsește un secret. După fiecare release descarcă artefactul `lovely-android-symbols` (arhivă 7z criptată cu parola keystore-ului, expiră odată cu artefactele Actions) și păstrează-l privat: fără el nu poți citi stack trace-urile din acel build (`flutter symbolize`). Deoarece repository-ul este public, folosește o parolă de keystore lungă, generată aleator.
+
+Verifică că aplicația folosește application ID-ul final înainte de primul upload în Play Console sau de primul APK distribuit direct.
 
 ### 8.3 Play Console, dacă este ales
 

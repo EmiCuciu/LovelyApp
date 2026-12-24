@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
-        android:label="lovely_app"
+        android:label="Varvara &amp; Emi"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:name="${applicationName}"

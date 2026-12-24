@@ -43,6 +43,13 @@ to inject it instead of crashing. Settings → About shows the environment the
 build uses, with TEST clearly marked. Only the public anon key is read; the
 private service key never ships in `app/`.
 
+## Android release
+
+`flutter build apk --release` signs with the key described in `android/key.properties`
+(`../docs/OWNER_SETUP.md` §8.2). Without that file the APK is unsigned and cannot be
+installed; to try a release build on a device, create the file first. The `release`
+workflow takes the build number from the Actions run number.
+
 ## What works now (local demo)
 
 - Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.

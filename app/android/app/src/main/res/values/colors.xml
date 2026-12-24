@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_background">#FFF9F5</color>
+    <color name="launcher_background">#FFF9F5</color>
+    <color name="heart_gradient_start">#F78FB3</color>
+    <color name="heart_gradient_end">#D6336C</color>
+</resources>
