@@ -10,6 +10,21 @@ import '../data/models.dart';
 import 'day_screen.dart';
 import 'widgets.dart';
 
+void changeMonth(WidgetRef ref, int delta) {
+  final data = ref.read(appDataProvider);
+  final target = DateTime(data.viewYear, data.viewMonth + delta, 1);
+  final notifier = ref.read(appDataProvider.notifier);
+  notifier.setViewMonth(target.year, target.month);
+  notifier.setSelectedDay(1);
+}
+
+void showToday(WidgetRef ref) {
+  final today = ref.read(todayProvider);
+  final notifier = ref.read(appDataProvider.notifier);
+  notifier.setViewMonth(today.year, today.month);
+  notifier.setSelectedDay(today.day);
+}
+
 class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key});
 
@@ -42,15 +57,7 @@ class CalendarScreen extends ConsumerWidget {
 
     final monthName = _monthName(data.viewMonth, l10n);
 
-    void changeMonth(int delta) {
-      final target = DateTime(data.viewYear, data.viewMonth + delta, 1);
-      ref
-          .read(appDataProvider.notifier)
-          .setViewMonth(target.year, target.month);
-      ref.read(appDataProvider.notifier).setSelectedDay(1);
-    }
-
-    final calendar = Column(
+    Widget calendar(bool twoPane) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
@@ -73,21 +80,16 @@ class CalendarScreen extends ConsumerWidget {
             ),
             IconButton(
               tooltip: l10n.prevMonth,
-              onPressed: () => changeMonth(-1),
+              onPressed: () => changeMonth(ref, -1),
               icon: const Icon(Icons.chevron_left),
             ),
             IconButton(
               tooltip: l10n.nextMonth,
-              onPressed: () => changeMonth(1),
+              onPressed: () => changeMonth(ref, 1),
               icon: const Icon(Icons.chevron_right),
             ),
             TextButton(
-              onPressed: () {
-                ref
-                    .read(appDataProvider.notifier)
-                    .setViewMonth(today.year, today.month);
-                ref.read(appDataProvider.notifier).setSelectedDay(today.day);
-              },
+              onPressed: () => showToday(ref),
               child: Text(l10n.today),
             ),
           ],
@@ -128,7 +130,7 @@ class CalendarScreen extends ConsumerWidget {
                 photoEntries: photoEntries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
-                  if (MediaQuery.sizeOf(context).width < 900) {
+                  if (!twoPane) {
                     context.go(
                       '/day/${dayKey(DateTime(data.viewYear, data.viewMonth, day))}',
                     );
@@ -177,25 +179,20 @@ class CalendarScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final content = SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
-          child: calendar,
+        final twoPane = constraints.maxWidth >= wideLayoutBreakpoint;
+        final content = FocusTraversalGroup(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
+            child: calendar(twoPane),
+          ),
         );
-        if (constraints.maxWidth < 900) return content;
+        if (!twoPane) return content;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(width: 480, child: content),
             const VerticalDivider(width: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-                child: DayDetail(
-                  key: ValueKey(selectedDayKey),
-                  day: selectedDayKey,
-                ),
-              ),
-            ),
+            Expanded(child: DayPane(day: selectedDayKey)),
           ],
         );
       },
@@ -251,8 +248,9 @@ class _DayCell extends StatelessWidget {
     final hasMilestone = dayEntries.any((e) => e.kind == EntryKind.milestone);
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);
 
-    return GestureDetector(
+    return FocusableTap(
       onTap: onTap,
+      selected: selected,
       child: Container(
         decoration: BoxDecoration(
           color: selected ? scheme.primaryContainer : scheme.surface,

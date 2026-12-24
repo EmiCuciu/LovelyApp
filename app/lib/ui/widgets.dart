@@ -8,6 +8,11 @@ import 'package:intl/intl.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 
+const wideLayoutBreakpoint = 900.0;
+
+bool isWideLayout(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
+
 String dayKey(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
@@ -52,6 +57,71 @@ String localizedTitle(String text, String? key, AppLocalizations l10n) {
     'milestoneDateNight' => l10n.milestoneDateNight,
     _ => text,
   };
+}
+
+class FocusableTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+  final String? label;
+  final bool selected;
+
+  const FocusableTap({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.borderRadius = const BorderRadius.all(Radius.circular(14)),
+    this.label,
+    this.selected = false,
+  });
+
+  @override
+  State<FocusableTap> createState() => _FocusableTapState();
+}
+
+class _FocusableTapState extends State<FocusableTap> {
+  bool _highlighted = false;
+
+  void _activate() => widget.onTap?.call();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      selected: widget.selected,
+      onTap: widget.onTap,
+      child: FocusableActionDetector(
+        enabled: widget.onTap != null,
+        mouseCursor: SystemMouseCursors.click,
+        onShowFocusHighlight: (value) => setState(() => _highlighted = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+        },
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: widget.borderRadius,
+              border: _highlighted
+                  ? Border.all(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      width: 3,
+                    )
+                  : null,
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class SoftCard extends StatelessWidget {
@@ -266,6 +336,7 @@ class WelcomeOverlay extends ConsumerWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(
+                    autofocus: true,
                     onPressed: () =>
                         ref.read(appDataProvider.notifier).setWelcomeSeen(),
                     child: Text(l10n.startExploring),

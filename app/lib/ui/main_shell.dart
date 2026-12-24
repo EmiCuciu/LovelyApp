@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
+import '../data/models.dart';
 import 'add_sheet.dart';
+import 'calendar_screen.dart';
+import 'memories_screen.dart';
 import 'widgets.dart';
 
 class MainShell extends ConsumerWidget {
@@ -49,7 +52,7 @@ class MainShell extends ConsumerWidget {
     final reminder = ref.watch(inAppReminderProvider);
     final keyLost = ref.watch(keyLossNoticeProvider);
 
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = isWideLayout(context);
 
     void go(int target) => context.go(_paths[target]);
 
@@ -66,45 +69,90 @@ class MainShell extends ConsumerWidget {
             label: Text(l10n.addMemory),
           );
 
-    return _BackHandler(
-      path: path,
-      child: Stack(
-        children: [
-          Scaffold(
+    void openNote() {
+      final memoryDay = path == '/memories'
+          ? ref.read(shownMemoryDayProvider).value
+          : null;
+      showAddSheet(
+        context,
+        targetDay ?? memoryDay ?? dayKey(ref.read(todayProvider)),
+        kind: EntryKind.note,
+      );
+    }
+
+    void goToToday() {
+      if (path == '/') {
+        showToday(ref);
+        return;
+      }
+      context.go('/');
+      WidgetsBinding.instance.addPostFrameCallback((_) => showToday(ref));
+    }
+
+    void search() {
+      context.go('/memories');
+      ref.read(memorySearchFocusProvider).requestFocus();
+    }
+
+    final shortcuts = <ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.keyN, control: true): openNote,
+      const SingleActivator(LogicalKeyboardKey.keyT, control: true): goToToday,
+      const SingleActivator(LogicalKeyboardKey.keyF, control: true): search,
+      if (path == '/') ...{
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
+            changeMonth(ref, -1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
+            changeMonth(ref, 1),
+      },
+      if (path.startsWith('/day/') || path == '/trash')
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            context.go(_parentPath(path)),
+    };
+
+    final shell = Stack(
+      children: [
+        ExcludeFocus(
+          excluding: !data.welcomeSeen,
+          child: Scaffold(
             body: SafeArea(
               child: wide
                   ? Row(
                       children: [
-                        NavigationRail(
-                          selectedIndex: index,
-                          onDestinationSelected: go,
-                          labelType: NavigationRailLabelType.all,
-                          leading: Padding(
-                            padding: const EdgeInsets.only(top: 18, bottom: 24),
-                            child: CircleAvatar(
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                              child: const Text(
-                                'L',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                        FocusTraversalGroup(
+                          child: NavigationRail(
+                            selectedIndex: index,
+                            onDestinationSelected: go,
+                            labelType: NavigationRailLabelType.all,
+                            leading: Padding(
+                              padding: const EdgeInsets.only(
+                                top: 18,
+                                bottom: 24,
+                              ),
+                              child: CircleAvatar(
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                child: const Text(
+                                  'L',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
+                            destinations: [
+                              for (var i = 0; i < 4; i++)
+                                NavigationRailDestination(
+                                  icon: Icon(icons[i]),
+                                  selectedIcon: Icon(activeIcons[i]),
+                                  label: Text(labels[i]),
+                                ),
+                            ],
                           ),
-                          destinations: [
-                            for (var i = 0; i < 4; i++)
-                              NavigationRailDestination(
-                                icon: Icon(icons[i]),
-                                selectedIcon: Icon(activeIcons[i]),
-                                label: Text(labels[i]),
-                              ),
-                          ],
                         ),
                         const VerticalDivider(width: 1),
-                        Expanded(child: child),
+                        Expanded(child: FocusTraversalGroup(child: child)),
                       ],
                     )
                   : child,
@@ -125,47 +173,57 @@ class MainShell extends ConsumerWidget {
                     ],
                   ),
           ),
-          if (reminder != null)
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 10,
-              left: MediaQuery.paddingOf(context).left + 14,
-              right: MediaQuery.paddingOf(context).right + 14,
-              child: MaterialBanner(
-                backgroundColor: scheme.surfaceContainerHigh,
-                content: Text(reminder.body),
-                actions: [
-                  TextButton(
-                    onPressed: () => ref
-                        .read(notificationCoordinatorProvider)
-                        .dismissInAppReminder(),
-                    child: Text(l10n.dismiss),
-                  ),
-                ],
-              ),
+        ),
+        if (reminder != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 10,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.surfaceContainerHigh,
+              content: Text(reminder.body),
+              actions: [
+                TextButton(
+                  onPressed: () => ref
+                      .read(notificationCoordinatorProvider)
+                      .dismissInAppReminder(),
+                  child: Text(l10n.dismiss),
+                ),
+              ],
             ),
-          if (keyLost)
-            Positioned(
-              bottom: MediaQuery.paddingOf(context).bottom + 90,
-              left: MediaQuery.paddingOf(context).left + 14,
-              right: MediaQuery.paddingOf(context).right + 14,
-              child: MaterialBanner(
-                backgroundColor: scheme.errorContainer,
-                content: Text(l10n.keyLossWarning),
-                actions: [
-                  TextButton(
-                    onPressed: () =>
-                        ref.read(keyLossNoticeProvider.notifier).dismiss(),
-                    child: Text(l10n.dismiss),
-                  ),
-                ],
-              ),
+          ),
+        if (keyLost)
+          Positioned(
+            bottom: MediaQuery.paddingOf(context).bottom + 90,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.errorContainer,
+              content: Text(l10n.keyLossWarning),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      ref.read(keyLossNoticeProvider.notifier).dismiss(),
+                  child: Text(l10n.dismiss),
+                ),
+              ],
             ),
-          if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
-        ],
+          ),
+        if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
+      ],
+    );
+
+    return _BackHandler(
+      path: path,
+      child: CallbackShortcuts(
+        bindings: data.welcomeSeen ? shortcuts : const {},
+        child: FocusScope(autofocus: true, child: shell),
       ),
     );
   }
 }
+
+String _parentPath(String path) => path == '/trash' ? '/us' : '/';
 
 /// Makes the system back button mirror the in-app arrows, and leaves the app
 /// only after two consecutive presses on the home page.
@@ -189,7 +247,7 @@ class _BackHandlerState extends ConsumerState<_BackHandler> {
     if (widget.path != '/') {
       _lastBack = null;
       messenger.hideCurrentSnackBar();
-      context.go(widget.path == '/trash' ? '/us' : '/');
+      context.go(_parentPath(widget.path));
       return;
     }
     final now = ref.read(clockProvider)();

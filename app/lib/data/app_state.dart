@@ -116,24 +116,29 @@ final capsulesProvider = Provider<List<MemoryEntry>>(
       .toList(),
 );
 
-final dayEntriesProvider = Provider.family<List<MemoryEntry>, String>(
-  (ref, day) =>
-      ref.watch(liveEntriesProvider).where((e) => e.day == day).toList(),
-);
-final dayCapsuleProvider = Provider.family<MemoryEntry?, String>((ref, day) {
+final dayEntriesProvider = Provider.autoDispose
+    .family<List<MemoryEntry>, String>(
+      (ref, day) =>
+          ref.watch(liveEntriesProvider).where((e) => e.day == day).toList(),
+    );
+final dayCapsuleProvider = Provider.autoDispose.family<MemoryEntry?, String>((
+  ref,
+  day,
+) {
   final list = ref
       .watch(dayEntriesProvider(day))
       .where((e) => e.kind == EntryKind.capsule)
       .toList();
   return list.isEmpty ? null : list.first;
 });
-final perspectivesProvider = Provider.family<List<Perspective>, String>(
-  (ref, day) => ref
-      .watch(appDataProvider)
-      .perspectives
-      .where((p) => p.day == day)
-      .toList(),
-);
+final perspectivesProvider = Provider.autoDispose
+    .family<List<Perspective>, String>(
+      (ref, day) => ref
+          .watch(appDataProvider)
+          .perspectives
+          .where((p) => p.day == day)
+          .toList(),
+    );
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 final todayProvider = NotifierProvider<TodayNotifier, DateTime>(
