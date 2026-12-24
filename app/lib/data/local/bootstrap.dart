@@ -31,6 +31,7 @@ Future<AppData?> loadAppData(AppDatabase db) async {
     profiles: profiles,
     openedCapsules: opened,
     anniversaryDate: await CoupleProfileRepository(db).anniversaryDate(),
+    coupleTimezone: await CoupleProfileRepository(db).timezone(),
   );
   return settings == null ? data : data.withSettings(settings);
 }

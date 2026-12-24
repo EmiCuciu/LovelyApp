@@ -1,4 +1,28 @@
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
 import '../data/models.dart';
+
+const _unsetCoupleTimezone = 'UTC';
+
+tz.Location? coupleLocation(String? timezone) {
+  if (timezone == null || timezone == _unsetCoupleTimezone) return null;
+  if (tz.timeZoneDatabase.locations.isEmpty) tz_data.initializeTimeZones();
+  return tz.timeZoneDatabase.locations[timezone];
+}
+
+DateTime coupleDate(DateTime instant, String? timezone) {
+  final location = coupleLocation(timezone);
+  final local = location == null
+      ? instant.toLocal()
+      : tz.TZDateTime.from(instant, location);
+  return DateTime(local.year, local.month, local.day);
+}
+
+DateTime nextCoupleMidnight(DateTime instant, tz.Location location) {
+  final local = tz.TZDateTime.from(instant, location);
+  return tz.TZDateTime(location, local.year, local.month, local.day + 1);
+}
 
 DateTime _dateOnly(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);
@@ -42,9 +66,8 @@ List<MemoryEntry> memoriesOnThisDay(
   return entries.where((entry) {
     final date = DateTime.tryParse(entry.day);
     return date != null &&
-        date.year < current.year &&
-        date.month == current.month &&
-        date.day == current.day;
+        _dateOnly(date).isBefore(current) &&
+        _dateInMonth(current.year, current.month, date.day) == current;
   }).toList()..sort((a, b) => b.day.compareTo(a.day));
 }
 

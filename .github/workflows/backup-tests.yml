@@ -2,6 +2,8 @@ name: backup-tests
 
 on:
   push:
+    branches:
+      - '**'
     paths:
       - 'ops/backup/**'
       - '.github/workflows/backup-tests.yml'

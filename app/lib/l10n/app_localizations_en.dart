@@ -251,7 +251,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoriesTitle => 'On this day & memories';
 
   @override
-  String get onThisDay => 'On this day · 1 year ago';
+  String get onThisDay => 'On this day';
+
+  @override
+  String get onThisDayTime => 'Recap time';
 
   @override
   String get onThisDayTitle => 'The walk that became a tradition';
@@ -576,7 +579,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationMilestoneUpcomingBody => 'A special day is coming up';
 
   @override
-  String get notificationOnThisDayBody => 'A memory from another year is here';
+  String get notificationOnThisDayBody => 'An earlier memory is here';
 
   @override
   String get notificationSyncNeedsAttentionBody =>

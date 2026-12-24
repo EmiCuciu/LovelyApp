@@ -62,6 +62,70 @@ void main() {
     ]);
   });
 
+  List<String> onThisDay(List<String> days, DateTime today) =>
+      memoriesOnThisDay([
+        for (final day in days) entry(day, 'none'),
+      ], today).map((item) => item.day).toList();
+
+  test('On this day includes the same day of earlier months', () {
+    expect(
+      onThisDay([
+        '2026-11-15',
+        '2026-12-14',
+        '2027-01-15',
+      ], DateTime(2026, 12, 15)),
+      ['2026-11-15'],
+    );
+  });
+
+  test('On this day clamps month-end memories to shorter months', () {
+    const days = ['2026-01-28', '2026-01-29', '2026-01-30', '2026-01-31'];
+
+    expect(onThisDay(days, DateTime(2026, 2, 28)), days.reversed.toList());
+    expect(onThisDay(days, DateTime(2026, 3, 28)), ['2026-01-28']);
+    expect(onThisDay(days, DateTime(2026, 4, 30)), [
+      '2026-01-31',
+      '2026-01-30',
+    ]);
+    expect(onThisDay(days, DateTime(2026, 3, 30)), ['2026-01-30']);
+  });
+
+  test('On this day handles leap days', () {
+    const days = ['2024-02-29'];
+
+    expect(onThisDay(days, DateTime(2025, 2, 28)), days);
+    expect(onThisDay(days, DateTime(2025, 3, 1)), isEmpty);
+    expect(onThisDay(days, DateTime(2028, 2, 28)), isEmpty);
+    expect(onThisDay(days, DateTime(2028, 2, 29)), days);
+  });
+
+  test('The couple date follows the couple time zone, not UTC', () {
+    final instant = DateTime.utc(2026, 3, 10, 11);
+
+    expect(coupleDate(instant, 'Pacific/Kiritimati'), DateTime(2026, 3, 11));
+    expect(coupleDate(instant, 'Pacific/Pago_Pago'), DateTime(2026, 3, 10));
+    expect(
+      coupleDate(DateTime.utc(2026, 12, 31, 22), 'Europe/Bucharest'),
+      DateTime(2027),
+    );
+    expect(
+      coupleDate(DateTime.utc(2026, 6, 30, 21), 'Europe/Bucharest'),
+      DateTime(2026, 7),
+    );
+    expect(
+      coupleDate(DateTime.utc(2026, 12, 31, 21), 'Europe/Bucharest'),
+      DateTime(2026, 12, 31),
+    );
+  });
+
+  test('An unset or unknown couple time zone uses the device date', () {
+    final instant = DateTime(2026, 3, 10, 23, 30);
+
+    for (final zone in [null, 'UTC', 'Mars/Olympus']) {
+      expect(coupleDate(instant, zone), DateTime(2026, 3, 10), reason: '$zone');
+    }
+  });
+
   test('Capsules stay locked before reveal and open on the reveal day', () {
     final capsule = MemoryEntry(
       id: 'capsule',

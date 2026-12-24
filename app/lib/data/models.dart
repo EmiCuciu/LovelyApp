@@ -385,6 +385,7 @@ class AppData {
   final NotificationSettings notificationSettings;
   final String? notificationTimezone;
   final String? anniversaryDate;
+  final String? coupleTimezone;
 
   const AppData({
     this.entries = const [],
@@ -401,6 +402,7 @@ class AppData {
     this.notificationSettings = const NotificationSettings(),
     this.notificationTimezone,
     this.anniversaryDate,
+    this.coupleTimezone,
   });
 
   MemoryEntry? get anniversaryMilestone {
@@ -512,6 +514,7 @@ class AppData {
     NotificationSettings? notificationSettings,
     String? notificationTimezone,
     Object? anniversaryDate = _unsetAnniversary,
+    String? coupleTimezone,
   }) => AppData(
     entries: entries ?? this.entries,
     perspectives: perspectives ?? this.perspectives,
@@ -529,6 +532,7 @@ class AppData {
     anniversaryDate: identical(anniversaryDate, _unsetAnniversary)
         ? this.anniversaryDate
         : anniversaryDate as String?,
+    coupleTimezone: coupleTimezone ?? this.coupleTimezone,
   );
 
   factory AppData.seed() {

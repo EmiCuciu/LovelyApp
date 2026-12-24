@@ -115,6 +115,27 @@ void main() {
       expect(isWithinQuietHours(DateTime(2026, 12, 22, 15, 0), day), isFalse);
     });
 
+    test('a same-day window ends the same day', () {
+      const morning = NotificationSettings(
+        quietHoursStart: 8 * 60,
+        quietHoursEnd: 10 * 60,
+      );
+
+      expect(
+        applyQuietHours(DateTime(2026, 12, 22, 9), morning),
+        DateTime(2026, 12, 22, 10),
+      );
+    });
+
+    test('an overnight window keeps its end hour across DST changes', () {
+      for (final (month, day) in const [(3, 28), (10, 24)]) {
+        expect(
+          applyQuietHours(DateTime(2026, month, day, 23), settings),
+          DateTime(2026, month, day + 1, 7),
+        );
+      }
+    });
+
     test('disabled or equal start and end never suppress', () {
       final off = settings.copyWith(quietHoursEnabled: false);
       final equal = settings.copyWith(
@@ -304,7 +325,7 @@ void main() {
           _sampleData(),
           now: now,
           l10n: en,
-          settings: settings,
+          settings: settings.copyWith(onThisDayMinute: 7 * 60),
           horizonDays: 0,
           reminderHour: 7,
         ),
@@ -379,6 +400,170 @@ void main() {
     expect(schedule(Visibility.shared).map((item) => item.category).toSet(), {
       NotificationCategory.capsuleReady,
       NotificationCategory.milestoneUpcoming,
+    });
+  });
+
+  group('on this day recap', () {
+    const enabled = NotificationSettings(
+      categories: {NotificationCategory.onThisDay: true},
+      quietHoursEnabled: false,
+      onThisDayMinute: 20 * 60,
+    );
+
+    MemoryEntry memory(
+      String day, {
+      String authorId = localProfileId,
+      EntryKind kind = EntryKind.note,
+      Visibility visibility = Visibility.shared,
+      String? revealDate,
+    }) => MemoryEntry(
+      id: '$day-$authorId-${kind.name}',
+      day: day,
+      authorId: authorId,
+      kind: kind,
+      visibility: visibility,
+      revealDate: revealDate,
+      body: _secretNote,
+      createdAt: DateTime(2026),
+    );
+
+    List<ScheduledNotification> recap(
+      AppData data, {
+      DateTime? at,
+      NotificationSettings settings = enabled,
+    }) => buildScheduledNotifications(
+      data,
+      now: at ?? DateTime(2026, 3, 10, 8),
+      l10n: en,
+      settings: settings,
+      horizonDays: 0,
+    );
+
+    test('is off by default', () {
+      expect(
+        const NotificationSettings().isEnabled(NotificationCategory.onThisDay),
+        isFalse,
+      );
+      expect(
+        recap(
+          AppData(entries: [memory('2025-03-10')]),
+          settings: const NotificationSettings(),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('fires at the chosen time with discreet text', () {
+      final item = recap(AppData(entries: [memory('2025-03-10')])).single;
+
+      expect(item.scheduledAt, DateTime(2026, 3, 10, 20));
+      expect(item.body, 'An earlier memory is here');
+      expect(item.body, isNot(contains(_secretNote)));
+    });
+
+    test('keeps the chosen time when read back', () {
+      expect(
+        NotificationSettings.fromJson(enabled.toJson()).onThisDayMinute,
+        20 * 60,
+      );
+      expect(
+        NotificationSettings.fromJson(const {}).onThisDayMinute,
+        defaultOnThisDayMinute,
+      );
+    });
+
+    test('matches the date in the couple time zone', () {
+      final fires = DateTime(2026, 3, 10, 20).toUtc();
+      for (final (zone, offset) in const [
+        ('Pacific/Kiritimati', 14),
+        ('Pacific/Pago_Pago', -11),
+      ]) {
+        final date = fires.add(Duration(hours: offset));
+        final day = dateOnlyText(DateTime(2025, date.month, date.day));
+        final schedule = recap(
+          AppData(entries: [memory(day)], coupleTimezone: zone),
+        );
+
+        expect(
+          schedule.single.scheduledAt,
+          DateTime(2026, 3, 10, 20),
+          reason: zone,
+        );
+      }
+    });
+
+    test('schedules each matching day once with its own id', () {
+      final schedule = buildScheduledNotifications(
+        AppData(
+          entries: [
+            memory('2025-03-28'),
+            memory('2025-03-29'),
+            memory('2024-03-30'),
+            memory('2025-04-02'),
+          ],
+        ),
+        now: DateTime(2026, 3, 27, 8),
+        l10n: en,
+        settings: enabled.copyWith(
+          onThisDayMinute: 23 * 60,
+          quietHoursEnabled: true,
+        ),
+      );
+
+      expect(schedule.map((item) => item.scheduledAt), [
+        DateTime(2026, 3, 28, 7),
+        DateTime(2026, 3, 29, 7),
+        DateTime(2026, 3, 30, 7),
+        DateTime(2026, 4, 2, 7),
+      ]);
+      expect(schedule.map((item) => item.payload), [
+        'onThisDay:2026-03-28',
+        'onThisDay:2026-03-29',
+        'onThisDay:2026-03-30',
+        'onThisDay:2026-04-02',
+      ]);
+      expect(schedule.map((item) => item.id).toSet(), hasLength(4));
+    });
+
+    test('ignores content the member cannot read', () {
+      final hidden = AppData(
+        entries: [
+          memory(
+            '2025-03-10',
+            authorId: localPartnerProfileId,
+            visibility: Visibility.private,
+          ),
+          memory(
+            '2024-03-10',
+            authorId: localPartnerProfileId,
+            visibility: Visibility.sealed,
+          ),
+          memory(
+            '2023-03-10',
+            kind: EntryKind.capsule,
+            revealDate: '2027-01-01',
+          ),
+          memory('2022-03-10').copyWith(deletedAt: DateTime(2026)),
+        ],
+      );
+
+      expect(recap(hidden), isEmpty);
+    });
+
+    test('still surfaces when quiet hours push it to the next morning', () {
+      final late = enabled.copyWith(
+        onThisDayMinute: 23 * 60,
+        quietHoursEnabled: true,
+      );
+      expect(
+        dueInAppReminders(
+          AppData(entries: [memory('2025-03-11')]),
+          now: DateTime(2026, 3, 11, 7, 30),
+          l10n: en,
+          settings: late,
+        ).single.scheduledAt,
+        DateTime(2026, 3, 11, 7),
+      );
     });
   });
 

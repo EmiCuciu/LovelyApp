@@ -222,3 +222,11 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Wi-Fi only:** off by default, per device; holds file uploads on anything that is not Wi-Fi or Ethernet.
 - **Deleting:** removing a photo or deleting an entry forever removes its files and row. Purging on the server drops the media rows; files of an entry that only another device purged can remain, readable by their owner only. A pull that no longer lists a photo detaches it from its entry but keeps the original on the device that took it.
 - **Dependencies:** `image` (JPEG encoding and EXIF reading; `dart:ui` only encodes PNG), and `crypto` and `http`, already in the tree, as direct dependencies.
+
+- **Not pulled yet:** photos and other media, comments and reactions.
+
+## 2026-12-24 — On this day (issue #27)
+
+- A memory returns on the same day of any later month or year. Shorter months clamp: a memory from the 29th, 30th or 31st shows on the last day of a month without that date.
+- "Today" is the date in the couple's timezone (local `couples.timezone`). The local default `UTC` means no timezone was received yet, so the device date is used.
+- The recap is off by default. Its time is a device setting in device local time and respects quiet hours; only memories readable on that day schedule it.
