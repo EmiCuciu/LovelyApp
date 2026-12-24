@@ -64,8 +64,27 @@ class AppTheme {
       color: scheme.onSurface,
     );
 
+    WidgetStateProperty<BorderSide?> focusSide(
+      Color color, [
+      BorderSide? resting,
+    ]) => WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: color, width: 3)
+          : resting,
+    );
+
     return ThemeData(
       useMaterial3: true,
+      focusColor: scheme.primary.withValues(alpha: 0.28),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(side: focusSide(scheme.primary)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(side: focusSide(scheme.primary)),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        focusColor: scheme.onSurface.withValues(alpha: 0.32),
+      ),
       colorScheme: scheme,
       scaffoldBackgroundColor: dark ? Tokens.darkBackground : Tokens.background,
       textTheme: TextTheme(
@@ -124,16 +143,21 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-        ),
+        ).copyWith(side: focusSide(scheme.onSurface)),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: scheme.onSurface,
-          side: BorderSide(color: scheme.outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: scheme.onSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              side: focusSide(
+                scheme.primary,
+                BorderSide(color: scheme.outline),
+              ),
+            ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
@@ -174,6 +198,11 @@ class AppTheme {
           fontWeight: FontWeight.w700,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.onSurface, width: 2)
+              : null,
+        ),
       ),
     );
   }
