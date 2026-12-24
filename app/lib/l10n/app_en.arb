@@ -192,5 +192,14 @@
   "syncNeedsAttention": "Needs attention",
   "syncFailedBanner": "Some changes could not be synced. {reason}",
   "@syncFailedBanner": { "placeholders": { "reason": { "type": "String" } } },
-  "syncRetry": "Try again"
+  "syncRetry": "Try again",
+  "filterDates": "Dates",
+  "filterAuthor": "Author",
+  "filterAnyAuthor": "Anyone",
+  "filterVisibility": "Visibility",
+  "filterAnyVisibility": "Any visibility",
+  "filterHasPhotos": "Has photos",
+  "filterMilestones": "Milestones",
+  "clearFilters": "Clear filters",
+  "noResults": "No memories match your search."
 }

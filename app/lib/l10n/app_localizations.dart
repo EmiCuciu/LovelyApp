@@ -1213,6 +1213,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get syncRetry;
+
+  /// No description provided for @filterDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get filterDates;
+
+  /// No description provided for @filterAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get filterAuthor;
+
+  /// No description provided for @filterAnyAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone'**
+  String get filterAnyAuthor;
+
+  /// No description provided for @filterVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get filterVisibility;
+
+  /// No description provided for @filterAnyVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Any visibility'**
+  String get filterAnyVisibility;
+
+  /// No description provided for @filterHasPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Has photos'**
+  String get filterHasPhotos;
+
+  /// No description provided for @filterMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get filterMilestones;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories match your search.'**
+  String get noResults;
 }
 
 class _AppLocalizationsDelegate
