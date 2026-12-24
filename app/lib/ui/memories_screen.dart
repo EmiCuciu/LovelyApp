@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../core/date_logic.dart';
+import '../core/memory_access.dart';
 import '../core/memory_search.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'day_screen.dart';
+import 'sync_state_label.dart';
 import 'widgets.dart';
 
 final memorySearchFocusProvider = Provider<FocusNode>((ref) {
@@ -261,6 +263,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
                     itemCount: filtered.length,
                     itemBuilder: (context, position) => _MemoryRow(
                       document: filtered[position],
+                      currentUserId: currentUserId,
                       onTap: () => open(filtered[position].day),
                     ),
                   ),
@@ -337,9 +340,14 @@ class _MenuFilterChip<T extends Object> extends StatelessWidget {
 
 class _MemoryRow extends StatelessWidget {
   final MemoryDocument document;
+  final String currentUserId;
   final VoidCallback onTap;
 
-  const _MemoryRow({required this.document, required this.onTap});
+  const _MemoryRow({
+    required this.document,
+    required this.currentUserId,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -407,6 +415,13 @@ class _MemoryRow extends StatelessWidget {
                       formatDay(document.day, l10n.localeName),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (entry != null)
+                      SyncStateLabel.entry(entry.id)
+                    else if (isOwnMemory(document.authorId, currentUserId))
+                      SyncStateLabel.perspective((
+                        document.day,
+                        document.authorId,
+                      )),
                   ],
                 ),
               ),

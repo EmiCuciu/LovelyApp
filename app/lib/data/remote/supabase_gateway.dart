@@ -48,6 +48,23 @@ class SupabaseGateway {
     }
   }
 
+  String? get currentUserId => _client.auth.currentUser?.id;
+
+  Stream<void> get sessionChanges => _client.auth.onAuthStateChange.map((_) {});
+
+  Future<String?> activeCoupleId(String userId) async {
+    final row = await _client
+        .from('memberships')
+        .select('couple_id')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+    return row?['couple_id'] as String?;
+  }
+
+  Future<void> updateProfile(String userId, Map<String, dynamic> values) =>
+      _client.from('profiles').update(values).eq('id', userId);
+
   /// Calls the Postgres function [name] and returns its result.
   Future<Object?> rpc(String name, {Map<String, dynamic>? params}) =>
       _client.rpc(name, params: params);

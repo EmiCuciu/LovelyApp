@@ -1,0 +1,77 @@
+import 'package:drift/drift.dart';
+
+import '../../core/app_error.dart';
+import '../local/converters.dart';
+import '../local/database.dart';
+import '../repositories/entries_repository.dart';
+import '../repositories/sync_queue_repository.dart';
+import 'sync_engine.dart';
+
+enum SyncItemState { savedOnDevice, syncing, synced, needsAttention }
+
+class SyncOverview {
+  const SyncOverview({
+    this.entries = const {},
+    this.perspectives = const {},
+    this.failure,
+  });
+
+  final Map<String, SyncItemState> entries;
+  final Map<(String, String), SyncItemState> perspectives;
+  final AppErrorCode? failure;
+}
+
+Future<SyncOverview> loadSyncOverview(
+  AppDatabase db,
+  Set<String> inFlight,
+) async {
+  final operations = await SyncQueueRepository(db).pending();
+  final latest = {
+    for (final operation in operations)
+      syncKey(operation.entityType, operation.entityId): operation,
+  };
+
+  SyncItemState stateOf(String entityType, String id, String syncState) {
+    final key = syncKey(entityType, id);
+    final operation = latest[key];
+    if (inFlight.contains(key)) return SyncItemState.syncing;
+    if (operation?.failure != null) return SyncItemState.needsAttention;
+    return operation == null && syncState == SyncStates.synced
+        ? SyncItemState.synced
+        : SyncItemState.savedOnDevice;
+  }
+
+  final entries = await db.select(db.memoryEntries).get();
+  final perspectives = await db.select(db.perspectives).join([
+    innerJoin(db.dayPages, db.dayPages.id.equalsExp(db.perspectives.dayId)),
+  ]).get();
+  final failures = operations
+      .where(
+        (op) =>
+            op.operation == 'delete' ||
+            op == latest[syncKey(op.entityType, op.entityId)],
+      )
+      .map((op) => op.failure)
+      .nonNulls;
+
+  return SyncOverview(
+    entries: {
+      for (final row in entries)
+        row.id: stateOf(EntriesRepository.entityType, row.id, row.syncState),
+    },
+    perspectives: {
+      for (final row in perspectives)
+        (
+          row.readTable(db.dayPages).localDate,
+          row.readTable(db.perspectives).authorId,
+        ): stateOf(
+          EntriesRepository.perspectiveEntityType,
+          row.readTable(db.perspectives).id,
+          row.readTable(db.perspectives).syncState,
+        ),
+    },
+    failure: failures.isEmpty
+        ? null
+        : AppErrorCode.fromBackendCode(failures.first),
+  );
+}

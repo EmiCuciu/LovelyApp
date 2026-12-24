@@ -7,6 +7,8 @@ enum AppErrorCode {
   alreadyInCouple('already_in_couple'),
   notAMember('not_a_member'),
   notAuthenticated('not_authenticated'),
+  permissionDenied('permission_denied'),
+  invalidData('invalid_data'),
   unknown('unknown');
 
   const AppErrorCode(this.backendCode);

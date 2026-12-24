@@ -87,6 +87,23 @@ void main() {
       expect(mapped.code, AppErrorCode.unknown);
     });
 
+    test('maps refusals and invalid data by SQLSTATE', () {
+      const cases = {
+        '42501': AppErrorCode.permissionDenied,
+        '23514': AppErrorCode.invalidData,
+        '22P02': AppErrorCode.invalidData,
+        'PGRST202': AppErrorCode.unknown,
+        '40001': AppErrorCode.unknown,
+      };
+      for (final entry in cases.entries) {
+        final mapped = mapSupabaseError(
+          PostgrestException(message: 'other', code: entry.key),
+        );
+
+        expect(mapped.code, entry.value, reason: entry.key);
+      }
+    });
+
     test('maps non-postgres failures to unknown and keeps the cause', () {
       final cause = StateError('offline');
 

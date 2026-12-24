@@ -6,6 +6,7 @@ import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/ui/sync_state_label.dart';
 
 import 'test_support.dart';
 
@@ -37,6 +38,13 @@ Future<void> _pumpMemories(
   final data = AppData(
     locale: locale,
     welcomeSeen: true,
+    perspectives: const [
+      Perspective(
+        day: '2026-06-01',
+        authorId: localProfileId,
+        body: 'Picnic by the lake',
+      ),
+    ],
     entries: [
       _entry('mine', 'Ciorbă în oraș'),
       _entry(
@@ -116,6 +124,19 @@ void main() {
 
     expect(find.text('Ciorbă în oraș'), findsNothing);
     expect(find.text('No memories match your search.'), findsOneWidget);
+  });
+
+  testWidgets('a perspective result shows its own sync state', (tester) async {
+    await _pumpMemories(tester);
+
+    await tester.enterText(find.byType(TextField), 'picnic');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Picnic by the lake'), findsOneWidget);
+    expect(
+      tester.widget<SyncStateLabel>(find.byType(SyncStateLabel)).perspective,
+      ('2026-06-01', localProfileId),
+    );
   });
 
   testWidgets('filters are translated to Romanian', (tester) async {

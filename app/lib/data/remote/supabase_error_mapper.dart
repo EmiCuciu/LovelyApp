@@ -4,6 +4,8 @@ import '../../core/app_error.dart';
 
 const _expiredTokenPostgrestCode = 'PGRST301';
 const _rejectedSessionStatusCodes = {'401', '403'};
+const _insufficientPrivilegeCode = '42501';
+const _invalidDataCodeClasses = {'22', '23'};
 
 /// Translates a failure from the Supabase client into an [AppException].
 ///
@@ -18,8 +20,9 @@ AppException mapSupabaseError(Object error) {
     if (error.code == _expiredTokenPostgrestCode) {
       return AppException(AppErrorCode.notAuthenticated, cause: error);
     }
+    final code = AppErrorCode.fromBackendCode(error.message);
     return AppException(
-      AppErrorCode.fromBackendCode(error.message),
+      code == AppErrorCode.unknown ? _codeFromSqlState(error.code) : code,
       cause: error,
     );
   }
@@ -27,6 +30,17 @@ AppException mapSupabaseError(Object error) {
     return AppException(AppErrorCode.notAuthenticated, cause: error);
   }
   return AppException(AppErrorCode.unknown, cause: error);
+}
+
+AppErrorCode _codeFromSqlState(String? sqlState) {
+  if (sqlState == _insufficientPrivilegeCode) {
+    return AppErrorCode.permissionDenied;
+  }
+  final isInvalidData =
+      sqlState != null &&
+      sqlState.length == 5 &&
+      _invalidDataCodeClasses.contains(sqlState.substring(0, 2));
+  return isInvalidData ? AppErrorCode.invalidData : AppErrorCode.unknown;
 }
 
 bool _isRejectedSession(AuthException error) =>

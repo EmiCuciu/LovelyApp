@@ -173,3 +173,19 @@ The earlier `drift_dev` SDK pin conflict is gone: `pubspec.lock` resolves `analy
 ## Open decisions (need owner choice later)
 
 None. Every V1 owner decision is recorded above; setup-time values (support mailbox, free hostname, SMTP path) are implementation details for #14, #46 and #48.
+
+## 2026-12-24 — Outbox push (issue #19)
+
+- The push worker (`app/lib/data/sync/`) reads the current row for each queued entity, so several edits are sent once and the newest content wins. Rows are removed only after the server answers; every call is safe to repeat.
+- Writes go through `push_entry`, `push_perspective` and `purge_entry` (migrations `0008_sync_push.sql` and `0009_milestone_recurrence_monthly.sql`, the latter adding `monthly` to the server recurrence enum). Titles and recurrence live in `entry_bodies`, behind the same RLS boundary as the text; only shared milestones get a `milestones` row, and a tombstoned row has a blank title. "Delete forever" leaves a server tombstone and removes the body.
+- SQLSTATE 42501, 22xxx and 23xxx park the operation as *Needs attention* (schema v4 columns `failure`, `next_attempt_at`); other errors retry with exponential backoff and jitter.
+- A seeded or keyed demo row is sent only once it holds a user-written body, title or photo, and demo body text is never sent; once sent, later edits are always pushed (`was_pushed`). A local id that is not a UUID is sent as `serverEntityId(localId, session)` (unique per couple and author), which pull (#20) has to apply too.
+- The queue is ordered by insertion (`rowid`). Resetting the app keeps pending purges.
+- Pull (#20) must skip rows for which `SyncQueueRepository.hasPending` is true.
+- Photos are not uploaded yet: their media operations stay queued and their entry is not labelled *Synced*.
+
+## 2026-12-24 — Backups (#49)
+
+- Weekly backup runs from Windows Task Scheduler on the owner's PC (`ops/backup/`), not from GitHub Actions: no production credentials or backup files leave the owner's machine through CI.
+- Archives are encrypted with `age` to the owner's public key; the private key is needed only for restore.
+- Procedure, retention and the restore drill: `docs/BACKUP.md`.
