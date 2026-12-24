@@ -79,6 +79,12 @@ class _FakeGateway extends SupabaseGateway {
     String userId,
     Map<String, dynamic> values,
   ) async => calls.add(('profile $userId', values));
+
+  @override
+  Future<void> updateCouple(
+    String coupleId,
+    Map<String, dynamic> values,
+  ) async => calls.add(('couple $coupleId', values));
 }
 
 const _session = SyncSession(userId: testUserId, coupleId: testCoupleId);
@@ -102,6 +108,33 @@ void main() {
 
     gateway.userId = null;
     expect(await remote.session(), isNull);
+  });
+
+  test('milestones and the anniversary use their own server paths', () async {
+    await remote.push(
+      MilestoneUpsert(
+        'milestone-1',
+        title: 'title',
+        localDate: '2024-02-29',
+        recurrence: 'yearly',
+        createdAt: DateTime.utc(2024, 2, 29),
+        deletedAt: null,
+      ),
+      _session,
+    );
+    await remote.push(const MilestonePurge('milestone-1'), _session);
+    await remote.push(
+      const CoupleUpsert(testCoupleId, anniversaryDate: '2024-02-29'),
+      _session,
+    );
+
+    expect(gateway.calls.map((call) => call.$1), [
+      'push_milestone',
+      'purge_milestone',
+      'couple $testCoupleId',
+    ]);
+    expect(gateway.calls.first.$2, containsPair('p_couple_id', testCoupleId));
+    expect(gateway.calls.last.$2, {'anniversary_date': '2024-02-29'});
   });
 
   test('an entry goes with its body in one call', () async {

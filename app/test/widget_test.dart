@@ -325,8 +325,8 @@ void main() {
       ],
     );
 
-    final path = await saveExportFile(data.encode(), data);
-    final archive = ZipDecoder().decodeBytes(File(path).readAsBytesSync());
+    final path = await saveExportFile(data.encode(), data, false);
+    final archive = ZipDecoder().decodeBytes(File(path!).readAsBytesSync());
     final files = {for (final file in archive.files) file.name: file};
 
     expect(
@@ -352,4 +352,7 @@ class _ExportPathProvider extends PathProviderPlatform {
 
   @override
   Future<String?> getApplicationDocumentsPath() async => path;
+
+  @override
+  Future<String?> getTemporaryPath() async => path;
 }

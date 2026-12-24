@@ -5,14 +5,12 @@ import '../app_state.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_remote.dart';
 import 'outbox_reader.dart';
-
-const _milestoneType = 'milestone';
-const _coupleType = 'couple';
 
 class InboxResult {
   const InboxResult({required this.changed, this.heldBack});
@@ -161,7 +159,7 @@ class InboxWriter {
   ) => _db.transaction(() async {
     final queued = {
       ...await _queued(EntriesRepository.entityType),
-      ...await _queued(_milestoneType),
+      ...await _queued(EntriesRepository.milestoneEntityType),
     };
     final aliases = await _aliases(session);
     var changed = false;
@@ -222,7 +220,8 @@ class InboxWriter {
   }
 
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
-    if ((await _queued(_coupleType)).contains(localCoupleId)) return false;
+    final queued = await _queued(CoupleProfileRepository.entityType);
+    if (queued.contains(localCoupleId)) return false;
     final existing = await (_db.select(
       _db.couples,
     )..where((t) => t.id.equals(localCoupleId))).getSingleOrNull();

@@ -158,6 +158,9 @@ class SupabaseGateway {
     'couples': 'id',
   };
 
+  Future<void> updateCouple(String coupleId, Map<String, dynamic> values) =>
+      _client.from('couples').update(values).eq('id', coupleId);
+
   /// Calls the Postgres function [name] and returns its result.
   Future<Object?> rpc(String name, {Map<String, dynamic>? params}) =>
       _client.rpc(name, params: params);

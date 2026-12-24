@@ -167,6 +167,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capsuleMessage => 'Capsule message';
 
   @override
+  String get once => 'once';
+
+  @override
+  String get anniversaryLabel => 'Anniversary';
+
+  @override
+  String get anniversaryNotSet => 'Set the date';
+
+  @override
+  String get anniversaryRemove => 'Remove';
+
+  @override
+  String reminderDaysBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days before',
+      one: '1 day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get milestoneTitle => 'Milestone title';
 
   @override
@@ -553,7 +576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keyLossWarning =>
-      'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.';
+      'Your private key for this device was lost, so the local cache was reset. Memories already sent to the server are still there, but this version of the app cannot download them again yet. Anything not yet sent is gone.';
 
   @override
   String get pressBackAgainToExit => 'Press back again to exit';

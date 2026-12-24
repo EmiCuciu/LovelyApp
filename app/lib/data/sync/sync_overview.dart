@@ -32,7 +32,12 @@ Future<SyncOverview> loadSyncOverview(
   };
 
   SyncItemState stateOf(String entityType, String id, String syncState) {
-    final key = syncKey(entityType, id);
+    var key = syncKey(entityType, id);
+    final milestoneKey = syncKey(EntriesRepository.milestoneEntityType, id);
+    if (entityType == EntriesRepository.entityType &&
+        latest.containsKey(milestoneKey)) {
+      key = milestoneKey;
+    }
     final operation = latest[key];
     if (inFlight.contains(key)) return SyncItemState.syncing;
     if (operation?.failure != null) return SyncItemState.needsAttention;
@@ -42,6 +47,7 @@ Future<SyncOverview> loadSyncOverview(
   }
 
   final entries = await db.select(db.memoryEntries).get();
+  final milestones = await db.select(db.milestones).get();
   final perspectives = await db.select(db.perspectives).join([
     innerJoin(db.dayPages, db.dayPages.id.equalsExp(db.perspectives.dayId)),
   ]).get();
@@ -56,6 +62,8 @@ Future<SyncOverview> loadSyncOverview(
 
   return SyncOverview(
     entries: {
+      for (final row in milestones)
+        row.id: stateOf(EntriesRepository.entityType, row.id, row.syncState),
       for (final row in entries)
         row.id: stateOf(EntriesRepository.entityType, row.id, row.syncState),
     },

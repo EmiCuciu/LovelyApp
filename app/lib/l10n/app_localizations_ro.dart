@@ -167,6 +167,30 @@ class AppLocalizationsRo extends AppLocalizations {
   String get capsuleMessage => 'Mesaj pentru capsulă';
 
   @override
+  String get once => 'o singură dată';
+
+  @override
+  String get anniversaryLabel => 'Aniversare';
+
+  @override
+  String get anniversaryNotSet => 'Alege data';
+
+  @override
+  String get anniversaryRemove => 'Elimină';
+
+  @override
+  String reminderDaysBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cu $count de zile înainte',
+      few: 'Cu $count zile înainte',
+      one: 'Cu 1 zi înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get milestoneTitle => 'Titlul evenimentului';
 
   @override
@@ -557,7 +581,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get keyLossWarning =>
-      'Cheia privată de pe acest dispozitiv s-a pierdut, așa că memoria locală a fost resetată. Amintirile sincronizate se vor descărca din nou, dar tot ce nu a fost trimis încă pe server s-a pierdut.';
+      'Cheia privată de pe acest dispozitiv s-a pierdut, așa că memoria locală a fost resetată. Amintirile deja trimise pe server sunt încă acolo, dar această versiune a aplicației nu le poate descărca din nou deocamdată. Tot ce nu a fost trimis s-a pierdut.';
 
   @override
   String get pressBackAgainToExit => 'Apasă din nou înapoi pentru a ieși';

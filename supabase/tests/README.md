@@ -25,6 +25,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0007_couple_timezone_reveal_test.sql` — couple-local capsule reveal date helper around midnight and DST boundaries (`Europe/Bucharest`, `America/New_York`), timezone validation and `create_couple` timezone defaults.
 - `supabase/tests/0008_keepalive_test.sql` — the `keepalive` RPC used by the scheduled keep-alive workflow is callable by `anon` without definer rights.
 - `supabase/tests/0010_sync_pull_test.sql` — purge marker that later pushes cannot undo, milestone flag on private entries, the realtime publication (never `entry_bodies`), pull visibility for the partner and the couple signal when an entry is hidden.
+- `supabase/tests/0014_shared_milestones_test.sql` — either partner edits, trashes and purges a shared milestone, outsiders cannot, a private or purged milestone cannot be republished.
 
 ## Manual checks (TEST project only, optional)
 

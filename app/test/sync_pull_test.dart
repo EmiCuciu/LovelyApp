@@ -106,6 +106,16 @@ void main() {
   Future<MemoryEntry?> entry(String id, [EntriesRepository? from]) async =>
       (await (from ?? entries).all()).where((e) => e.id == id).firstOrNull;
 
+  Future<void> park(String entityType, String entityId) async {
+    final outbox = SyncQueueRepository(db);
+    final operation = await outbox.enqueue(
+      entityType: entityType,
+      entityId: entityId,
+      operation: 'upsert',
+    );
+    await outbox.recordFailure(operation.id, failure: 'permission_denied');
+  }
+
   setUp(() async {
     db = await openMemoryDatabase();
     remote = FakeRemote();
@@ -491,9 +501,7 @@ void main() {
 
     test('a queued milestone change is not overwritten', () async {
       await ownMilestone();
-      await SyncQueueRepository(
-        db,
-      ).enqueue(entityType: 'milestone', entityId: _first, operation: 'upsert');
+      await park('milestone', _first);
       remote.remoteMilestones[_first] = _milestone(_first);
 
       await engineFor(db).pull();
@@ -514,11 +522,7 @@ void main() {
       '2024-05-01',
     );
 
-    await SyncQueueRepository(db).enqueue(
-      entityType: 'couple',
-      entityId: localCoupleId,
-      operation: 'upsert',
-    );
+    await park('couple', localCoupleId);
     remote.remoteCouple = const RemoteCouple(timezone: 'UTC');
     await engine.pull();
 

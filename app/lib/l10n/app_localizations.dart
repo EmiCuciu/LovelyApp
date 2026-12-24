@@ -404,6 +404,36 @@ abstract class AppLocalizations {
   /// **'Capsule message'**
   String get capsuleMessage;
 
+  /// No description provided for @once.
+  ///
+  /// In en, this message translates to:
+  /// **'once'**
+  String get once;
+
+  /// No description provided for @anniversaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Anniversary'**
+  String get anniversaryLabel;
+
+  /// No description provided for @anniversaryNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the date'**
+  String get anniversaryNotSet;
+
+  /// No description provided for @anniversaryRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get anniversaryRemove;
+
+  /// No description provided for @reminderDaysBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day before} other{{count} days before}}'**
+  String reminderDaysBefore(int count);
+
   /// No description provided for @milestoneTitle.
   ///
   /// In en, this message translates to:
@@ -1097,7 +1127,7 @@ abstract class AppLocalizations {
   /// No description provided for @keyLossWarning.
   ///
   /// In en, this message translates to:
-  /// **'Your private key for this device was lost, so the local cache was reset. Synced memories will download again, but anything not yet sent to the server is gone.'**
+  /// **'Your private key for this device was lost, so the local cache was reset. Memories already sent to the server are still there, but this version of the app cannot download them again yet. Anything not yet sent is gone.'**
   String get keyLossWarning;
 
   /// No description provided for @pressBackAgainToExit.

@@ -33,15 +33,22 @@ class EntriesRepository {
   static const entityType = 'memory_entry';
   static const perspectiveEntityType = 'perspective';
   static const mediaEntityType = 'media_attachment';
+  static const milestoneEntityType = 'milestone';
 
   /// Every entry, including trashed ones, oldest first.
-  Future<List<MemoryEntry>> all() => _queryEntries(null);
+  Future<List<MemoryEntry>> all() async => [
+    ...await _queryEntries(null),
+    ...await _milestonesWithoutEntry(null),
+  ];
 
   /// The entries with the given ids, in insertion order.
-  Future<List<MemoryEntry>> byIds(Iterable<String> ids) {
-    final list = ids.toList();
-    if (list.isEmpty) return Future.value(const []);
-    return _queryEntries(_db.memoryEntries.id.isIn(list));
+  Future<List<MemoryEntry>> byIds(Iterable<String> ids) async {
+    final list = ids.toSet();
+    if (list.isEmpty) return const [];
+    return [
+      ...await _queryEntries(_db.memoryEntries.id.isIn(list)),
+      ...await _milestonesWithoutEntry(list),
+    ];
   }
 
   /// Inserts or updates [entry] together with its body, photos and milestone
@@ -49,9 +56,15 @@ class EntriesRepository {
   Future<void> save(MemoryEntry entry, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
+      final stored = await _entryRow(entry.id);
+      if (stored == null && await _milestoneRow(entry.id) != null) {
+        await _writeMilestone(entry, stamp);
+        await _enqueueMilestone(entry.id, 'upsert', stamp);
+        return;
+      }
       final revision = await _writeEntry(entry, stamp);
       await _replaceMedia(entry, stamp);
-      await _writeMilestone(entry, stamp, revision);
+      await _writeMilestone(entry, stamp);
       await _sync.enqueue(
         entityType: entityType,
         entityId: entry.id,
@@ -59,21 +72,18 @@ class EntriesRepository {
         payload: jsonEncode({'revision': revision}),
         now: stamp,
       );
+      if (entry.kind == EntryKind.milestone &&
+          entry.visibility == Visibility.shared &&
+          entry.authorId != localProfileId) {
+        await _enqueueMilestone(entry.id, 'upsert', stamp);
+      }
     });
   }
 
   /// Removes an entry and everything that belongs to it, forever.
   Future<void> deleteForever(String id, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
-    await _db.transaction(() async {
-      await removeRows(id);
-      await _sync.enqueue(
-        entityType: entityType,
-        entityId: id,
-        operation: 'delete',
-        now: stamp,
-      );
-    });
+    await deleteForeverAll([id], now: stamp);
   }
 
   /// Removes several entries in one transaction, used by "empty trash".
@@ -81,6 +91,9 @@ class EntriesRepository {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       for (final id in ids) {
+        final sharedMilestone =
+            await _milestoneRow(id) != null &&
+            (await _entryRow(id))?.authorId != localProfileId;
         await removeRows(id);
         await _sync.enqueue(
           entityType: entityType,
@@ -88,6 +101,7 @@ class EntriesRepository {
           operation: 'delete',
           now: stamp,
         );
+        if (sharedMilestone) await _enqueueMilestone(id, 'delete', stamp);
       }
     });
   }
@@ -99,13 +113,16 @@ class EntriesRepository {
   Future<void> purgeTrash(DateTime cutoff) async {
     final cutoffUtc = cutoff.toUtc();
     await _db.transaction(() async {
-      final trashed = await (_db.select(
-        _db.memoryEntries,
-      )..where((t) => t.deletedAt.isNotNull())).get();
-      final expired = trashed.where(
-        (row) => !row.deletedAt!.isAfter(cutoffUtc),
-      );
-      await deleteForeverAll(expired.map((row) => row.id));
+      final deletedAt = {
+        for (final row in await _db.select(_db.memoryEntries).get())
+          row.id: row.deletedAt,
+        for (final row in await _db.select(_db.milestones).get())
+          row.id: row.deletedAt,
+      };
+      await deleteForeverAll([
+        for (final MapEntry(:key, :value) in deletedAt.entries)
+          if (value != null && !value.isAfter(cutoffUtc)) key,
+      ]);
     });
   }
 
@@ -225,11 +242,39 @@ class EntriesRepository {
           entry: row.readTable(_db.memoryEntries),
           day: row.readTable(_db.dayPages),
           body: row.readTableOrNull(_db.entryBodies)?.body ?? '',
-          isMilestone: row.readTableOrNull(_db.milestones) != null,
+          milestone: row.readTableOrNull(_db.milestones),
           media: media[row.readTable(_db.memoryEntries).id] ?? const [],
         ),
     ];
   }
+
+  Future<List<MemoryEntry>> _milestonesWithoutEntry(Set<String>? ids) async {
+    final query = _db.select(_db.milestones).join([
+      leftOuterJoin(
+        _db.memoryEntries,
+        _db.memoryEntries.id.equalsExp(_db.milestones.id),
+      ),
+    ])..where(_db.memoryEntries.id.isNull());
+    if (ids != null) query.where(_db.milestones.id.isIn(ids));
+    query.orderBy([
+      OrderingTerm.asc(_db.milestones.createdAt),
+      OrderingTerm.asc(_db.milestones.id),
+    ]);
+    return [
+      for (final row in await query.get())
+        _fromMilestone(row.readTable(_db.milestones)),
+    ];
+  }
+
+  MemoryEntry _fromMilestone(MilestoneRow row) => MemoryEntry(
+    id: row.id,
+    day: row.localDate,
+    kind: EntryKind.milestone,
+    title: row.title,
+    recurrence: row.recurrence,
+    createdAt: row.createdAt,
+    deletedAt: row.deletedAt,
+  );
 
   Future<Map<String, List<MediaAttachmentRow>>> _mediaByEntry() async {
     final rows = await (_db.select(
@@ -248,21 +293,23 @@ class EntriesRepository {
     required MemoryEntryRow entry,
     required DayPageRow day,
     required String body,
-    required bool isMilestone,
+    required MilestoneRow? milestone,
     required List<MediaAttachmentRow> media,
   }) => MemoryEntry(
     id: entry.id,
-    day: day.localDate,
+    day: milestone?.localDate ?? day.localDate,
     authorId: entry.authorId,
-    kind: isMilestone ? EntryKind.milestone : entry.kind,
+    kind: milestone != null ? EntryKind.milestone : entry.kind,
     visibility: entry.visibility,
     body: body,
     bodyKey: entry.bodyKey,
-    title: entry.title,
-    titleKey: entry.titleKey,
+    title: milestone?.title ?? entry.title,
+    titleKey: milestone == null || milestone.title == entry.title
+        ? entry.titleKey
+        : null,
     revealDate: entry.revealDate,
     capsuleVisibleToPartner: entry.capsuleVisibleToPartner,
-    recurrence: entry.recurrence,
+    recurrence: milestone?.recurrence ?? entry.recurrence,
     photos: [
       for (final row in media)
         if (row.localBase64 != null) row.localBase64!,
@@ -272,8 +319,24 @@ class EntriesRepository {
         if (row.remoteUrl != null) row.remoteUrl!,
     ],
     createdAt: entry.createdAt,
-    deletedAt: entry.deletedAt,
+    deletedAt: milestone != null ? milestone.deletedAt : entry.deletedAt,
   );
+
+  Future<MemoryEntryRow?> _entryRow(String id) => (_db.select(
+    _db.memoryEntries,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<MilestoneRow?> _milestoneRow(String id) => (_db.select(
+    _db.milestones,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<void> _enqueueMilestone(String id, String operation, DateTime stamp) =>
+      _sync.enqueue(
+        entityType: milestoneEntityType,
+        entityId: id,
+        operation: operation,
+        now: stamp,
+      );
 
   Future<int> _writeEntry(MemoryEntry entry, DateTime stamp) async {
     final dayId = await _days.ensureDay(entry.day, now: stamp);
@@ -438,20 +501,14 @@ class EntriesRepository {
   }
 
   /// Keeps the `milestones` projection in step with the entry.
-  Future<void> _writeMilestone(
-    MemoryEntry entry,
-    DateTime stamp,
-    int revision,
-  ) async {
+  Future<void> _writeMilestone(MemoryEntry entry, DateTime stamp) async {
     if (entry.kind != EntryKind.milestone) {
       await (_db.delete(
         _db.milestones,
       )..where((t) => t.id.equals(entry.id))).go();
       return;
     }
-    final existing = await (_db.select(
-      _db.milestones,
-    )..where((t) => t.id.equals(entry.id))).getSingleOrNull();
+    final existing = await _milestoneRow(entry.id);
     await _db
         .into(_db.milestones)
         .insertOnConflictUpdate(
@@ -459,7 +516,7 @@ class EntriesRepository {
             id: entry.id,
             createdAt: existing?.createdAt ?? entry.createdAt.toUtc(),
             updatedAt: stamp,
-            revision: Value(revision),
+            revision: Value((existing?.revision ?? 0) + 1),
             deletedAt: Value(entry.deletedAt?.toUtc()),
             syncState: const Value(SyncStates.pending),
             coupleId: localCoupleId,
