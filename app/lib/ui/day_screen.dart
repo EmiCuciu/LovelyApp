@@ -68,8 +68,10 @@ class DayDetail extends ConsumerWidget {
     final partnerProfile = ref.watch(partnerProfileProvider);
     final profiles = ref.watch(profilesProvider);
     final note = entries.where((e) => e.kind == EntryKind.note).toList();
-    final milestone = entries
-        .where((e) => e.kind == EntryKind.milestone)
+    final date = DateTime.parse(day);
+    final milestone = ref
+        .watch(milestoneProvider)
+        .where((e) => occursOn(e, date))
         .toList();
     final photos = <({String? data, String? url})>[];
     final access = ref.watch(entryAccessProvider);
@@ -153,7 +155,9 @@ class DayDetail extends ConsumerWidget {
                 label: Text(l10n.milestoneBanner),
                 backgroundColor: scheme.secondaryContainer,
               ),
-            for (final entry in milestone) SyncStateLabel.entry(entry.id),
+            for (final entry in milestone)
+              if (entry.id != anniversaryMilestoneId)
+                SyncStateLabel.entry(entry.id),
           ],
         ),
         const SizedBox(height: 20),

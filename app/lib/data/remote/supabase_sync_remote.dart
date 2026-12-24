@@ -3,8 +3,8 @@ import '../repositories/sync_remote.dart';
 import 'supabase_error_mapper.dart';
 import 'supabase_gateway.dart';
 
-/// [SyncRemote] over the `push_entry`, `push_perspective` and `purge_entry`
-/// RPCs and the `profiles` table.
+/// [SyncRemote] over the push and purge RPCs and the `profiles` and `couples`
+/// tables.
 class SupabaseSyncRemote implements SyncRemote {
   SupabaseSyncRemote(this._gateway);
 
@@ -61,6 +61,28 @@ class SupabaseSyncRemote implements SyncRemote {
                 'p_reveal_early': mutation.revealedEarly,
               },
             );
+          case MilestoneUpsert():
+            await _gateway.rpc(
+              'push_milestone',
+              params: {
+                'p_id': mutation.id,
+                'p_couple_id': session.coupleId,
+                'p_title': mutation.title,
+                'p_local_date': mutation.localDate,
+                'p_recurrence': mutation.recurrence,
+                'p_created_at': mutation.createdAt.toIso8601String(),
+                'p_deleted_at': mutation.deletedAt?.toIso8601String(),
+              },
+            );
+          case MilestonePurge():
+            await _gateway.rpc(
+              'purge_milestone',
+              params: {'p_id': mutation.id},
+            );
+          case CoupleUpsert():
+            await _gateway.updateCouple(mutation.id, {
+              'anniversary_date': mutation.anniversaryDate,
+            });
           case ProfileUpsert():
             await _gateway.updateProfile(mutation.id, {
               if (mutation.displayName.isNotEmpty)

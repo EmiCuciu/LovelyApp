@@ -167,6 +167,30 @@ class AppLocalizationsRo extends AppLocalizations {
   String get capsuleMessage => 'Mesaj pentru capsulă';
 
   @override
+  String get once => 'o singură dată';
+
+  @override
+  String get anniversaryLabel => 'Aniversare';
+
+  @override
+  String get anniversaryNotSet => 'Alege data';
+
+  @override
+  String get anniversaryRemove => 'Elimină';
+
+  @override
+  String reminderDaysBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cu $count de zile înainte',
+      few: 'Cu $count zile înainte',
+      one: 'Cu 1 zi înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get milestoneTitle => 'Titlul evenimentului';
 
   @override

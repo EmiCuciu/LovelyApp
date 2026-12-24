@@ -6,6 +6,7 @@ import '../../core/memory_access.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import '../repositories/couple_profile_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_remote.dart';
@@ -14,6 +15,8 @@ const pushedEntityTypes = {
   EntriesRepository.entityType,
   EntriesRepository.perspectiveEntityType,
   ProfilesRepository.entityType,
+  EntriesRepository.milestoneEntityType,
+  CoupleProfileRepository.entityType,
 };
 
 String serverEntityId(String localId, SyncSession session) =>
@@ -50,6 +53,14 @@ class OutboxReader {
             operation.entityId,
             session,
           ),
+          EntriesRepository.milestoneEntityType => _milestone(
+            operation,
+            session,
+          ),
+          CoupleProfileRepository.entityType => _couple(
+            operation.entityId,
+            session,
+          ),
           _ => _profile(operation.entityId, session),
         },
       );
@@ -67,6 +78,11 @@ class OutboxReader {
       _db.memoryEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) return const OutboxTask();
+    final milestone = await _milestoneRow(id);
+    if (milestone != null && !isOwnMemory(row.authorId, session.userId)) {
+      return const OutboxTask(syncState: SyncStates.synced);
+    }
+    final title = milestone?.title ?? row.title;
     final stored = await (_db.select(
       _db.entryBodies,
     )..where((t) => t.entryId.equals(id))).getSingleOrNull();
@@ -78,9 +94,9 @@ class OutboxReader {
         ? ''
         : stored?.body ?? '';
     final wroteTitle =
-        row.titleKey == null &&
-        row.title.isNotEmpty &&
-        row.title != seed?.title;
+        (row.titleKey == null || title != row.title) &&
+        title.isNotEmpty &&
+        title != seed?.title;
     final isDemo = seed != null || row.bodyKey != null || row.titleKey != null;
     if (isDemo &&
         !row.wasPushed &&
@@ -96,28 +112,75 @@ class OutboxReader {
     final day = await (_db.select(
       _db.dayPages,
     )..where((t) => t.id.equals(row.dayId))).getSingle();
-    final milestone = await (_db.select(
-      _db.milestones,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return OutboxTask(
       syncState: photos.every((photo) => photo.storagePath != null)
           ? SyncStates.synced
           : SyncStates.local,
       mutation: EntryUpsert(
         serverId,
-        localDate: day.localDate,
+        localDate: milestone?.localDate ?? day.localDate,
         kind: row.kind,
         visibility: row.visibility,
         revealDate: row.revealDate,
         createdAt: row.createdAt,
-        deletedAt: row.deletedAt,
+        deletedAt: milestone != null ? milestone.deletedAt : row.deletedAt,
         body: body,
-        title: row.title,
-        recurrence: row.recurrence,
+        title: title,
+        recurrence: milestone?.recurrence ?? row.recurrence,
         isMilestone: milestone != null,
       ),
     );
   }
+
+  Future<OutboxTask> _milestone(
+    SyncOperation operation,
+    SyncSession session,
+  ) async {
+    final id = operation.entityId;
+    final serverId = serverEntityId(id, session);
+    if (operation.operation == 'delete') {
+      return OutboxTask(mutation: MilestonePurge(serverId));
+    }
+    final row = await _milestoneRow(id);
+    if (row == null) return const OutboxTask();
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (entry != null &&
+        (isOwnMemory(entry.authorId, session.userId) ||
+            entry.visibility != Visibility.shared)) {
+      return const OutboxTask(syncState: SyncStates.synced);
+    }
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: MilestoneUpsert(
+        serverId,
+        title: row.deletedAt == null ? row.title : '',
+        localDate: row.localDate,
+        recurrence: row.recurrence,
+        createdAt: row.createdAt,
+        deletedAt: row.deletedAt,
+      ),
+    );
+  }
+
+  Future<OutboxTask> _couple(String id, SyncSession session) async {
+    final row = await (_db.select(
+      _db.couples,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return const OutboxTask();
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: CoupleUpsert(
+        session.coupleId,
+        anniversaryDate: row.anniversaryDate,
+      ),
+    );
+  }
+
+  Future<MilestoneRow?> _milestoneRow(String id) => (_db.select(
+    _db.milestones,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<OutboxTask> _perspective(String id, SyncSession session) async {
     final row = await (_db.select(
