@@ -438,10 +438,23 @@ class AppLocalizationsRo extends AppLocalizations {
       'Capsulă deschisă (demo). Fotografie dezvăluită.';
 
   @override
+  String get wifiOnlyUploads => 'Încarcă fotografiile doar pe Wi-Fi';
+
+  @override
+  String get wifiOnlyUploadsHint =>
+      'Fotografiile așteaptă o rețea Wi-Fi înainte de încărcare.';
+
+  @override
+  String get photoDescription => 'Descrierea fotografiei';
+
+  @override
+  String get photoDescriptionHint => 'Ce se vede în fotografie?';
+
+  @override
   String get saveFailed => 'Fotografia nu a putut fi salvată';
 
   @override
-  String get photoTooLarge => 'Fotografia e prea mare pentru demo';
+  String get photoTooLarge => 'Fotografia este prea mare';
 
   @override
   String get pickRevealDate => 'Alege o dată de dezvăluire';

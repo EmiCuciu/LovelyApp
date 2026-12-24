@@ -3446,6 +3446,18 @@ class $MediaAttachmentsTable extends MediaAttachments
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3468,6 +3480,7 @@ class $MediaAttachmentsTable extends MediaAttachments
     height,
     checksum,
     position,
+    description,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3584,6 +3597,15 @@ class $MediaAttachmentsTable extends MediaAttachments
         position.isAcceptableOrUnknown(data['position']!, _positionMeta),
       );
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3681,6 +3703,10 @@ class $MediaAttachmentsTable extends MediaAttachments
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
     );
   }
 
@@ -3725,6 +3751,7 @@ class MediaAttachmentRow extends DataClass
   final int? height;
   final String? checksum;
   final int position;
+  final String description;
   const MediaAttachmentRow({
     required this.id,
     required this.createdAt,
@@ -3746,6 +3773,7 @@ class MediaAttachmentRow extends DataClass
     this.height,
     this.checksum,
     required this.position,
+    required this.description,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3806,6 +3834,7 @@ class MediaAttachmentRow extends DataClass
       map['checksum'] = Variable<String>(checksum);
     }
     map['position'] = Variable<int>(position);
+    map['description'] = Variable<String>(description);
     return map;
   }
 
@@ -3855,6 +3884,7 @@ class MediaAttachmentRow extends DataClass
           ? const Value.absent()
           : Value(checksum),
       position: Value(position),
+      description: Value(description),
     );
   }
 
@@ -3884,6 +3914,7 @@ class MediaAttachmentRow extends DataClass
       height: serializer.fromJson<int?>(json['height']),
       checksum: serializer.fromJson<String?>(json['checksum']),
       position: serializer.fromJson<int>(json['position']),
+      description: serializer.fromJson<String>(json['description']),
     );
   }
   @override
@@ -3910,6 +3941,7 @@ class MediaAttachmentRow extends DataClass
       'height': serializer.toJson<int?>(height),
       'checksum': serializer.toJson<String?>(checksum),
       'position': serializer.toJson<int>(position),
+      'description': serializer.toJson<String>(description),
     };
   }
 
@@ -3934,6 +3966,7 @@ class MediaAttachmentRow extends DataClass
     Value<int?> height = const Value.absent(),
     Value<String?> checksum = const Value.absent(),
     int? position,
+    String? description,
   }) => MediaAttachmentRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3955,6 +3988,7 @@ class MediaAttachmentRow extends DataClass
     height: height.present ? height.value : this.height,
     checksum: checksum.present ? checksum.value : this.checksum,
     position: position ?? this.position,
+    description: description ?? this.description,
   );
   MediaAttachmentRow copyWithCompanion(MediaAttachmentsCompanion data) {
     return MediaAttachmentRow(
@@ -3982,6 +4016,9 @@ class MediaAttachmentRow extends DataClass
       height: data.height.present ? data.height.value : this.height,
       checksum: data.checksum.present ? data.checksum.value : this.checksum,
       position: data.position.present ? data.position.value : this.position,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
     );
   }
 
@@ -4007,13 +4044,14 @@ class MediaAttachmentRow extends DataClass
           ..write('width: $width, ')
           ..write('height: $height, ')
           ..write('checksum: $checksum, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdAt,
     updatedAt,
@@ -4034,7 +4072,8 @@ class MediaAttachmentRow extends DataClass
     height,
     checksum,
     position,
-  );
+    description,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4058,7 +4097,8 @@ class MediaAttachmentRow extends DataClass
           other.width == this.width &&
           other.height == this.height &&
           other.checksum == this.checksum &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.description == this.description);
 }
 
 class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
@@ -4082,6 +4122,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
   final Value<int?> height;
   final Value<String?> checksum;
   final Value<int> position;
+  final Value<String> description;
   final Value<int> rowid;
   const MediaAttachmentsCompanion({
     this.id = const Value.absent(),
@@ -4104,6 +4145,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     this.height = const Value.absent(),
     this.checksum = const Value.absent(),
     this.position = const Value.absent(),
+    this.description = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MediaAttachmentsCompanion.insert({
@@ -4127,6 +4169,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     this.height = const Value.absent(),
     this.checksum = const Value.absent(),
     this.position = const Value.absent(),
+    this.description = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -4153,6 +4196,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     Expression<int>? height,
     Expression<String>? checksum,
     Expression<int>? position,
+    Expression<String>? description,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4176,6 +4220,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
       if (height != null) 'height': height,
       if (checksum != null) 'checksum': checksum,
       if (position != null) 'position': position,
+      if (description != null) 'description': description,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4201,6 +4246,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     Value<int?>? height,
     Value<String?>? checksum,
     Value<int>? position,
+    Value<String>? description,
     Value<int>? rowid,
   }) {
     return MediaAttachmentsCompanion(
@@ -4224,6 +4270,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
       height: height ?? this.height,
       checksum: checksum ?? this.checksum,
       position: position ?? this.position,
+      description: description ?? this.description,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4299,6 +4346,9 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4328,6 +4378,381 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
           ..write('height: $height, ')
           ..write('checksum: $checksum, ')
           ..write('position: $position, ')
+          ..write('description: $description, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MediaBlobsTable extends MediaBlobs
+    with TableInfo<$MediaBlobsTable, MediaBlobRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MediaBlobsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaId = GeneratedColumn<String>(
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _variantMeta = const VerificationMeta(
+    'variant',
+  );
+  @override
+  late final GeneratedColumn<String> variant = GeneratedColumn<String>(
+    'variant',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> lastUsedAt =
+      GeneratedColumn<int>(
+        'last_used_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($MediaBlobsTable.$converterlastUsedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    mediaId,
+    variant,
+    bytes,
+    byteSize,
+    lastUsedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'media_blobs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MediaBlobRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('media_id')) {
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaIdMeta);
+    }
+    if (data.containsKey('variant')) {
+      context.handle(
+        _variantMeta,
+        variant.isAcceptableOrUnknown(data['variant']!, _variantMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {mediaId, variant};
+  @override
+  MediaBlobRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MediaBlobRow(
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_id'],
+      )!,
+      variant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}variant'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      lastUsedAt: $MediaBlobsTable.$converterlastUsedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}last_used_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $MediaBlobsTable createAlias(String alias) {
+    return $MediaBlobsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterlastUsedAt =
+      const UtcDateTimeConverter();
+}
+
+class MediaBlobRow extends DataClass implements Insertable<MediaBlobRow> {
+  final String mediaId;
+  final String variant;
+  final Uint8List bytes;
+  final int byteSize;
+  final DateTime lastUsedAt;
+  const MediaBlobRow({
+    required this.mediaId,
+    required this.variant,
+    required this.bytes,
+    required this.byteSize,
+    required this.lastUsedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['media_id'] = Variable<String>(mediaId);
+    map['variant'] = Variable<String>(variant);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    map['byte_size'] = Variable<int>(byteSize);
+    {
+      map['last_used_at'] = Variable<int>(
+        $MediaBlobsTable.$converterlastUsedAt.toSql(lastUsedAt),
+      );
+    }
+    return map;
+  }
+
+  MediaBlobsCompanion toCompanion(bool nullToAbsent) {
+    return MediaBlobsCompanion(
+      mediaId: Value(mediaId),
+      variant: Value(variant),
+      bytes: Value(bytes),
+      byteSize: Value(byteSize),
+      lastUsedAt: Value(lastUsedAt),
+    );
+  }
+
+  factory MediaBlobRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MediaBlobRow(
+      mediaId: serializer.fromJson<String>(json['mediaId']),
+      variant: serializer.fromJson<String>(json['variant']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      lastUsedAt: serializer.fromJson<DateTime>(json['lastUsedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'mediaId': serializer.toJson<String>(mediaId),
+      'variant': serializer.toJson<String>(variant),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'lastUsedAt': serializer.toJson<DateTime>(lastUsedAt),
+    };
+  }
+
+  MediaBlobRow copyWith({
+    String? mediaId,
+    String? variant,
+    Uint8List? bytes,
+    int? byteSize,
+    DateTime? lastUsedAt,
+  }) => MediaBlobRow(
+    mediaId: mediaId ?? this.mediaId,
+    variant: variant ?? this.variant,
+    bytes: bytes ?? this.bytes,
+    byteSize: byteSize ?? this.byteSize,
+    lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+  );
+  MediaBlobRow copyWithCompanion(MediaBlobsCompanion data) {
+    return MediaBlobRow(
+      mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
+      variant: data.variant.present ? data.variant.value : this.variant,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      lastUsedAt: data.lastUsedAt.present
+          ? data.lastUsedAt.value
+          : this.lastUsedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaBlobRow(')
+          ..write('mediaId: $mediaId, ')
+          ..write('variant: $variant, ')
+          ..write('bytes: $bytes, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('lastUsedAt: $lastUsedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    mediaId,
+    variant,
+    $driftBlobEquality.hash(bytes),
+    byteSize,
+    lastUsedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaBlobRow &&
+          other.mediaId == this.mediaId &&
+          other.variant == this.variant &&
+          $driftBlobEquality.equals(other.bytes, this.bytes) &&
+          other.byteSize == this.byteSize &&
+          other.lastUsedAt == this.lastUsedAt);
+}
+
+class MediaBlobsCompanion extends UpdateCompanion<MediaBlobRow> {
+  final Value<String> mediaId;
+  final Value<String> variant;
+  final Value<Uint8List> bytes;
+  final Value<int> byteSize;
+  final Value<DateTime> lastUsedAt;
+  final Value<int> rowid;
+  const MediaBlobsCompanion({
+    this.mediaId = const Value.absent(),
+    this.variant = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MediaBlobsCompanion.insert({
+    required String mediaId,
+    required String variant,
+    required Uint8List bytes,
+    required int byteSize,
+    required DateTime lastUsedAt,
+    this.rowid = const Value.absent(),
+  }) : mediaId = Value(mediaId),
+       variant = Value(variant),
+       bytes = Value(bytes),
+       byteSize = Value(byteSize),
+       lastUsedAt = Value(lastUsedAt);
+  static Insertable<MediaBlobRow> custom({
+    Expression<String>? mediaId,
+    Expression<String>? variant,
+    Expression<Uint8List>? bytes,
+    Expression<int>? byteSize,
+    Expression<int>? lastUsedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (mediaId != null) 'media_id': mediaId,
+      if (variant != null) 'variant': variant,
+      if (bytes != null) 'bytes': bytes,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MediaBlobsCompanion copyWith({
+    Value<String>? mediaId,
+    Value<String>? variant,
+    Value<Uint8List>? bytes,
+    Value<int>? byteSize,
+    Value<DateTime>? lastUsedAt,
+    Value<int>? rowid,
+  }) {
+    return MediaBlobsCompanion(
+      mediaId: mediaId ?? this.mediaId,
+      variant: variant ?? this.variant,
+      bytes: bytes ?? this.bytes,
+      byteSize: byteSize ?? this.byteSize,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (mediaId.present) {
+      map['media_id'] = Variable<String>(mediaId.value);
+    }
+    if (variant.present) {
+      map['variant'] = Variable<String>(variant.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<int>(
+        $MediaBlobsTable.$converterlastUsedAt.toSql(lastUsedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaBlobsCompanion(')
+          ..write('mediaId: $mediaId, ')
+          ..write('variant: $variant, ')
+          ..write('bytes: $bytes, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6537,6 +6962,21 @@ class $LocalSettingsTable extends LocalSettings
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _wifiOnlyUploadsMeta = const VerificationMeta(
+    'wifiOnlyUploads',
+  );
+  @override
+  late final GeneratedColumn<bool> wifiOnlyUploads = GeneratedColumn<bool>(
+    'wifi_only_uploads',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("wifi_only_uploads" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
       GeneratedColumn<int>(
@@ -6558,6 +6998,7 @@ class $LocalSettingsTable extends LocalSettings
     selectedDay,
     notificationSettings,
     notificationTimezone,
+    wifiOnlyUploads,
     updatedAt,
   ];
   @override
@@ -6649,6 +7090,15 @@ class $LocalSettingsTable extends LocalSettings
         ),
       );
     }
+    if (data.containsKey('wifi_only_uploads')) {
+      context.handle(
+        _wifiOnlyUploadsMeta,
+        wifiOnlyUploads.isAcceptableOrUnknown(
+          data['wifi_only_uploads']!,
+          _wifiOnlyUploadsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6698,6 +7148,10 @@ class $LocalSettingsTable extends LocalSettings
         DriftSqlType.string,
         data['${effectivePrefix}notification_timezone'],
       ),
+      wifiOnlyUploads: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}wifi_only_uploads'],
+      )!,
       updatedAt: $LocalSettingsTable.$converterupdatedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -6732,6 +7186,7 @@ class LocalSettingsRow extends DataClass
 
   /// Last known device timezone, used to reschedule on timezone changes.
   final String? notificationTimezone;
+  final bool wifiOnlyUploads;
   final DateTime updatedAt;
   const LocalSettingsRow({
     required this.id,
@@ -6744,6 +7199,7 @@ class LocalSettingsRow extends DataClass
     required this.selectedDay,
     required this.notificationSettings,
     this.notificationTimezone,
+    required this.wifiOnlyUploads,
     required this.updatedAt,
   });
   @override
@@ -6761,6 +7217,7 @@ class LocalSettingsRow extends DataClass
     if (!nullToAbsent || notificationTimezone != null) {
       map['notification_timezone'] = Variable<String>(notificationTimezone);
     }
+    map['wifi_only_uploads'] = Variable<bool>(wifiOnlyUploads);
     {
       map['updated_at'] = Variable<int>(
         $LocalSettingsTable.$converterupdatedAt.toSql(updatedAt),
@@ -6783,6 +7240,7 @@ class LocalSettingsRow extends DataClass
       notificationTimezone: notificationTimezone == null && nullToAbsent
           ? const Value.absent()
           : Value(notificationTimezone),
+      wifiOnlyUploads: Value(wifiOnlyUploads),
       updatedAt: Value(updatedAt),
     );
   }
@@ -6807,6 +7265,7 @@ class LocalSettingsRow extends DataClass
       notificationTimezone: serializer.fromJson<String?>(
         json['notificationTimezone'],
       ),
+      wifiOnlyUploads: serializer.fromJson<bool>(json['wifiOnlyUploads']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -6824,6 +7283,7 @@ class LocalSettingsRow extends DataClass
       'selectedDay': serializer.toJson<int>(selectedDay),
       'notificationSettings': serializer.toJson<String>(notificationSettings),
       'notificationTimezone': serializer.toJson<String?>(notificationTimezone),
+      'wifiOnlyUploads': serializer.toJson<bool>(wifiOnlyUploads),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -6839,6 +7299,7 @@ class LocalSettingsRow extends DataClass
     int? selectedDay,
     String? notificationSettings,
     Value<String?> notificationTimezone = const Value.absent(),
+    bool? wifiOnlyUploads,
     DateTime? updatedAt,
   }) => LocalSettingsRow(
     id: id ?? this.id,
@@ -6853,6 +7314,7 @@ class LocalSettingsRow extends DataClass
     notificationTimezone: notificationTimezone.present
         ? notificationTimezone.value
         : this.notificationTimezone,
+    wifiOnlyUploads: wifiOnlyUploads ?? this.wifiOnlyUploads,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   LocalSettingsRow copyWithCompanion(LocalSettingsCompanion data) {
@@ -6875,6 +7337,9 @@ class LocalSettingsRow extends DataClass
       notificationTimezone: data.notificationTimezone.present
           ? data.notificationTimezone.value
           : this.notificationTimezone,
+      wifiOnlyUploads: data.wifiOnlyUploads.present
+          ? data.wifiOnlyUploads.value
+          : this.wifiOnlyUploads,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -6892,6 +7357,7 @@ class LocalSettingsRow extends DataClass
           ..write('selectedDay: $selectedDay, ')
           ..write('notificationSettings: $notificationSettings, ')
           ..write('notificationTimezone: $notificationTimezone, ')
+          ..write('wifiOnlyUploads: $wifiOnlyUploads, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -6909,6 +7375,7 @@ class LocalSettingsRow extends DataClass
     selectedDay,
     notificationSettings,
     notificationTimezone,
+    wifiOnlyUploads,
     updatedAt,
   );
   @override
@@ -6925,6 +7392,7 @@ class LocalSettingsRow extends DataClass
           other.selectedDay == this.selectedDay &&
           other.notificationSettings == this.notificationSettings &&
           other.notificationTimezone == this.notificationTimezone &&
+          other.wifiOnlyUploads == this.wifiOnlyUploads &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -6939,6 +7407,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
   final Value<int> selectedDay;
   final Value<String> notificationSettings;
   final Value<String?> notificationTimezone;
+  final Value<bool> wifiOnlyUploads;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const LocalSettingsCompanion({
@@ -6952,6 +7421,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     this.selectedDay = const Value.absent(),
     this.notificationSettings = const Value.absent(),
     this.notificationTimezone = const Value.absent(),
+    this.wifiOnlyUploads = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6966,6 +7436,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     required int selectedDay,
     this.notificationSettings = const Value.absent(),
     this.notificationTimezone = const Value.absent(),
+    this.wifiOnlyUploads = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6984,6 +7455,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     Expression<int>? selectedDay,
     Expression<String>? notificationSettings,
     Expression<String>? notificationTimezone,
+    Expression<bool>? wifiOnlyUploads,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -7000,6 +7472,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
         'notification_settings': notificationSettings,
       if (notificationTimezone != null)
         'notification_timezone': notificationTimezone,
+      if (wifiOnlyUploads != null) 'wifi_only_uploads': wifiOnlyUploads,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -7016,6 +7489,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
     Value<int>? selectedDay,
     Value<String>? notificationSettings,
     Value<String?>? notificationTimezone,
+    Value<bool>? wifiOnlyUploads,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -7030,6 +7504,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
       selectedDay: selectedDay ?? this.selectedDay,
       notificationSettings: notificationSettings ?? this.notificationSettings,
       notificationTimezone: notificationTimezone ?? this.notificationTimezone,
+      wifiOnlyUploads: wifiOnlyUploads ?? this.wifiOnlyUploads,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -7072,6 +7547,9 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
         notificationTimezone.value,
       );
     }
+    if (wifiOnlyUploads.present) {
+      map['wifi_only_uploads'] = Variable<bool>(wifiOnlyUploads.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(
         $LocalSettingsTable.$converterupdatedAt.toSql(updatedAt.value),
@@ -7096,6 +7574,7 @@ class LocalSettingsCompanion extends UpdateCompanion<LocalSettingsRow> {
           ..write('selectedDay: $selectedDay, ')
           ..write('notificationSettings: $notificationSettings, ')
           ..write('notificationTimezone: $notificationTimezone, ')
+          ..write('wifiOnlyUploads: $wifiOnlyUploads, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -7754,6 +8233,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MediaAttachmentsTable mediaAttachments = $MediaAttachmentsTable(
     this,
   );
+  late final $MediaBlobsTable mediaBlobs = $MediaBlobsTable(this);
   late final $MilestonesTable milestones = $MilestonesTable(this);
   late final $PerspectivesTable perspectives = $PerspectivesTable(this);
   late final $SyncOperationsTable syncOperations = $SyncOperationsTable(this);
@@ -7772,6 +8252,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     memoryEntries,
     entryBodies,
     mediaAttachments,
+    mediaBlobs,
     milestones,
     perspectives,
     syncOperations,
@@ -9369,6 +9850,7 @@ typedef $$MediaAttachmentsTableCreateCompanionBuilder =
       Value<int?> height,
       Value<String?> checksum,
       Value<int> position,
+      Value<String> description,
       Value<int> rowid,
     });
 typedef $$MediaAttachmentsTableUpdateCompanionBuilder =
@@ -9393,6 +9875,7 @@ typedef $$MediaAttachmentsTableUpdateCompanionBuilder =
       Value<int?> height,
       Value<String?> checksum,
       Value<int> position,
+      Value<String> description,
       Value<int> rowid,
     });
 
@@ -9508,6 +9991,11 @@ class $$MediaAttachmentsTableFilterComposer
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MediaAttachmentsTableOrderingComposer
@@ -9618,6 +10106,11 @@ class $$MediaAttachmentsTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MediaAttachmentsTableAnnotationComposer
@@ -9692,6 +10185,11 @@ class $$MediaAttachmentsTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
 }
 
 class $$MediaAttachmentsTableTableManager
@@ -9751,6 +10249,7 @@ class $$MediaAttachmentsTableTableManager
                 Value<int?> height = const Value.absent(),
                 Value<String?> checksum = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<String> description = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MediaAttachmentsCompanion(
                 id: id,
@@ -9773,6 +10272,7 @@ class $$MediaAttachmentsTableTableManager
                 height: height,
                 checksum: checksum,
                 position: position,
+                description: description,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9797,6 +10297,7 @@ class $$MediaAttachmentsTableTableManager
                 Value<int?> height = const Value.absent(),
                 Value<String?> checksum = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<String> description = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MediaAttachmentsCompanion.insert(
                 id: id,
@@ -9819,6 +10320,7 @@ class $$MediaAttachmentsTableTableManager
                 height: height,
                 checksum: checksum,
                 position: position,
+                description: description,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9848,6 +10350,210 @@ typedef $$MediaAttachmentsTableProcessedTableManager =
         >,
       ),
       MediaAttachmentRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MediaBlobsTableCreateCompanionBuilder =
+    MediaBlobsCompanion Function({
+      required String mediaId,
+      required String variant,
+      required Uint8List bytes,
+      required int byteSize,
+      required DateTime lastUsedAt,
+      Value<int> rowid,
+    });
+typedef $$MediaBlobsTableUpdateCompanionBuilder =
+    MediaBlobsCompanion Function({
+      Value<String> mediaId,
+      Value<String> variant,
+      Value<Uint8List> bytes,
+      Value<int> byteSize,
+      Value<DateTime> lastUsedAt,
+      Value<int> rowid,
+    });
+
+class $$MediaBlobsTableFilterComposer
+    extends Composer<_$AppDatabase, $MediaBlobsTable> {
+  $$MediaBlobsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get mediaId => $composableBuilder(
+    column: $table.mediaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get variant => $composableBuilder(
+    column: $table.variant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get lastUsedAt =>
+      $composableBuilder(
+        column: $table.lastUsedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$MediaBlobsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MediaBlobsTable> {
+  $$MediaBlobsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get mediaId => $composableBuilder(
+    column: $table.mediaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get variant => $composableBuilder(
+    column: $table.variant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MediaBlobsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MediaBlobsTable> {
+  $$MediaBlobsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get mediaId =>
+      $composableBuilder(column: $table.mediaId, builder: (column) => column);
+
+  GeneratedColumn<String> get variant =>
+      $composableBuilder(column: $table.variant, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get lastUsedAt =>
+      $composableBuilder(
+        column: $table.lastUsedAt,
+        builder: (column) => column,
+      );
+}
+
+class $$MediaBlobsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MediaBlobsTable,
+          MediaBlobRow,
+          $$MediaBlobsTableFilterComposer,
+          $$MediaBlobsTableOrderingComposer,
+          $$MediaBlobsTableAnnotationComposer,
+          $$MediaBlobsTableCreateCompanionBuilder,
+          $$MediaBlobsTableUpdateCompanionBuilder,
+          (
+            MediaBlobRow,
+            BaseReferences<_$AppDatabase, $MediaBlobsTable, MediaBlobRow>,
+          ),
+          MediaBlobRow,
+          PrefetchHooks Function()
+        > {
+  $$MediaBlobsTableTableManager(_$AppDatabase db, $MediaBlobsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MediaBlobsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MediaBlobsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MediaBlobsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> mediaId = const Value.absent(),
+                Value<String> variant = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<DateTime> lastUsedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MediaBlobsCompanion(
+                mediaId: mediaId,
+                variant: variant,
+                bytes: bytes,
+                byteSize: byteSize,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String mediaId,
+                required String variant,
+                required Uint8List bytes,
+                required int byteSize,
+                required DateTime lastUsedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MediaBlobsCompanion.insert(
+                mediaId: mediaId,
+                variant: variant,
+                bytes: bytes,
+                byteSize: byteSize,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MediaBlobsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MediaBlobsTable,
+      MediaBlobRow,
+      $$MediaBlobsTableFilterComposer,
+      $$MediaBlobsTableOrderingComposer,
+      $$MediaBlobsTableAnnotationComposer,
+      $$MediaBlobsTableCreateCompanionBuilder,
+      $$MediaBlobsTableUpdateCompanionBuilder,
+      (
+        MediaBlobRow,
+        BaseReferences<_$AppDatabase, $MediaBlobsTable, MediaBlobRow>,
+      ),
+      MediaBlobRow,
       PrefetchHooks Function()
     >;
 typedef $$MilestonesTableCreateCompanionBuilder =
@@ -10869,6 +11575,7 @@ typedef $$LocalSettingsTableCreateCompanionBuilder =
       required int selectedDay,
       Value<String> notificationSettings,
       Value<String?> notificationTimezone,
+      Value<bool> wifiOnlyUploads,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -10884,6 +11591,7 @@ typedef $$LocalSettingsTableUpdateCompanionBuilder =
       Value<int> selectedDay,
       Value<String> notificationSettings,
       Value<String?> notificationTimezone,
+      Value<bool> wifiOnlyUploads,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -10944,6 +11652,11 @@ class $$LocalSettingsTableFilterComposer
 
   ColumnFilters<String> get notificationTimezone => $composableBuilder(
     column: $table.notificationTimezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get wifiOnlyUploads => $composableBuilder(
+    column: $table.wifiOnlyUploads,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11013,6 +11726,11 @@ class $$LocalSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get wifiOnlyUploads => $composableBuilder(
+    column: $table.wifiOnlyUploads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -11066,6 +11784,11 @@ class $$LocalSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get wifiOnlyUploads => $composableBuilder(
+    column: $table.wifiOnlyUploads,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -11115,6 +11838,7 @@ class $$LocalSettingsTableTableManager
                 Value<int> selectedDay = const Value.absent(),
                 Value<String> notificationSettings = const Value.absent(),
                 Value<String?> notificationTimezone = const Value.absent(),
+                Value<bool> wifiOnlyUploads = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalSettingsCompanion(
@@ -11128,6 +11852,7 @@ class $$LocalSettingsTableTableManager
                 selectedDay: selectedDay,
                 notificationSettings: notificationSettings,
                 notificationTimezone: notificationTimezone,
+                wifiOnlyUploads: wifiOnlyUploads,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -11143,6 +11868,7 @@ class $$LocalSettingsTableTableManager
                 required int selectedDay,
                 Value<String> notificationSettings = const Value.absent(),
                 Value<String?> notificationTimezone = const Value.absent(),
+                Value<bool> wifiOnlyUploads = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => LocalSettingsCompanion.insert(
@@ -11156,6 +11882,7 @@ class $$LocalSettingsTableTableManager
                 selectedDay: selectedDay,
                 notificationSettings: notificationSettings,
                 notificationTimezone: notificationTimezone,
+                wifiOnlyUploads: wifiOnlyUploads,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -11632,6 +12359,8 @@ class $AppDatabaseManager {
       $$EntryBodiesTableTableManager(_db, _db.entryBodies);
   $$MediaAttachmentsTableTableManager get mediaAttachments =>
       $$MediaAttachmentsTableTableManager(_db, _db.mediaAttachments);
+  $$MediaBlobsTableTableManager get mediaBlobs =>
+      $$MediaBlobsTableTableManager(_db, _db.mediaBlobs);
   $$MilestonesTableTableManager get milestones =>
       $$MilestonesTableTableManager(_db, _db.milestones);
   $$PerspectivesTableTableManager get perspectives =>

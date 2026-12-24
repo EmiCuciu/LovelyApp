@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart';
 import '../../core/app_error.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
+import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/settings_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
@@ -41,7 +43,10 @@ class SyncEngine {
     DateTime Function() clock = DateTime.now,
     Random? random,
     Future<void> Function(bool changed)? onPulled,
+    MediaLibrary? media,
   }) : _db = database,
+       _media = media ?? MediaLibrary(database, remote: remote),
+       _settings = SettingsRepository(database),
        _remote = remote,
        _connectivity = connectivity,
        _clock = clock,
@@ -54,8 +59,10 @@ class SyncEngine {
          config: config,
          clock: clock,
        ),
-       _outbox = SyncQueueRepository(database),
-       _reader = OutboxReader(database);
+       _outbox = SyncQueueRepository(database);
+
+  final MediaLibrary _media;
+  final SettingsRepository _settings;
 
   final AppDatabase _db;
   final SyncRemote _remote;
@@ -64,7 +71,7 @@ class SyncEngine {
   final DateTime Function() _clock;
   final Random _random;
   final SyncQueueRepository _outbox;
-  final OutboxReader _reader;
+  late final _reader = OutboxReader(_db, _media);
   final SyncPull _pull;
   final Future<void> Function(bool changed)? _onPulled;
   final SyncAccount _account;
@@ -171,7 +178,8 @@ class SyncEngine {
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
     if (session == null || !await _account.claim(session)) {
-      return _unsubscribe();
+      _unsubscribe();
+      return _media.clearCache();
     }
     _subscribe(session);
     _pullRequested = false;
@@ -210,7 +218,13 @@ class SyncEngine {
           )
           .add(operation);
     }
-    return grouped.values.map(_upToFirstDelete).toList();
+    final groups = grouped.values.map(_upToFirstDelete).toList();
+    bool isMedia(List<SyncOperation> group) =>
+        group.first.entityType == EntriesRepository.mediaEntityType;
+    return [
+      ...groups.where((group) => !isMedia(group)),
+      ...groups.where(isMedia),
+    ];
   }
 
   List<SyncOperation> _upToFirstDelete(List<SyncOperation> operations) {
@@ -234,11 +248,16 @@ class SyncEngine {
     inFlight.value = {...inFlight.value, key};
     try {
       final task = await _reader.read(latest, session);
+      if (task.deferred) return true;
       final mutation = task.mutation;
       if (mutation != null) {
-        await _remote.push(mutation, session).timeout(config.requestTimeout);
+        final upload = mutation is MediaUpsert && mutation.files != null;
+        if (upload && await _mustWaitForWifi()) return true;
+        await _remote
+            .push(mutation, session)
+            .timeout(upload ? config.uploadTimeout : config.requestTimeout);
       }
-      await _acknowledge(operations, task.syncState);
+      await _acknowledge(operations, task, session);
     } catch (error) {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
@@ -250,18 +269,60 @@ class SyncEngine {
     return true;
   }
 
-  Future<void> _acknowledge(List<SyncOperation> operations, String syncState) =>
-      _db.transaction(() async {
-        for (final operation in operations) {
-          await _outbox.acknowledge(operation.id);
-        }
-        final latest = operations.last;
-        if (await _outbox.hasPending(latest.entityType, latest.entityId)) {
-          _again = true;
-        } else {
-          await _mark(latest, syncState);
-        }
-      });
+  Future<bool> _mustWaitForWifi() async =>
+      await _settings.wifiOnlyUploads() && !await _connectivity.isUnmetered();
+
+  Future<void> _acknowledge(
+    List<SyncOperation> operations,
+    OutboxTask task,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    for (final operation in operations) {
+      await _outbox.acknowledge(operation.id);
+    }
+    final latest = operations.last;
+    final mutation = task.mutation;
+    if (mutation is MediaUpsert && mutation.files != null) {
+      await (_db.update(
+        _db.mediaAttachments,
+      )..where((t) => t.id.equals(latest.entityId))).write(
+        MediaAttachmentsCompanion(
+          storagePath: Value(
+            mediaObjectPath(session, mutation.id, MediaVariant.display),
+          ),
+          thumbPath: Value(
+            mediaObjectPath(session, mutation.id, MediaVariant.thumb),
+          ),
+        ),
+      );
+    }
+    if (await _outbox.hasPending(latest.entityType, latest.entityId)) {
+      _again = true;
+    } else {
+      await _mark(latest, task.syncState);
+      if (mutation is MediaUpsert) await _markEntryOf(latest.entityId);
+    }
+  });
+
+  Future<void> _markEntryOf(String mediaId) async {
+    final media = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(mediaId))).getSingleOrNull();
+    final entryId = media?.entryId;
+    if (entryId == null ||
+        await _outbox.hasPending(EntriesRepository.entityType, entryId)) {
+      return;
+    }
+    final photos = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.entryId.equals(entryId))).get();
+    if (!photos.every(isMediaUploaded)) return;
+    await (_db.update(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entryId) & t.wasPushed.equals(true))).write(
+      const MemoryEntriesCompanion(syncState: Value(SyncStates.synced)),
+    );
+  }
 
   Future<void> _recordFailure(
     List<SyncOperation> operations,
@@ -285,6 +346,9 @@ class SyncEngine {
     final id = operation.entityId;
     final value = Value(syncState);
     switch (operation.entityType) {
+      case EntriesRepository.mediaEntityType:
+        await (_db.update(_db.mediaAttachments)..where((t) => t.id.equals(id)))
+            .write(MediaAttachmentsCompanion(syncState: value));
       case EntriesRepository.entityType:
         await (_db.update(_db.memoryEntries)..where((t) => t.id.equals(id)))
             .write(MemoryEntriesCompanion(syncState: value));

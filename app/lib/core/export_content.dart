@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import '../data/local/ids.dart';
+import 'app_error.dart';
 import '../data/models.dart';
 
 String _authorName(AppData data, String authorId) {
@@ -39,9 +40,52 @@ Iterable<ArchiveFile> buildExportFiles(String content, [AppData? data]) sync* {
   }
 }
 
-Uint8List buildExportArchive(String content, [AppData? data]) {
+typedef MediaLoader = Future<Uint8List?> Function(String ref);
+
+Stream<ArchiveFile> buildMediaFiles(AppData data, MediaLoader load) async* {
+  for (final entry in data.entries) {
+    for (final ref in entry.photos) {
+      final id = mediaIdOf(ref);
+      if (id == null) continue;
+      final bytes = await load(ref);
+      if (bytes == null) throw const AppException(AppErrorCode.unknown);
+      yield ArchiveFile.bytes(
+        'media/${entry.day}-${entry.id}-$id.${_extension(bytes)}',
+        bytes,
+      );
+    }
+  }
+}
+
+String _extension(Uint8List bytes) {
+  if (bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50) return 'png';
+  if (bytes.length > 12 &&
+      String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
+    return 'webp';
+  }
+  if (bytes.length > 12 &&
+      String.fromCharCodes(bytes.sublist(4, 8)) == 'ftyp') {
+    return 'heic';
+  }
+  return 'jpg';
+}
+
+Uint8List buildExportArchive(String content, [AppData? data]) =>
+    _zip(buildExportFiles(content, data));
+
+Future<Uint8List> buildExportArchiveWithMedia(
+  String content,
+  AppData? data,
+  MediaLoader? loadMedia,
+) async => _zip([
+  ...buildExportFiles(content, data),
+  if (data != null && loadMedia != null)
+    ...await buildMediaFiles(data, loadMedia).toList(),
+]);
+
+Uint8List _zip(Iterable<ArchiveFile> files) {
   final archive = Archive();
-  for (final file in buildExportFiles(content, data)) {
+  for (final file in files) {
     archive.addFile(file);
   }
   return ZipEncoder().encodeBytes(archive);

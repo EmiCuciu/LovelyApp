@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models.dart';
 
 class SyncSession {
@@ -101,6 +103,72 @@ class CoupleUpsert extends PushMutation {
   const CoupleUpsert(super.id, {required this.anniversaryDate});
 
   final String? anniversaryDate;
+}
+
+class MediaUpsert extends PushMutation {
+  const MediaUpsert(
+    super.id, {
+    required this.entryId,
+    required this.position,
+    required this.createdAt,
+    this.width,
+    this.height,
+    this.checksum,
+    this.takenAt,
+    this.description = '',
+    this.files,
+  });
+
+  final String entryId;
+  final int position;
+  final DateTime createdAt;
+  final int? width;
+  final int? height;
+  final String? checksum;
+  final DateTime? takenAt;
+  final String description;
+  final Map<MediaVariant, Uint8List>? files;
+}
+
+class MediaDelete extends PushMutation {
+  const MediaDelete(super.id, {this.expiredEntryId});
+
+  final String? expiredEntryId;
+}
+
+String mediaObjectPath(SyncSession session, String id, MediaVariant variant) =>
+    '${session.coupleId}/${session.userId}/$id/${variant.name}.jpg';
+
+class RemoteMedia {
+  const RemoteMedia({
+    required this.id,
+    required this.entryId,
+    required this.ownerId,
+    required this.storagePath,
+    required this.createdAt,
+    this.thumbPath,
+    this.width,
+    this.height,
+    this.checksum,
+    this.takenAt,
+    this.deletedAt,
+    this.description = '',
+    this.position = 0,
+  });
+
+  final String id;
+  final String? entryId;
+  final String ownerId;
+  final String storagePath;
+  final String? thumbPath;
+  final int? width;
+  final int? height;
+  final String? checksum;
+  final DateTime? takenAt;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+  final String description;
+  final int position;
 }
 
 class RemoteCursor {
@@ -220,6 +288,14 @@ abstract class SyncRemote {
     String? afterId,
     int limit,
   );
+
+  Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<Uint8List> download(String path);
 
   Future<List<Profile>> profiles();
 

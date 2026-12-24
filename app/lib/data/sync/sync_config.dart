@@ -5,6 +5,7 @@ class SyncConfig {
     this.baseDelay = const Duration(seconds: 2),
     this.maxDelay = const Duration(minutes: 5),
     this.requestTimeout = const Duration(seconds: 30),
+    this.uploadTimeout = const Duration(minutes: 2),
     this.pullPageSize = 200,
     this.pullOverlap = const Duration(minutes: 1),
   });
@@ -12,6 +13,7 @@ class SyncConfig {
   final Duration baseDelay;
   final Duration maxDelay;
   final Duration requestTimeout;
+  final Duration uploadTimeout;
   final int pullPageSize;
   final Duration pullOverlap;
 

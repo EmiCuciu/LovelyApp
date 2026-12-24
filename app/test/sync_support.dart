@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
@@ -28,7 +29,37 @@ class FakeRemote implements SyncRemote {
   RemoteCouple? remoteCouple;
   Object? pullFailure;
   List<RemoteEntry>? stuckPage;
+  final remoteMedia = <String, RemoteMedia>{};
+  final objects = <String, Uint8List>{};
+  final downloads = <String>[];
   final cursors = <RemoteCursor?>[];
+
+  void _storeMedia(PushMutation mutation, SyncSession session) {
+    if (mutation is MediaDelete) {
+      remoteMedia.remove(mutation.id);
+    }
+    if (mutation is! MediaUpsert) return;
+    final display = mediaObjectPath(session, mutation.id, MediaVariant.display);
+    final thumb = mediaObjectPath(session, mutation.id, MediaVariant.thumb);
+    for (final MapEntry(:key, :value)
+        in (mutation.files ?? const <MediaVariant, Uint8List>{}).entries) {
+      objects[mediaObjectPath(session, mutation.id, key)] = value;
+    }
+    remoteMedia[mutation.id] = RemoteMedia(
+      id: mutation.id,
+      entryId: mutation.entryId,
+      ownerId: session.userId,
+      storagePath: display,
+      thumbPath: thumb,
+      width: mutation.width,
+      height: mutation.height,
+      checksum: mutation.checksum,
+      takenAt: mutation.takenAt,
+      createdAt: mutation.createdAt,
+      description: mutation.description,
+      position: mutation.position,
+    );
+  }
 
   Iterable<RemoteEntry> get _visible =>
       rows.values.where((row) => !hidden.contains(row.id)).toList()
@@ -104,6 +135,22 @@ class FakeRemote implements SyncRemote {
           .toList();
 
   @override
+  Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async => (remoteMedia.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+      .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+      .take(limit)
+      .toList();
+
+  @override
+  Future<Uint8List> download(String path) async {
+    downloads.add(path);
+    return objects[path]!;
+  }
+
+  @override
   Future<List<Profile>> profiles() async => remoteProfiles;
 
   @override
@@ -126,6 +173,7 @@ class FakeRemote implements SyncRemote {
     try {
       await before?.call(mutation);
       server[mutation.id] = mutation;
+      _storeMedia(mutation, session);
       await after?.call(mutation);
     } finally {
       active--;
@@ -135,6 +183,7 @@ class FakeRemote implements SyncRemote {
 
 class FakeConnectivity implements ConnectivityMonitor {
   bool online = true;
+  bool unmetered = true;
   final controller = StreamController<bool>.broadcast();
 
   @override
@@ -142,6 +191,9 @@ class FakeConnectivity implements ConnectivityMonitor {
 
   @override
   Future<bool> isOnline() async => online;
+
+  @override
+  Future<bool> isUnmetered() async => unmetered;
 
   void set(bool value) {
     online = value;

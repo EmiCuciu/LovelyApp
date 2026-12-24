@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/data/models.dart';
@@ -79,6 +81,65 @@ class _FakeGateway extends SupabaseGateway {
     String userId,
     Map<String, dynamic> values,
   ) async => calls.add(('profile $userId', values));
+
+  final objects = <String, int>{};
+  int? reportedSize;
+  bool purged = false;
+
+  @override
+  Future<void> uploadObject(String path, Uint8List bytes) async {
+    calls.add(('upload $path', null));
+    objects[path] = bytes.length;
+  }
+
+  @override
+  Future<int?> objectSize(String path) async => reportedSize ?? objects[path];
+
+  @override
+  Future<void> removeObjects(List<String> paths) async =>
+      calls.add(('remove ${paths.join(',')}', null));
+
+  @override
+  Future<void> upsertMedia(Map<String, dynamic> values) async =>
+      calls.add(('media', values));
+
+  @override
+  Future<void> deleteMediaRow(String id) async =>
+      calls.add(('delete $id', null));
+
+  @override
+  Future<bool> isEntryPurged(String id) async => purged;
+
+  @override
+  Future<List<Map<String, dynamic>>> mediaRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async => [
+    {
+      'id': 'photo-1',
+      'entry_id': 'entry-1',
+      'owner_id': testUserId,
+      'storage_path': 'display.jpg',
+      'thumb_path': 'thumb.jpg',
+      'width': 4,
+      'height': 3,
+      'checksum': 'abc',
+      'taken_at': null,
+      'created_at': '2026-12-01T10:00:00+00:00',
+      'deleted_at': null,
+      'description': 'lake',
+      'position': 1,
+    },
+  ];
+
+  Duration? signedFor;
+
+  @override
+  Future<Uint8List> downloadObject(String path, Duration ttl) async {
+    signedFor = ttl;
+    return Uint8List.fromList([1]);
+  }
 
   @override
   Future<void> updateCouple(
@@ -276,5 +337,68 @@ void main() {
       'timezone': 'Europe/Bucharest',
     };
     expect((await remote.couple(_session))!.name, 'Us');
+  });
+
+  MediaUpsert photo() => MediaUpsert(
+    'photo-1',
+    entryId: 'entry-1',
+    position: 0,
+    createdAt: DateTime.utc(2026, 12, 1),
+    files: {
+      MediaVariant.display: Uint8List(3),
+      MediaVariant.thumb: Uint8List(2),
+    },
+  );
+
+  const folder = '$testCoupleId/$testUserId/photo-1';
+
+  test('a photo row is written only after both files are verified', () async {
+    await remote.push(photo(), _session);
+
+    expect(gateway.calls.map((call) => call.$1), [
+      'upload $folder/display.jpg',
+      'upload $folder/thumb.jpg',
+      'media',
+    ]);
+    expect(
+      gateway.calls.last.$2,
+      containsPair('storage_path', '$folder/display.jpg'),
+    );
+  });
+
+  test('a short upload is removed and leaves no row', () async {
+    gateway.reportedSize = 1;
+
+    await expectLater(
+      remote.push(photo(), _session),
+      throwsA(isA<AppException>()),
+    );
+
+    expect(gateway.calls.map((call) => call.$1), [
+      'upload $folder/display.jpg',
+      'remove $folder/display.jpg',
+    ]);
+  });
+
+  test('an expired photo is deleted only after its entry is purged', () async {
+    const delete = MediaDelete('photo-1', expiredEntryId: 'entry-1');
+
+    await remote.push(delete, _session);
+    expect(gateway.calls, isEmpty);
+
+    gateway.purged = true;
+    await remote.push(delete, _session);
+    expect(gateway.calls.map((call) => call.$1), [
+      'remove $folder/display.jpg,$folder/thumb.jpg',
+      'delete photo-1',
+    ]);
+  });
+
+  test('photos are listed and fetched with a short-lived URL', () async {
+    final media = await remote.media(_session, null, 10);
+    await remote.download(media.single.storagePath);
+
+    expect(media.single.description, 'lake');
+    expect(gateway.signedFor, lessThanOrEqualTo(const Duration(hours: 1)));
   });
 }

@@ -11,6 +11,7 @@ import 'data/local/encryption/cipher_engine.dart';
 import 'data/local/legacy_import.dart';
 import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
+import 'data/media/media_library.dart';
 import 'data/remote/supabase_couple_repository.dart';
 import 'data/remote/supabase_gateway.dart';
 import 'data/remote/supabase_sync_remote.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   }
   final database = AppDatabase(store.executor);
   final initial = await openAppData(database, prefs);
+  await MediaLibrary(database).prune();
   runApp(
     ProviderScope(
       overrides: [

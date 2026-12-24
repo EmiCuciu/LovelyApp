@@ -60,6 +60,21 @@ class SettingsRepository {
         );
   }
 
+  Future<bool> wifiOnlyUploads() async {
+    final row = await (_db.select(
+      _db.localSettings,
+    )..where((t) => t.id.equals(localSettingsId))).getSingleOrNull();
+    return row?.wifiOnlyUploads ?? false;
+  }
+
+  Future<void> setWifiOnlyUploads(bool value, AppSettings current) =>
+      _db.transaction(() async {
+        await save(current);
+        await (_db.update(_db.localSettings)
+              ..where((t) => t.id.equals(localSettingsId)))
+            .write(LocalSettingsCompanion(wifiOnlyUploads: Value(value)));
+      });
+
   NotificationSettings _decode(String raw) {
     try {
       return NotificationSettings.fromJson(jsonDecode(raw));

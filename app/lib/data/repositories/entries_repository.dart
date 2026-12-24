@@ -64,7 +64,7 @@ class EntriesRepository {
         return;
       }
       final revision = await _writeEntry(entry, stamp);
-      await _replaceMedia(entry, stamp);
+      if (entry.deletedAt == null) await _replaceMedia(entry, stamp);
       await _writeMilestone(entry, stamp);
       await _sync.enqueue(
         entityType: entityType,
@@ -99,7 +99,19 @@ class EntriesRepository {
         final sharedMilestone =
             await _milestoneRow(id) != null &&
             (await _entryRow(id))?.authorId != localProfileId;
+        final photos = await (_db.select(
+          _db.mediaAttachments,
+        )..where((t) => t.entryId.equals(id))).get();
         await removeRows(id);
+        for (final photo in photos) {
+          await _sync.enqueue(
+            entityType: mediaEntityType,
+            entityId: photo.id,
+            operation: 'delete',
+            payload: payload == expiredPayload ? id : null,
+            now: stamp,
+          );
+        }
         await _sync.enqueue(
           entityType: entityType,
           entityId: id,
@@ -335,7 +347,11 @@ class EntriesRepository {
     recurrence: milestone?.recurrence ?? entry.recurrence,
     photos: [
       for (final row in media)
-        if (row.localBase64 != null) row.localBase64!,
+        if (row.localBase64 != null)
+          row.localBase64!
+        else if (row.remoteUrl == null &&
+            (row.checksum != null || row.storagePath != null))
+          mediaRef(row.id),
     ],
     photoUrls: [
       for (final row in media)
@@ -454,6 +470,15 @@ class EntriesRepository {
     final desired = <_DesiredMedia>[];
     var position = 0;
     for (final photo in entry.photos) {
+      final id = mediaIdOf(photo);
+      if (id != null) {
+        final row =
+            take((row) => row.id == id) ?? await _claimDraft(id, entry, stamp);
+        if (row != null) {
+          desired.add(_DesiredMedia(existing: row, position: position++));
+        }
+        continue;
+      }
       final row = take((row) => row.localBase64 == photo);
       desired.add(
         _DesiredMedia(existing: row, localBase64: photo, position: position++),
@@ -490,9 +515,7 @@ class EntriesRepository {
 
     for (final row in existing) {
       if (matched.contains(row.id)) continue;
-      await (_db.delete(
-        _db.mediaAttachments,
-      )..where((t) => t.id.equals(row.id))).go();
+      await _removeMedia(row.id);
       await _sync.enqueue(
         entityType: mediaEntityType,
         entityId: row.id,
@@ -502,8 +525,42 @@ class EntriesRepository {
     }
   }
 
-  /// Photos are queued for upload by their `sync_state`, not by a sync
-  /// operation: one entry edit can replace many photos at once.
+  Future<MediaAttachmentRow?> _claimDraft(
+    String id,
+    MemoryEntry entry,
+    DateTime stamp,
+  ) async {
+    final draft = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(id) & t.entryId.isNull())).getSingleOrNull();
+    if (draft == null) return null;
+    await (_db.update(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(id))).write(
+      MediaAttachmentsCompanion(
+        entryId: Value(entry.id),
+        updatedAt: Value(stamp),
+        syncState: const Value(SyncStates.pending),
+      ),
+    );
+    await _queueUpload(id, stamp);
+    return draft;
+  }
+
+  Future<void> _queueUpload(String mediaId, DateTime stamp) => _sync.enqueue(
+    entityType: mediaEntityType,
+    entityId: mediaId,
+    operation: 'upsert',
+    now: stamp,
+  );
+
+  Future<void> _removeMedia(String id) async {
+    await (_db.delete(_db.mediaBlobs)..where((t) => t.mediaId.equals(id))).go();
+    await (_db.delete(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(id))).go();
+  }
+
   Future<void> _insertMedia({
     required String entryId,
     required DateTime stamp,
@@ -511,11 +568,12 @@ class EntriesRepository {
     String? localBase64,
     String? remoteUrl,
   }) async {
+    final id = _uuid.v4();
     await _db
         .into(_db.mediaAttachments)
         .insert(
           MediaAttachmentsCompanion.insert(
-            id: _uuid.v4(),
+            id: id,
             createdAt: stamp,
             updatedAt: stamp,
             syncState: const Value(SyncStates.pending),
@@ -526,6 +584,7 @@ class EntriesRepository {
             position: Value(position),
           ),
         );
+    if (localBase64 != null) await _queueUpload(id, stamp);
   }
 
   /// Keeps the `milestones` projection in step with the entry.
@@ -556,9 +615,12 @@ class EntriesRepository {
   }
 
   Future<void> removeRows(String id) async {
-    await (_db.delete(
+    final photos = await (_db.select(
       _db.mediaAttachments,
-    )..where((t) => t.entryId.equals(id))).go();
+    )..where((t) => t.entryId.equals(id))).get();
+    for (final photo in photos) {
+      await _removeMedia(photo.id);
+    }
     await (_db.delete(
       _db.entryBodies,
     )..where((t) => t.entryId.equals(id))).go();

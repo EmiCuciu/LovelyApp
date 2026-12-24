@@ -31,6 +31,15 @@ Future<SyncOverview> loadSyncOverview(
       syncKey(operation.entityType, operation.entityId): operation,
   };
 
+  final mediaKeys = <String, List<String>>{};
+  for (final row in await db.select(db.mediaAttachments).get()) {
+    final entryId = row.entryId;
+    if (entryId == null) continue;
+    mediaKeys
+        .putIfAbsent(entryId, () => [])
+        .add(syncKey(EntriesRepository.mediaEntityType, row.id));
+  }
+
   SyncItemState stateOf(String entityType, String id, String syncState) {
     var key = syncKey(entityType, id);
     final milestoneKey = syncKey(EntriesRepository.milestoneEntityType, id);
@@ -39,8 +48,11 @@ Future<SyncOverview> loadSyncOverview(
       key = milestoneKey;
     }
     final operation = latest[key];
-    if (inFlight.contains(key)) return SyncItemState.syncing;
-    if (operation?.failure != null) return SyncItemState.needsAttention;
+    final keys = [key, ...?mediaKeys[id]];
+    if (keys.any(inFlight.contains)) return SyncItemState.syncing;
+    if (keys.any((key) => latest[key]?.failure != null)) {
+      return SyncItemState.needsAttention;
+    }
     return operation == null && syncState == SyncStates.synced
         ? SyncItemState.synced
         : SyncItemState.savedOnDevice;

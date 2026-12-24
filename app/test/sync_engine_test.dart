@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/converters.dart';
@@ -11,6 +13,7 @@ import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:lovely_app/data/repositories/profiles_repository.dart';
+import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/outbox_reader.dart';
@@ -21,6 +24,7 @@ import 'package:lovely_app/data/sync/sync_overview.dart';
 import 'sync_support.dart';
 import 'test_support.dart';
 
+final _pixel = base64Encode(img.encodePng(img.Image(width: 4, height: 4)));
 const _first = 'eeeeeeee-0000-4000-8000-000000000001';
 const _second = 'eeeeeeee-0000-4000-8000-000000000002';
 
@@ -41,6 +45,7 @@ MemoryEntry _entry(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late FakeRemote remote;
   late FakeConnectivity connectivity;
@@ -127,7 +132,9 @@ void main() {
   });
 
   test('a photo waiting for upload keeps the entry from synced', () async {
-    await entries.save(_entry(_first, photos: const ['cGhvdG8=']));
+    await SettingsRepository(db).setWifiOnlyUploads(true, const AppSettings());
+    connectivity.unmetered = false;
+    await entries.save(_entry(_first, photos: [_pixel]));
 
     await engineFor(db).push();
 

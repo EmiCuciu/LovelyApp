@@ -18,6 +18,7 @@ part 'database.g.dart';
     MemoryEntries,
     EntryBodies,
     MediaAttachments,
+    MediaBlobs,
     Milestones,
     Perspectives,
     SyncOperations,
@@ -31,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +69,19 @@ class AppDatabase extends _$AppDatabase {
     if (from < 5) {
       await m.createTable(syncCursors);
       await m.createTable(syncAccounts);
+    }
+    if (from < 6) {
+      await m.createTable(mediaBlobs);
+      await m.addColumn(mediaAttachments, mediaAttachments.description);
+      await m.addColumn(localSettings, localSettings.wifiOnlyUploads);
+      await customStatement(
+        'INSERT INTO sync_operations '
+        '(id, entity_type, entity_id, operation, created_at, updated_at) '
+        "SELECT 'upload-' || id, 'media_attachment', id, 'upsert', "
+        'updated_at, updated_at FROM media_attachments '
+        'WHERE storage_path IS NULL AND local_base64 IS NOT NULL '
+        'AND entry_id IS NOT NULL',
+      );
     }
   }
 

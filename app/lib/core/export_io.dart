@@ -16,6 +16,7 @@ Future<String?> saveExportFile(
   String content, [
   AppData? data,
   bool? isAndroid,
+  MediaLoader? loadMedia,
 ]) async {
   final android = isAndroid ?? Platform.isAndroid;
   final dir = android
@@ -30,6 +31,11 @@ Future<String?> saveExportFile(
     try {
       for (final entry in buildExportFiles(content, data)) {
         encoder.addArchiveFile(entry);
+      }
+      if (data != null && loadMedia != null) {
+        await for (final entry in buildMediaFiles(data, loadMedia)) {
+          encoder.addArchiveFile(entry);
+        }
       }
     } finally {
       await encoder.close();

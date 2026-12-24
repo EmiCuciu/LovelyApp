@@ -102,6 +102,20 @@ class SyncPull {
       afterMilestone = page.last.id;
     }
 
+    final media = <RemoteMedia>[];
+    while (true) {
+      final page = await _bounded(
+        _remote.media(
+          session,
+          media.isEmpty ? null : media.last.id,
+          config.pullPageSize,
+        ),
+      );
+      if (page.isEmpty) break;
+      media.addAll(page);
+    }
+    changed = await _inbox.applyMedia(media, session) || changed;
+
     final next = _earlier(newest, heldBack)?.stamp;
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;

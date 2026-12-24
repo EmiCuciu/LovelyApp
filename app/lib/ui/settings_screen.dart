@@ -9,6 +9,8 @@ import '../core/export.dart';
 import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
+import '../data/media/media_providers.dart';
+import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
@@ -16,8 +18,32 @@ typedef ExportSaver = Future<String?> Function(String content, AppData data);
 
 final exportSaverProvider = Provider<ExportSaver>(
   (ref) =>
-      (content, data) => saveExportFile(content, data),
+      (content, data) => saveExportFile(
+        content,
+        data,
+        null,
+        ref.read(mediaLibraryProvider).exportBytes,
+      ),
 );
+
+class WifiOnlyUploadsNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() =>
+      ref.watch(settingsRepositoryProvider).wifiOnlyUploads();
+
+  Future<void> set(bool value) async {
+    state = AsyncData(value);
+    await ref
+        .read(settingsRepositoryProvider)
+        .setWifiOnlyUploads(value, ref.read(appDataProvider).settings);
+    await ref.read(syncEngineProvider)?.push();
+  }
+}
+
+final wifiOnlyUploadsProvider =
+    AsyncNotifierProvider<WifiOnlyUploadsNotifier, bool>(
+      WifiOnlyUploadsNotifier.new,
+    );
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -125,6 +151,15 @@ class SettingsScreen extends ConsumerWidget {
                 Text(
                   l10n.discreetPreviewHint,
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+                SwitchListTile(
+                  value: ref.watch(wifiOnlyUploadsProvider).value ?? false,
+                  onChanged: (value) => unawaited(
+                    ref.read(wifiOnlyUploadsProvider.notifier).set(value),
+                  ),
+                  title: Text(l10n.wifiOnlyUploads),
+                  subtitle: Text(l10n.wifiOnlyUploadsHint),
+                  contentPadding: EdgeInsets.zero,
                 ),
               ],
             ),

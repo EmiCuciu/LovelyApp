@@ -434,10 +434,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capsuleRevealedPhoto => 'Capsule opened (demo). Photo revealed.';
 
   @override
+  String get wifiOnlyUploads => 'Upload photos on Wi-Fi only';
+
+  @override
+  String get wifiOnlyUploadsHint => 'Photos wait for Wi-Fi before uploading.';
+
+  @override
+  String get photoDescription => 'Photo description';
+
+  @override
+  String get photoDescriptionHint => 'What is in this photo?';
+
+  @override
   String get saveFailed => 'Could not save photo';
 
   @override
-  String get photoTooLarge => 'Photo too large for demo storage';
+  String get photoTooLarge => 'Photo is too large';
 
   @override
   String get pickRevealDate => 'Pick a reveal date';

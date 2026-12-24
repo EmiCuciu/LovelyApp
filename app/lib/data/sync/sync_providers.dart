@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_state.dart';
+import '../media/media_providers.dart';
 import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
 import 'sync_config.dart';
@@ -24,8 +27,16 @@ final syncEngineProvider = Provider<SyncEngine?>((ref) {
     remote: remote,
     connectivity: ref.watch(connectivityMonitorProvider),
     config: ref.watch(syncConfigProvider),
-    onPulled: (changed) =>
-        ref.read(appDataProvider.notifier).afterPull(changed: changed),
+    media: ref.watch(mediaLibraryProvider),
+    onPulled: (changed) async {
+      await ref.read(appDataProvider.notifier).afterPull(changed: changed);
+      if (!ref.mounted) return;
+      unawaited(
+        ref.read(mediaLibraryProvider).prefetchThumbnails().then((fetched) {
+          if (fetched && ref.mounted) ref.invalidate(mediaImageProvider);
+        }),
+      );
+    },
   );
   ref.onDispose(engine.dispose);
   return engine;
@@ -55,6 +66,7 @@ final syncOverviewProvider = StreamProvider<SyncOverview>((ref) async* {
     TableUpdateQuery.onAllTables([
       db.syncOperations,
       db.memoryEntries,
+      db.mediaAttachments,
       db.milestones,
       db.perspectives,
     ]),

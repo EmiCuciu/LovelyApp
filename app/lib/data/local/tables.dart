@@ -158,6 +158,24 @@ class MediaAttachments extends Table with SyncColumns {
   TextColumn get checksum => text().nullable()();
 
   IntColumn get position => integer().withDefault(const Constant(0))();
+
+  TextColumn get description => text().withDefault(const Constant(''))();
+}
+
+@DataClassName('MediaBlobRow')
+class MediaBlobs extends Table {
+  TextColumn get mediaId => text()();
+
+  TextColumn get variant => text()();
+
+  BlobColumn get bytes => blob()();
+
+  IntColumn get byteSize => integer()();
+
+  IntColumn get lastUsedAt => integer().map(const UtcDateTimeConverter())();
+
+  @override
+  Set<Column> get primaryKey => {mediaId, variant};
 }
 
 /// Mirrors `public.milestones`.
@@ -287,6 +305,9 @@ class LocalSettings extends Table {
 
   /// Last known device timezone, used to reschedule on timezone changes.
   TextColumn get notificationTimezone => text().nullable()();
+
+  BoolColumn get wifiOnlyUploads =>
+      boolean().withDefault(const Constant(false))();
 
   IntColumn get updatedAt => integer().map(const UtcDateTimeConverter())();
 
