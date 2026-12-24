@@ -1,20 +1,53 @@
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/models.dart';
 import 'export_content.dart';
 
+const exportChannel = MethodChannel('com.lovely.lovely_app/export');
+const saveDocumentMethod = 'saveDocument';
+final _exportName = RegExp(r'^lovely-export-\d+\.zip$');
+
 /// Writes a portable ZIP with the raw JSON, a readable journal and local photos.
-Future<String> saveExportFile(String content, [AppData? data]) async {
-  final dir = await getApplicationDocumentsDirectory();
+Future<String?> saveExportFile(
+  String content, [
+  AppData? data,
+  bool? isAndroid,
+]) async {
+  final android = isAndroid ?? Platform.isAndroid;
+  final dir = android
+      ? await getTemporaryDirectory()
+      : await getApplicationDocumentsDirectory();
+  if (android) await _deleteLeftoverExports(dir);
   final stamp = DateTime.now().millisecondsSinceEpoch;
-  final file = File('${dir.path}/lovely-export-$stamp.zip');
-  final encoder = ZipFileEncoder()..create(file.path);
-  for (final entry in buildExportFiles(content, data)) {
-    encoder.addArchiveFile(entry);
+  final name = 'lovely-export-$stamp.zip';
+  final file = File('${dir.path}/$name');
+  try {
+    final encoder = ZipFileEncoder()..create(file.path);
+    try {
+      for (final entry in buildExportFiles(content, data)) {
+        encoder.addArchiveFile(entry);
+      }
+    } finally {
+      await encoder.close();
+    }
+    if (!android) return file.path;
+    return await exportChannel.invokeMethod<String>(saveDocumentMethod, {
+      'path': file.path,
+      'name': name,
+    });
+  } finally {
+    if (android && await file.exists()) await file.delete();
   }
-  await encoder.close();
-  return file.path;
+}
+
+Future<void> _deleteLeftoverExports(Directory dir) async {
+  await for (final item in dir.list()) {
+    if (item is File && _exportName.hasMatch(item.uri.pathSegments.last)) {
+      await item.delete();
+    }
+  }
 }
