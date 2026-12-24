@@ -110,6 +110,14 @@ final entryAccessProvider = Provider<MemoryAccess Function(MemoryEntry)>((ref) {
   );
 });
 
+final exportDataProvider = Provider.autoDispose<AppData>(
+  (ref) => visibleAppData(
+    ref.watch(appDataProvider),
+    currentUserId: ref.watch(currentUserIdProvider),
+    today: ref.watch(todayProvider),
+  ),
+);
+
 final liveEntriesProvider = Provider<List<MemoryEntry>>((ref) {
   final access = ref.watch(entryAccessProvider);
   return ref
