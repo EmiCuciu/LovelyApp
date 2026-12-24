@@ -1,0 +1,26 @@
+{
+  "outputDirectory": "C:\\Users\\<you>\\LovelyBackups",
+  "copyDirectory": "",
+  "ageRecipient": "age1<your public key>",
+  "bucket": "memories",
+  "retention": { "weekly": 8, "monthly": 12 },
+  "maxCountDropPercent": 20,
+  "caCertificate": "C:\\Users\\<you>\\LovelyBackups\\supabase-ca.crt",
+  "tools": {
+    "pgDump": "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
+    "psql": "C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe",
+    "age": "age"
+  },
+  "source": {
+    "projectRef": "<production project ref>",
+    "apiUrl": "https://<production project ref>.supabase.co",
+    "dbUrl": "postgresql://postgres.<production project ref>:<password>@<pooler host>:5432/postgres",
+    "serviceKey": "<production secret or service_role key>"
+  },
+  "test": {
+    "projectRef": "<TEST project ref>",
+    "apiUrl": "https://<TEST project ref>.supabase.co",
+    "dbUrl": "postgresql://postgres.<TEST project ref>:<password>@<pooler host>:5432/postgres",
+    "serviceKey": "<TEST secret or service_role key>"
+  }
+}
