@@ -58,6 +58,7 @@ class FakeRemote implements SyncRemote {
       createdAt: mutation.createdAt,
       description: mutation.description,
       position: mutation.position,
+      byteSize: mutation.byteSize,
     );
   }
 

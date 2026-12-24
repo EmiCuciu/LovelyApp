@@ -73,6 +73,7 @@ class AppDatabase extends _$AppDatabase {
     if (from < 6) {
       await m.createTable(mediaBlobs);
       await m.addColumn(mediaAttachments, mediaAttachments.description);
+      await m.addColumn(mediaAttachments, mediaAttachments.byteSize);
       await m.addColumn(localSettings, localSettings.wifiOnlyUploads);
       await customStatement(
         'INSERT INTO sync_operations '

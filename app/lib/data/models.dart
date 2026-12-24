@@ -314,6 +314,7 @@ class MediaAttachment {
   final String? dayId;
   final String? storagePath;
   final String? thumbPath;
+  final int? byteSize;
   final String? remoteUrl;
   final String? localBase64;
   final String mediaType;
@@ -329,6 +330,7 @@ class MediaAttachment {
     this.dayId,
     this.storagePath,
     this.thumbPath,
+    this.byteSize,
     this.remoteUrl,
     this.localBase64,
     this.mediaType = 'photo',

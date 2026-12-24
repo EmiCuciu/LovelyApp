@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/core/export_content.dart';
+import 'package:lovely_app/core/storage_quota.dart';
 import 'package:lovely_app/data/local/converters.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/media/media_config.dart';
@@ -15,6 +16,7 @@ import 'package:lovely_app/data/media/photo_processor.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
+import 'package:lovely_app/data/repositories/storage_usage_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
@@ -625,6 +627,36 @@ void main() {
       'version': 1,
       'photoDescriptions': {mediaRef(id): 'Lake'},
     });
+  });
+
+  test('uploaded bytes are counted per attachment', () async {
+    await addPhoto();
+
+    await engineFor(db, library).push();
+
+    final sent = remote.objects.values.fold<int>(0, (n, b) => n + b.length);
+    expect((await StorageUsageRepository(db).read()).uploadedBytes, sent);
+  });
+
+  test('a full quota holds the upload and keeps the original', () async {
+    final id = await addPhoto();
+    final engine = SyncEngine(
+      database: db,
+      remote: remote,
+      connectivity: connectivity,
+      media: library,
+      quota: const StorageQuota(limitBytes: 100, warningBytes: 50),
+    );
+    addTearDown(engine.dispose);
+
+    await engine.push();
+
+    expect(remote.server, contains(_entryId));
+    expect(uploads(), isEmpty);
+    final overview = await loadSyncOverview(db, const {});
+    expect(overview.entries[_entryId], SyncItemState.needsAttention);
+    expect(overview.failure, AppErrorCode.storageFull);
+    expect(await library.bytes(id, MediaVariant.original), source);
   });
 
   test('an uploaded state is stored as synced', () async {

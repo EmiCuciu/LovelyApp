@@ -138,6 +138,7 @@ class SupabaseSyncRemote implements SyncRemote {
       'created_at': media.createdAt.toIso8601String(),
       'description': media.description,
       'position': media.position,
+      'byte_size': media.byteSize,
     });
   }
 
@@ -178,6 +179,7 @@ class SupabaseSyncRemote implements SyncRemote {
           deletedAt: _instant(row['deleted_at']),
           description: row['description'] as String,
           position: row['position'] as int,
+          byteSize: row['byte_size'] as int,
         ),
     ];
   });

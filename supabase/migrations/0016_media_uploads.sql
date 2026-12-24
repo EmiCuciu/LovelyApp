@@ -1,6 +1,7 @@
 alter table public.media_attachments
   add column description text not null default '',
-  add column position integer not null default 0;
+  add column position integer not null default 0,
+  add column byte_size integer not null default 0;
 
 create or replace function public.media_owner_path_ok(
   p_id uuid,

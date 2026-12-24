@@ -55,6 +55,8 @@ class MainShell extends ConsumerWidget {
     final keyLost = ref.watch(keyLossNoticeProvider);
     final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
+    final cloudPaused = ref.watch(cloudPausedProvider);
+
     final wide = isWideLayout(context);
 
     void go(int target) => context.go(_paths[target]);
@@ -112,6 +114,34 @@ class MainShell extends ConsumerWidget {
             context.go(_parentPath(path)),
     };
 
+    final navigation = wide
+        ? null
+        : NavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: go,
+            destinations: [
+              for (var i = 0; i < 4; i++)
+                NavigationDestination(
+                  icon: Icon(icons[i]),
+                  selectedIcon: Icon(activeIcons[i]),
+                  label: labels[i],
+                ),
+            ],
+          );
+    final pausedBanner = cloudPaused && syncFailure == null && !keyLost
+        ? MaterialBanner(
+            backgroundColor: scheme.surfaceContainerHigh,
+            content: Text(l10n.cloudPausedBanner),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    ref.read(cloudPausedProvider.notifier).dismiss(),
+                child: Text(l10n.dismiss),
+              ),
+            ],
+          )
+        : null;
+
     final shell = Stack(
       children: [
         ExcludeFocus(
@@ -161,18 +191,14 @@ class MainShell extends ConsumerWidget {
                   : child,
             ),
             floatingActionButton: fab,
-            bottomNavigationBar: wide
-                ? null
-                : NavigationBar(
-                    selectedIndex: index,
-                    onDestinationSelected: go,
-                    destinations: [
-                      for (var i = 0; i < 4; i++)
-                        NavigationDestination(
-                          icon: Icon(icons[i]),
-                          selectedIcon: Icon(activeIcons[i]),
-                          label: labels[i],
-                        ),
+            bottomNavigationBar: pausedBanner == null
+                ? navigation
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      pausedBanner,
+                      navigation ??
+                          const SafeArea(top: false, child: SizedBox.shrink()),
                     ],
                   ),
           ),

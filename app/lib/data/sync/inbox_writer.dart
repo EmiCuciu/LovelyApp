@@ -296,6 +296,7 @@ class InboxWriter {
                   takenAt: Value(remote.takenAt),
                   description: Value(remote.description),
                   position: Value(remote.position),
+                  byteSize: Value(remote.byteSize),
                 ),
               );
           changed = true;

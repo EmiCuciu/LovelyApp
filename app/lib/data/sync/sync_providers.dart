@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/storage_quota.dart';
 import '../app_state.dart';
 import '../media/media_providers.dart';
 import '../repositories/sync_remote.dart';
@@ -28,6 +29,7 @@ final syncEngineProvider = Provider<SyncEngine?>((ref) {
     connectivity: ref.watch(connectivityMonitorProvider),
     config: ref.watch(syncConfigProvider),
     media: ref.watch(mediaLibraryProvider),
+    quota: ref.watch(storageQuotaProvider),
     onPulled: (changed) async {
       await ref.read(appDataProvider.notifier).afterPull(changed: changed);
       if (!ref.mounted) return;
@@ -58,6 +60,24 @@ final syncInFlightProvider =
     NotifierProvider<SyncInFlightNotifier, Set<String>>(
       SyncInFlightNotifier.new,
     );
+
+class CloudPausedNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final unreachable = ref.watch(syncEngineProvider)?.unreachable;
+    if (unreachable == null) return false;
+    void update() => state = unreachable.value;
+    unreachable.addListener(update);
+    ref.onDispose(() => unreachable.removeListener(update));
+    return unreachable.value;
+  }
+
+  void dismiss() => state = false;
+}
+
+final cloudPausedProvider = NotifierProvider<CloudPausedNotifier, bool>(
+  CloudPausedNotifier.new,
+);
 
 final syncOverviewProvider = StreamProvider<SyncOverview>((ref) async* {
   final db = ref.watch(databaseProvider);

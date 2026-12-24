@@ -117,7 +117,15 @@ class MediaUpsert extends PushMutation {
     this.takenAt,
     this.description = '',
     this.files,
+    this.storedByteSize,
   });
+
+  final int? storedByteSize;
+
+  int get byteSize =>
+      files?.values.fold<int>(0, (total, file) => total + file.length) ??
+      storedByteSize ??
+      0;
 
   final String entryId;
   final int position;
@@ -154,6 +162,7 @@ class RemoteMedia {
     this.deletedAt,
     this.description = '',
     this.position = 0,
+    this.byteSize,
   });
 
   final String id;
@@ -169,6 +178,7 @@ class RemoteMedia {
   final DateTime? deletedAt;
   final String description;
   final int position;
+  final int? byteSize;
 }
 
 class RemoteCursor {

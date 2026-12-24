@@ -197,6 +197,7 @@
   "errorAlreadyInCouple": "You are already in a couple space.",
   "errorNotAMember": "You are not a member of this space.",
   "errorNotAuthenticated": "Please sign in to continue.",
+  "errorStorageFull": "Cloud photo storage is full. Photos stay on this device.",
   "errorUnknown": "Something went wrong. Please try again.",
   "errorPermissionDenied": "The server did not allow this change.",
   "errorInvalidData": "The server could not accept this content.",
@@ -216,5 +217,16 @@
   "filterHasPhotos": "Has photos",
   "filterMilestones": "Milestones",
   "clearFilters": "Clear filters",
-  "noResults": "No memories match your search."
+  "noResults": "No memories match your search.",
+  "errorBackendUnreachable": "Cloud sync cannot be reached right now.",
+  "cloudPausedBanner": "Cloud sync paused; your memories are safe on this device.",
+  "storageTitle": "Storage",
+  "storageOnDevice": "On this device",
+  "storageUploaded": "Uploaded photos (estimate)",
+  "storageOfLimit": "{used} of {limit}",
+  "@storageOfLimit": {"placeholders": {"used": {"type": "String"}, "limit": {"type": "String"}}},
+  "storageMegabytes": "{size} MB",
+  "@storageMegabytes": {"placeholders": {"size": {"type": "String"}}},
+  "storageNearLimit": "Cloud photo storage is almost full.",
+  "storageFull": "Cloud photo storage is full."
 }

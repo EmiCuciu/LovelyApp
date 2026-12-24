@@ -10,6 +10,8 @@ enum AppErrorCode {
   permissionDenied('permission_denied'),
   invalidData('invalid_data'),
   entryPurged('entry_purged'),
+  backendUnreachable('backend_unreachable'),
+  storageFull('storage_full'),
   unknown('unknown');
 
   const AppErrorCode(this.backendCode);

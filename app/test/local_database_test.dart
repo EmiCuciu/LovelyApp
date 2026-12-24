@@ -220,6 +220,9 @@ Future<void> _dropVersion6(AppDatabase db) async {
     'ALTER TABLE media_attachments DROP COLUMN description',
   );
   await db.customStatement(
+    'ALTER TABLE media_attachments DROP COLUMN byte_size',
+  );
+  await db.customStatement(
     'ALTER TABLE local_settings DROP COLUMN wifi_only_uploads',
   );
 }

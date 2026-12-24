@@ -207,6 +207,7 @@ class OutboxReader {
         checksum: current.checksum,
         takenAt: current.takenAt,
         description: current.description,
+        storedByteSize: current.byteSize,
         files: files,
       ),
     );

@@ -8,6 +8,7 @@ class SyncConfig {
     this.uploadTimeout = const Duration(minutes: 2),
     this.pullPageSize = 200,
     this.pullOverlap = const Duration(minutes: 1),
+    this.unreachableThreshold = 2,
   });
 
   final Duration baseDelay;
@@ -16,6 +17,7 @@ class SyncConfig {
   final Duration uploadTimeout;
   final int pullPageSize;
   final Duration pullOverlap;
+  final int unreachableThreshold;
 
   Duration retryDelay(int attempt, Random random) {
     var delay = baseDelay;

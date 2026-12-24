@@ -175,7 +175,8 @@ class SupabaseGateway {
         .from('media_attachments')
         .select(
           'id, entry_id, owner_id, storage_path, thumb_path, width, height, '
-          'checksum, taken_at, created_at, deleted_at, description, position',
+          'checksum, taken_at, created_at, deleted_at, description, position, '
+          'byte_size',
         )
         .eq('couple_id', coupleId);
     if (afterId != null) query = query.gt('id', afterId);

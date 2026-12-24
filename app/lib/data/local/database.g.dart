@@ -3458,6 +3458,17 @@ class $MediaAttachmentsTable extends MediaAttachments
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3481,6 +3492,7 @@ class $MediaAttachmentsTable extends MediaAttachments
     checksum,
     position,
     description,
+    byteSize,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3606,6 +3618,12 @@ class $MediaAttachmentsTable extends MediaAttachments
         ),
       );
     }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    }
     return context;
   }
 
@@ -3707,6 +3725,10 @@ class $MediaAttachmentsTable extends MediaAttachments
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      ),
     );
   }
 
@@ -3752,6 +3774,7 @@ class MediaAttachmentRow extends DataClass
   final String? checksum;
   final int position;
   final String description;
+  final int? byteSize;
   const MediaAttachmentRow({
     required this.id,
     required this.createdAt,
@@ -3774,6 +3797,7 @@ class MediaAttachmentRow extends DataClass
     this.checksum,
     required this.position,
     required this.description,
+    this.byteSize,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3835,6 +3859,9 @@ class MediaAttachmentRow extends DataClass
     }
     map['position'] = Variable<int>(position);
     map['description'] = Variable<String>(description);
+    if (!nullToAbsent || byteSize != null) {
+      map['byte_size'] = Variable<int>(byteSize);
+    }
     return map;
   }
 
@@ -3885,6 +3912,9 @@ class MediaAttachmentRow extends DataClass
           : Value(checksum),
       position: Value(position),
       description: Value(description),
+      byteSize: byteSize == null && nullToAbsent
+          ? const Value.absent()
+          : Value(byteSize),
     );
   }
 
@@ -3915,6 +3945,7 @@ class MediaAttachmentRow extends DataClass
       checksum: serializer.fromJson<String?>(json['checksum']),
       position: serializer.fromJson<int>(json['position']),
       description: serializer.fromJson<String>(json['description']),
+      byteSize: serializer.fromJson<int?>(json['byteSize']),
     );
   }
   @override
@@ -3942,6 +3973,7 @@ class MediaAttachmentRow extends DataClass
       'checksum': serializer.toJson<String?>(checksum),
       'position': serializer.toJson<int>(position),
       'description': serializer.toJson<String>(description),
+      'byteSize': serializer.toJson<int?>(byteSize),
     };
   }
 
@@ -3967,6 +3999,7 @@ class MediaAttachmentRow extends DataClass
     Value<String?> checksum = const Value.absent(),
     int? position,
     String? description,
+    Value<int?> byteSize = const Value.absent(),
   }) => MediaAttachmentRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3989,6 +4022,7 @@ class MediaAttachmentRow extends DataClass
     checksum: checksum.present ? checksum.value : this.checksum,
     position: position ?? this.position,
     description: description ?? this.description,
+    byteSize: byteSize.present ? byteSize.value : this.byteSize,
   );
   MediaAttachmentRow copyWithCompanion(MediaAttachmentsCompanion data) {
     return MediaAttachmentRow(
@@ -4019,6 +4053,7 @@ class MediaAttachmentRow extends DataClass
       description: data.description.present
           ? data.description.value
           : this.description,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
     );
   }
 
@@ -4045,7 +4080,8 @@ class MediaAttachmentRow extends DataClass
           ..write('height: $height, ')
           ..write('checksum: $checksum, ')
           ..write('position: $position, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('byteSize: $byteSize')
           ..write(')'))
         .toString();
   }
@@ -4073,6 +4109,7 @@ class MediaAttachmentRow extends DataClass
     checksum,
     position,
     description,
+    byteSize,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -4098,7 +4135,8 @@ class MediaAttachmentRow extends DataClass
           other.height == this.height &&
           other.checksum == this.checksum &&
           other.position == this.position &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.byteSize == this.byteSize);
 }
 
 class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
@@ -4123,6 +4161,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
   final Value<String?> checksum;
   final Value<int> position;
   final Value<String> description;
+  final Value<int?> byteSize;
   final Value<int> rowid;
   const MediaAttachmentsCompanion({
     this.id = const Value.absent(),
@@ -4146,6 +4185,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     this.checksum = const Value.absent(),
     this.position = const Value.absent(),
     this.description = const Value.absent(),
+    this.byteSize = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MediaAttachmentsCompanion.insert({
@@ -4170,6 +4210,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     this.checksum = const Value.absent(),
     this.position = const Value.absent(),
     this.description = const Value.absent(),
+    this.byteSize = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -4197,6 +4238,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     Expression<String>? checksum,
     Expression<int>? position,
     Expression<String>? description,
+    Expression<int>? byteSize,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4221,6 +4263,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
       if (checksum != null) 'checksum': checksum,
       if (position != null) 'position': position,
       if (description != null) 'description': description,
+      if (byteSize != null) 'byte_size': byteSize,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4247,6 +4290,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     Value<String?>? checksum,
     Value<int>? position,
     Value<String>? description,
+    Value<int?>? byteSize,
     Value<int>? rowid,
   }) {
     return MediaAttachmentsCompanion(
@@ -4271,6 +4315,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
       checksum: checksum ?? this.checksum,
       position: position ?? this.position,
       description: description ?? this.description,
+      byteSize: byteSize ?? this.byteSize,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4349,6 +4394,9 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4379,6 +4427,7 @@ class MediaAttachmentsCompanion extends UpdateCompanion<MediaAttachmentRow> {
           ..write('checksum: $checksum, ')
           ..write('position: $position, ')
           ..write('description: $description, ')
+          ..write('byteSize: $byteSize, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9851,6 +9900,7 @@ typedef $$MediaAttachmentsTableCreateCompanionBuilder =
       Value<String?> checksum,
       Value<int> position,
       Value<String> description,
+      Value<int?> byteSize,
       Value<int> rowid,
     });
 typedef $$MediaAttachmentsTableUpdateCompanionBuilder =
@@ -9876,6 +9926,7 @@ typedef $$MediaAttachmentsTableUpdateCompanionBuilder =
       Value<String?> checksum,
       Value<int> position,
       Value<String> description,
+      Value<int?> byteSize,
       Value<int> rowid,
     });
 
@@ -9996,6 +10047,11 @@ class $$MediaAttachmentsTableFilterComposer
     column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MediaAttachmentsTableOrderingComposer
@@ -10111,6 +10167,11 @@ class $$MediaAttachmentsTableOrderingComposer
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MediaAttachmentsTableAnnotationComposer
@@ -10190,6 +10251,9 @@ class $$MediaAttachmentsTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
 }
 
 class $$MediaAttachmentsTableTableManager
@@ -10250,6 +10314,7 @@ class $$MediaAttachmentsTableTableManager
                 Value<String?> checksum = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> description = const Value.absent(),
+                Value<int?> byteSize = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MediaAttachmentsCompanion(
                 id: id,
@@ -10273,6 +10338,7 @@ class $$MediaAttachmentsTableTableManager
                 checksum: checksum,
                 position: position,
                 description: description,
+                byteSize: byteSize,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10298,6 +10364,7 @@ class $$MediaAttachmentsTableTableManager
                 Value<String?> checksum = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> description = const Value.absent(),
+                Value<int?> byteSize = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MediaAttachmentsCompanion.insert(
                 id: id,
@@ -10321,6 +10388,7 @@ class $$MediaAttachmentsTableTableManager
                 checksum: checksum,
                 position: position,
                 description: description,
+                byteSize: byteSize,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

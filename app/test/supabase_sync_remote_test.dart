@@ -130,6 +130,7 @@ class _FakeGateway extends SupabaseGateway {
       'deleted_at': null,
       'description': 'lake',
       'position': 1,
+      'byte_size': 5,
     },
   ];
 
@@ -364,6 +365,7 @@ void main() {
       gateway.calls.last.$2,
       containsPair('storage_path', '$folder/display.jpg'),
     );
+    expect(gateway.calls.last.$2, containsPair('byte_size', 5));
   });
 
   test('a short upload is removed and leaves no row', () async {

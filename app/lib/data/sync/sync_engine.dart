@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/app_error.dart';
+import '../../core/storage_quota.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../media/media_library.dart';
@@ -13,6 +14,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/settings_repository.dart';
+import '../repositories/storage_usage_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
@@ -26,6 +28,7 @@ const _permanentErrors = {
   AppErrorCode.invalidData,
   AppErrorCode.notAMember,
   AppErrorCode.entryPurged,
+  AppErrorCode.storageFull,
 };
 
 String syncKey(String entityType, String entityId) => '$entityType/$entityId';
@@ -44,7 +47,10 @@ class SyncEngine {
     Random? random,
     Future<void> Function(bool changed)? onPulled,
     MediaLibrary? media,
+    StorageQuota quota = const StorageQuota(),
   }) : _db = database,
+       _quota = quota,
+       _usage = StorageUsageRepository(database),
        _media = media ?? MediaLibrary(database, remote: remote),
        _settings = SettingsRepository(database),
        _remote = remote,
@@ -62,6 +68,8 @@ class SyncEngine {
        _outbox = SyncQueueRepository(database);
 
   final MediaLibrary _media;
+  final StorageQuota _quota;
+  final StorageUsageRepository _usage;
   final SettingsRepository _settings;
 
   final AppDatabase _db;
@@ -77,11 +85,13 @@ class SyncEngine {
   final SyncAccount _account;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
+  final unreachable = ValueNotifier<bool>(false);
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void>? _running;
   Timer? _timer;
   int _passFailures = 0;
+  int _unreachableFailures = 0;
   bool _again = false;
   bool _disposed = false;
   bool _pullRequested = false;
@@ -94,7 +104,7 @@ class SyncEngine {
           .tableUpdates(TableUpdateQuery.onTable(_db.syncOperations))
           .listen((_) => unawaited(push())),
       _connectivity.changes.listen((online) {
-        if (online) unawaited(resume());
+        online ? unawaited(resume()) : _clearUnreachable();
       }, onError: _report),
       _remote.sessionChanges.listen(
         (_) => unawaited(resume()),
@@ -142,6 +152,7 @@ class SyncEngine {
     }
     _unsubscribe();
     inFlight.dispose();
+    unreachable.dispose();
   }
 
   Future<void> _drain() async {
@@ -153,6 +164,7 @@ class SyncEngine {
         _passFailures = 0;
       } catch (error) {
         _report(error);
+        await _noteFailure(error);
         _wakeAfter(config.retryDelay(++_passFailures, _random));
       }
     } while (_again && !_disposed);
@@ -160,7 +172,7 @@ class SyncEngine {
 
   Future<void> _pass() async {
     _timer?.cancel();
-    if (!await _connectivity.isOnline()) return;
+    if (!await _connectivity.isOnline()) return _clearUnreachable();
     final due = (await _queuedEntities()).where(_isDue).toList();
     if (due.isNotEmpty) {
       final session = await _remote.session().timeout(config.requestTimeout);
@@ -178,6 +190,7 @@ class SyncEngine {
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
     if (session == null || !await _account.claim(session)) {
+      _clearUnreachable();
       _unsubscribe();
       return _media.clearCache();
     }
@@ -185,6 +198,7 @@ class SyncEngine {
     _pullRequested = false;
     try {
       final changed = await _pull.run(session);
+      _clearUnreachable();
       if (!_disposed) await _onPulled?.call(changed);
     } catch (_) {
       _pullRequested = true;
@@ -252,16 +266,21 @@ class SyncEngine {
       final mutation = task.mutation;
       if (mutation != null) {
         final upload = mutation is MediaUpsert && mutation.files != null;
-        if (upload && await _mustWaitForWifi()) return true;
+        if (upload) {
+          if (await _mustWaitForWifi()) return true;
+          await _requireSpace(mutation);
+        }
         await _remote
             .push(mutation, session)
             .timeout(upload ? config.uploadTimeout : config.requestTimeout);
+        _clearUnreachable();
       }
       await _acknowledge(operations, task, session);
     } catch (error) {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
       _report(error);
+      await _noteFailure(error);
       await _recordFailure(operations, code);
     } finally {
       if (!_disposed) inFlight.value = {...inFlight.value}..remove(key);
@@ -271,6 +290,14 @@ class SyncEngine {
 
   Future<bool> _mustWaitForWifi() async =>
       await _settings.wifiOnlyUploads() && !await _connectivity.isUnmetered();
+
+  Future<void> _requireSpace(MediaUpsert media) async {
+    final usage = await _usage.read();
+    final total = usage.uploadedBytes + media.byteSize;
+    if (_quota.levelOf(total) == QuotaLevel.full) {
+      throw const AppException(AppErrorCode.storageFull);
+    }
+  }
 
   Future<void> _acknowledge(
     List<SyncOperation> operations,
@@ -293,6 +320,7 @@ class SyncEngine {
           thumbPath: Value(
             mediaObjectPath(session, mutation.id, MediaVariant.thumb),
           ),
+          byteSize: Value(mutation.byteSize),
         ),
       );
     }
@@ -389,6 +417,21 @@ class SyncEngine {
     if (_disposed) return;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(push()));
+  }
+
+  Future<void> _noteFailure(Object error) async {
+    final transport =
+        error is TimeoutException ||
+        error is AppException && error.code == AppErrorCode.backendUnreachable;
+    if (!transport || !await _connectivity.isOnline() || _disposed) return;
+    if (++_unreachableFailures >= config.unreachableThreshold) {
+      unreachable.value = true;
+    }
+  }
+
+  void _clearUnreachable() {
+    _unreachableFailures = 0;
+    if (!_disposed) unreachable.value = false;
   }
 
   void _report(Object error) =>

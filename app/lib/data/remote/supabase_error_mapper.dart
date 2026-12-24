@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io' show SocketException, TlsException;
+
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_error.dart';
@@ -6,15 +10,26 @@ const _expiredTokenPostgrestCode = 'PGRST301';
 const _rejectedSessionStatusCodes = {'401', '403'};
 const _insufficientPrivilegeCode = '42501';
 const _invalidDataCodeClasses = {'22', '23'};
+const _storageFullStatusCodes = {'402', '507'};
+final _unreachableCodes = RegExp(r'^(5\d\d|PGRST00[0-3])$');
 
 /// Translates a failure from the Supabase client into an [AppException].
 ///
 /// Business errors are matched on the exact message the RPCs raise, because
-/// several of them share one SQLSTATE. Anything unrecognised becomes
+/// several of them share one SQLSTATE. A transport failure, a 5xx answer
+/// (a paused project) or PostgREST losing its database becomes
+/// [AppErrorCode.backendUnreachable]. Anything else unrecognised becomes
 /// [AppErrorCode.unknown] and keeps the original error as its cause.
 AppException mapSupabaseError(Object error) {
   if (error is AppException) {
     return error;
+  }
+  if (error is StorageException &&
+      _storageFullStatusCodes.contains(error.statusCode)) {
+    return AppException(AppErrorCode.storageFull, cause: error);
+  }
+  if (_isUnreachable(error)) {
+    return AppException(AppErrorCode.backendUnreachable, cause: error);
   }
   if (error is PostgrestException) {
     if (error.code == _expiredTokenPostgrestCode) {
@@ -31,6 +46,19 @@ AppException mapSupabaseError(Object error) {
   }
   return AppException(AppErrorCode.unknown, cause: error);
 }
+
+bool _isUnreachable(Object error) => switch (error) {
+  PostgrestException(:final code) => _unreachableCodes.hasMatch(code ?? ''),
+  StorageException(:final statusCode) => _unreachableCodes.hasMatch(
+    statusCode ?? '',
+  ),
+  AuthRetryableFetchException() ||
+  ClientException() ||
+  SocketException() ||
+  TlsException() ||
+  TimeoutException() => true,
+  _ => false,
+};
 
 AppErrorCode _codeFromSqlState(String? sqlState) {
   if (sqlState == _insufficientPrivilegeCode) {

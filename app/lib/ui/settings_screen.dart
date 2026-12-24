@@ -4,15 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
 import '../core/export_content.dart';
 import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
+import '../core/storage_quota.dart';
 import '../data/app_state.dart';
 import '../data/media/media_providers.dart';
 import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
+import '../data/repositories/storage_usage_repository.dart';
 import 'widgets.dart';
 
 typedef ExportSaver =
@@ -61,6 +64,10 @@ final wifiOnlyUploadsProvider =
     AsyncNotifierProvider<WifiOnlyUploadsNotifier, bool>(
       WifiOnlyUploadsNotifier.new,
     );
+
+final storageUsageProvider = FutureProvider.autoDispose<StorageUsage>(
+  (ref) => StorageUsageRepository(ref.watch(databaseProvider)).read(),
+);
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -369,6 +376,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
+          const _StorageCard(),
+          const SizedBox(height: 14),
           SoftCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,6 +497,56 @@ class _AnniversaryRow extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _StorageCard extends ConsumerWidget {
+  const _StorageCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final quota = ref.watch(storageQuotaProvider);
+    final usage = ref.watch(storageUsageProvider).value;
+    if (usage == null) return const SizedBox.shrink();
+
+    String size(int bytes) => l10n.storageMegabytes(
+      NumberFormat('#,##0.0', l10n.localeName).format(bytes / 1000000),
+    );
+    final warning = switch (quota.levelOf(usage.uploadedBytes)) {
+      QuotaLevel.ok => null,
+      QuotaLevel.nearLimit => l10n.storageNearLimit,
+      QuotaLevel.full => l10n.storageFull,
+    };
+
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(l10n.storageTitle),
+          const SizedBox(height: 12),
+          _SettingRow(
+            label: l10n.storageOnDevice,
+            value: size(usage.localBytes),
+          ),
+          const SizedBox(height: 8),
+          _SettingRow(
+            label: l10n.storageUploaded,
+            value: l10n.storageOfLimit(
+              size(usage.uploadedBytes),
+              size(quota.limitBytes),
+            ),
+          ),
+          if (warning != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              warning,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

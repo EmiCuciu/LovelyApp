@@ -160,6 +160,8 @@ class MediaAttachments extends Table with SyncColumns {
   IntColumn get position => integer().withDefault(const Constant(0))();
 
   TextColumn get description => text().withDefault(const Constant(''))();
+
+  IntColumn get byteSize => integer().nullable()();
 }
 
 @DataClassName('MediaBlobRow')
