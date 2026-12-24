@@ -511,16 +511,18 @@ void main() {
       );
 
       expect(schedule.map((item) => item.scheduledAt), [
+        DateTime(2026, 3, 28, 7),
         DateTime(2026, 3, 29, 7),
         DateTime(2026, 3, 30, 7),
-        DateTime(2026, 4, 3, 7),
+        DateTime(2026, 4, 2, 7),
       ]);
       expect(schedule.map((item) => item.payload), [
+        'onThisDay:2026-03-28',
         'onThisDay:2026-03-29',
         'onThisDay:2026-03-30',
-        'onThisDay:2026-04-03',
+        'onThisDay:2026-04-02',
       ]);
-      expect(schedule.map((item) => item.id).toSet(), hasLength(3));
+      expect(schedule.map((item) => item.id).toSet(), hasLength(4));
     });
 
     test('ignores content the member cannot read', () {
