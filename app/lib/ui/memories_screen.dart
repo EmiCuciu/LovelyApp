@@ -15,6 +15,12 @@ final memorySearchFocusProvider = Provider<FocusNode>((ref) {
   return node;
 });
 
+final shownMemoryDayProvider = Provider<ValueNotifier<String?>>((ref) {
+  final day = ValueNotifier<String?>(null);
+  ref.onDispose(day.dispose);
+  return day;
+});
+
 class MemoriesScreen extends ConsumerStatefulWidget {
   const MemoriesScreen({super.key});
 
@@ -164,8 +170,11 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
       builder: (context, constraints) {
         final twoPane = constraints.maxWidth >= wideLayoutBreakpoint;
         final content = FocusTraversalGroup(child: list(twoPane));
+        final selected = filtered.any((entry) => entry.day == _selectedDay)
+            ? _selectedDay
+            : filtered.firstOrNull?.day;
+        ref.read(shownMemoryDayProvider).value = twoPane ? selected : null;
         if (!twoPane) return content;
-        final selected = _selectedDay ?? filtered.firstOrNull?.day;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

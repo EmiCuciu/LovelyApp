@@ -217,7 +217,7 @@ void main() {
     });
 
     testWidgets('Ctrl+T returns to today from any screen', (tester) async {
-      final container = await _pumpApp(tester, size: _narrow);
+      final container = await _pumpApp(tester);
       await _alt(tester, LogicalKeyboardKey.arrowLeft);
       container.read(routerProvider).go('/us');
       await tester.pumpAndSettle();
@@ -269,6 +269,82 @@ void main() {
       await _control(tester, LogicalKeyboardKey.keyN);
       expect(find.byType(AddSheet), findsOneWidget);
       await container.read(appDataProvider.notifier).pendingWrites;
+    });
+  });
+
+  group('revisiting a day in a wide window', () {
+    testWidgets('Next month then Today does not throw', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Today'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('adding to a day left earlier does not throw', (tester) async {
+      final container = await _pumpApp(tester);
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      container
+          .read(appDataProvider.notifier)
+          .addEntry(
+            MemoryEntry(
+              id: 'added-later',
+              day: '2026-12-12',
+              kind: EntryKind.note,
+              body: 'Added while away',
+              createdAt: _today,
+            ),
+          );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Added while away'), findsOneWidget);
+      await container.read(appDataProvider.notifier).pendingWrites;
+    });
+  });
+
+  group('wide memories selection', () {
+    String shownDay(WidgetTester tester) =>
+        tester.widget<DayDetail>(find.byType(DayDetail)).day;
+
+    Future<String> chooseAnniversary(WidgetTester tester) async {
+      final first = shownDay(tester);
+      await tester.tap(find.text('Our anniversary').first);
+      await tester.pumpAndSettle();
+      expect(shownDay(tester), isNot(first));
+      return shownDay(tester);
+    }
+
+    testWidgets('Ctrl+N writes on the selected memory day', (tester) async {
+      final container = await _pumpApp(tester);
+      container.read(routerProvider).go('/memories');
+      await tester.pumpAndSettle();
+      final chosen = await chooseAnniversary(tester);
+
+      await _control(tester, LogicalKeyboardKey.keyN);
+
+      expect(tester.widget<AddSheet>(find.byType(AddSheet)).day, chosen);
+    });
+
+    testWidgets('a filtered out selection falls back to the first result', (
+      tester,
+    ) async {
+      final container = await _pumpApp(tester);
+      container.read(routerProvider).go('/memories');
+      await tester.pumpAndSettle();
+      final chosen = await chooseAnniversary(tester);
+
+      await tester.enterText(find.byType(TextField), 'long way home');
+      await tester.pumpAndSettle();
+
+      expect(shownDay(tester), isNot(chosen));
     });
   });
 

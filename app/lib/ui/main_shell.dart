@@ -69,11 +69,16 @@ class MainShell extends ConsumerWidget {
             label: Text(l10n.addMemory),
           );
 
-    void openNote() => showAddSheet(
-      context,
-      targetDay ?? dayKey(ref.read(todayProvider)),
-      kind: EntryKind.note,
-    );
+    void openNote() {
+      final memoryDay = path == '/memories'
+          ? ref.read(shownMemoryDayProvider).value
+          : null;
+      showAddSheet(
+        context,
+        targetDay ?? memoryDay ?? dayKey(ref.read(todayProvider)),
+        kind: EntryKind.note,
+      );
+    }
 
     void goToToday() {
       if (path == '/') {
