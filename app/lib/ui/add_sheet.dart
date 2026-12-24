@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Visibility;
+import 'package:flutter/services.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,23 +12,40 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
-Future<void> showAddSheet(BuildContext context, String day) =>
-    showModalBottomSheet<void>(
+Future<void> showAddSheet(BuildContext context, String day, {EntryKind? kind}) {
+  if (isWideLayout(context)) {
+    return showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+      builder: (context) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: AddSheet(day: day, kind: kind),
+          ),
         ),
-        child: AddSheet(day: day),
       ),
     );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: AddSheet(day: day, kind: kind),
+    ),
+  );
+}
 
 class AddSheet extends ConsumerStatefulWidget {
   final String day;
+  final EntryKind? kind;
 
-  const AddSheet({super.key, required this.day});
+  const AddSheet({super.key, required this.day, this.kind});
 
   @override
   ConsumerState<AddSheet> createState() => _AddSheetState();
@@ -72,6 +91,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       }
       if (kind == EntryKind.milestone) _title.text = entry.title;
     }
+    _kind = widget.kind ?? _kind;
   }
 
   @override
@@ -188,8 +208,15 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final keyboardFirst =
+        isWideLayout(context) ||
+        const {
+          TargetPlatform.windows,
+          TargetPlatform.linux,
+          TargetPlatform.macOS,
+        }.contains(defaultTargetPlatform);
 
-    return SafeArea(
+    final form = SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         child: Column(
@@ -225,12 +252,14 @@ class _AddSheetState extends ConsumerState<AddSheet> {
             if (_kind == EntryKind.milestone) ...[
               TextField(
                 controller: _title,
+                autofocus: keyboardFirst,
                 decoration: InputDecoration(labelText: l10n.milestoneTitle),
               ),
               const SizedBox(height: 12),
             ],
             TextField(
               controller: _body,
+              autofocus: keyboardFirst,
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: _kind == EntryKind.capsule
@@ -285,7 +314,8 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   if (index == _kindPhotos.length) {
-                    return GestureDetector(
+                    return FocusableTap(
+                      label: l10n.addPhoto,
                       onTap: _busy
                           ? null
                           : () async {
@@ -319,7 +349,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                       Positioned(
                         right: 2,
                         top: 2,
-                        child: GestureDetector(
+                        child: FocusableTap(
+                          label: l10n.removePhoto,
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () =>
                               setState(() => _kindPhotos.removeAt(index)),
                           child: CircleAvatar(
@@ -353,6 +385,13 @@ class _AddSheetState extends ConsumerState<AddSheet> {
           ],
         ),
       ),
+    );
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
+      },
+      child: FocusTraversalGroup(child: form),
     );
   }
 }

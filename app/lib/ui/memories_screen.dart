@@ -6,7 +6,14 @@ import 'package:go_router/go_router.dart';
 import '../core/date_logic.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
+import 'day_screen.dart';
 import 'widgets.dart';
+
+final memorySearchFocusProvider = Provider<FocusNode>((ref) {
+  final node = FocusNode(debugLabel: 'memorySearch');
+  ref.onDispose(node.dispose);
+  return node;
+});
 
 class MemoriesScreen extends ConsumerStatefulWidget {
   const MemoriesScreen({super.key});
@@ -17,6 +24,7 @@ class MemoriesScreen extends ConsumerStatefulWidget {
 
 class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
   final _search = TextEditingController();
+  String? _selectedDay;
 
   @override
   void dispose() {
@@ -57,85 +65,120 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
           e.day.contains(query);
     }).toList()..sort((a, b) => b.day.compareTo(a.day));
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.memoriesTitle,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: l10n.searchHint,
+    Widget list(bool twoPane) {
+      void open(String day) {
+        if (twoPane) {
+          setState(() => _selectedDay = day);
+        } else {
+          context.go('/day/$day');
+        }
+      }
+
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.memoriesTitle,
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 18),
-          if (onThisDay.isNotEmpty) ...[
-            SoftCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Chip(
-                    label: Text(l10n.onThisDay),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  if (onThisDay.first.photos.isNotEmpty ||
-                      onThisDay.first.photoUrls.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    MemoryPhoto(
-                      data: onThisDay.first.photos.firstOrNull,
-                      url: onThisDay.first.photoUrls.firstOrNull,
-                      height: 150,
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(
-                    formatDay(onThisDay.first.day, l10n.localeName),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _entryTitle(onThisDay.first, l10n),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  SensitiveText(
-                    localizedEntryText(
-                      onThisDay.first.body,
-                      onThisDay.first.bodyKey,
-                      l10n,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: () => context.go('/day/${onThisDay.first.day}'),
-                    child: Text(l10n.openMemory),
-                  ),
-                ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _search,
+              focusNode: ref.watch(memorySearchFocusProvider),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l10n.searchHint,
               ),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 18),
-          ],
-          Text(l10n.navMemories, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 10),
-          if (filtered.isEmpty)
-            EmptyState(l10n.searchHint)
-          else
-            ...filtered.map(
-              (entry) => _MemoryRow(
-                entry: entry,
-                revealed: revealedIds.contains(entry.id),
-                onTap: () => context.go('/day/${entry.day}'),
+            if (onThisDay.isNotEmpty) ...[
+              SoftCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Chip(
+                      label: Text(l10n.onThisDay),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    if (onThisDay.first.photos.isNotEmpty ||
+                        onThisDay.first.photoUrls.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      MemoryPhoto(
+                        data: onThisDay.first.photos.firstOrNull,
+                        url: onThisDay.first.photoUrls.firstOrNull,
+                        height: 150,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Text(
+                      formatDay(onThisDay.first.day, l10n.localeName),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _entryTitle(onThisDay.first, l10n),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    SensitiveText(
+                      localizedEntryText(
+                        onThisDay.first.body,
+                        onThisDay.first.bodyKey,
+                        l10n,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: () => open(onThisDay.first.day),
+                      child: Text(l10n.openMemory),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(height: 18),
+            ],
+            Text(
+              l10n.navMemories,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-        ],
-      ),
+            const SizedBox(height: 10),
+            if (filtered.isEmpty)
+              EmptyState(l10n.searchHint)
+            else
+              ...filtered.map(
+                (entry) => _MemoryRow(
+                  entry: entry,
+                  revealed: revealedIds.contains(entry.id),
+                  onTap: () => open(entry.day),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoPane = constraints.maxWidth >= wideLayoutBreakpoint;
+        final content = FocusTraversalGroup(child: list(twoPane));
+        if (!twoPane) return content;
+        final selected = _selectedDay ?? filtered.firstOrNull?.day;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 420, child: content),
+            const VerticalDivider(width: 1),
+            Expanded(
+              child: selected == null
+                  ? const SizedBox.shrink()
+                  : DayPane(day: selected),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -165,7 +208,7 @@ class _MemoryRow extends StatelessWidget {
     final title = _entryTitle(entry, l10n);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
+      child: FocusableTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(

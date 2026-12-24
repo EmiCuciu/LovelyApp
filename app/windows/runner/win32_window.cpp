@@ -26,6 +26,9 @@ constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 
+constexpr const wchar_t kPlacementRegKey[] = L"Software\\Lovely\\LovelyApp";
+constexpr const wchar_t kPlacementRegValue[] = L"WindowPlacement";
+
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
 
@@ -145,12 +148,13 @@ bool Win32Window::Create(const std::wstring& title,
   }
 
   UpdateTheme(window);
+  RestorePlacement();
 
   return OnCreate();
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_, show_command_);
 }
 
 // static
@@ -180,6 +184,7 @@ Win32Window::MessageHandler(HWND hwnd,
                             LPARAM const lparam) noexcept {
   switch (message) {
     case WM_DESTROY:
+      SavePlacement(hwnd);
       window_handle_ = nullptr;
       Destroy();
       if (quit_on_close_) {
@@ -270,6 +275,37 @@ bool Win32Window::OnCreate() {
 
 void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
+}
+
+void Win32Window::RestorePlacement() {
+  WINDOWPLACEMENT placement{};
+  DWORD size = sizeof(placement);
+  LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kPlacementRegKey,
+                               kPlacementRegValue, RRF_RT_REG_BINARY, nullptr,
+                               &placement, &size);
+  if (result != ERROR_SUCCESS || size != sizeof(placement) ||
+      placement.length != sizeof(placement)) {
+    return;
+  }
+
+  const bool maximized =
+      placement.showCmd == SW_SHOWMAXIMIZED ||
+      (placement.showCmd == SW_SHOWMINIMIZED &&
+       (placement.flags & WPF_RESTORETOMAXIMIZED) != 0);
+  show_command_ = maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+  placement.showCmd = SW_HIDE;
+
+  SetWindowPlacement(window_handle_, &placement);
+  SetWindowPlacement(window_handle_, &placement);
+}
+
+void Win32Window::SavePlacement(HWND const window) {
+  WINDOWPLACEMENT placement{};
+  placement.length = sizeof(placement);
+  if (GetWindowPlacement(window, &placement)) {
+    RegSetKeyValue(HKEY_CURRENT_USER, kPlacementRegKey, kPlacementRegValue,
+                   REG_BINARY, &placement, sizeof(placement));
+  }
 }
 
 void Win32Window::UpdateTheme(HWND const window) {
