@@ -189,3 +189,12 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - Weekly backup runs from Windows Task Scheduler on the owner's PC (`ops/backup/`), not from GitHub Actions: no production credentials or backup files leave the owner's machine through CI.
 - Archives are encrypted with `age` to the owner's public key; the private key is needed only for restore.
 - Procedure, retention and the restore drill: `docs/BACKUP.md`.
+
+## 2026-12-24 — Incremental pull (issue #20)
+
+- **Order:** push, then pull. A row with a queued outbox operation is never overwritten.
+- **Purge:** `memory_entries.purged_at` (`0010_sync_pull.sql`) is permanent; later pushes are refused with `entry_purged` and the unsent text stays on that device.
+- **Your own milestone:** a tombstone or `purged_at` on a server `milestones` row never trashes or deletes the author's entry, note or photos. Making a milestone private and a partner's purge both blank that row. A purged row is dropped locally; the entry stays as a note. A partner trashing your shared milestone therefore does not reach your device; your own trash state comes from the entry.
+- **Blank titles:** a trashed `milestones` row arrives without a title, so the local title is kept.
+- **Not pulled yet:** photos and other media, comments and reactions.
+

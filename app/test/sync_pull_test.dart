@@ -54,6 +54,22 @@ RemoteEntry _row(
   isMilestone: isMilestone,
 );
 
+RemoteMilestone _milestone(
+  String id, {
+  String title = 'Renamed',
+  DateTime? deletedAt,
+  DateTime? purgedAt,
+}) => RemoteMilestone(
+  id: id,
+  title: deletedAt == null ? title : '',
+  localDate: '2026-12-12',
+  createdAt: DateTime.utc(2026, 12, 12),
+  updatedAt: DateTime.utc(2026, 12, 22),
+  recurrence: 'yearly',
+  deletedAt: deletedAt,
+  purgedAt: purgedAt,
+);
+
 MemoryEntry _local(String id, {String body = 'mine', String? authorId}) =>
     MemoryEntry(
       id: id,
@@ -392,6 +408,124 @@ void main() {
     remote.currentSession = null;
     await engine.resume();
     expect(remote.realtime.hasListener, isFalse);
+  });
+
+  group('milestones', () {
+    Future<void> ownMilestone() async {
+      await entries.save(
+        MemoryEntry(
+          id: _first,
+          day: '2026-12-12',
+          authorId: testUserId,
+          kind: EntryKind.milestone,
+          title: 'First date',
+          body: 'my note',
+          photos: const ['cGhvdG8='],
+          createdAt: DateTime.utc(2026, 12, 12),
+        ),
+      );
+      await db.delete(db.syncOperations).go();
+      remote.rows[_first] = _row(
+        _first,
+        authorId: testUserId,
+        title: 'First date',
+        body: 'my note',
+        isMilestone: true,
+      );
+    }
+
+    Future<MilestoneRow?> stored() async =>
+        (await db.select(db.milestones).get()).firstOrNull;
+
+    test('a blank tombstone never trashes your own entry', () async {
+      await ownMilestone();
+      remote.remoteMilestones[_first] = _milestone(_first, deletedAt: _now);
+
+      await engineFor(db).pull();
+
+      final kept = (await entry(_first))!;
+      expect(
+        (kept.deletedAt, kept.title, kept.body, kept.photos.length),
+        (null, 'First date', 'my note', 1),
+      );
+    });
+
+    test('a purged one is dropped but your note and photos stay', () async {
+      await ownMilestone();
+      remote.remoteMilestones[_first] = _milestone(
+        _first,
+        deletedAt: _now,
+        purgedAt: _now,
+      );
+
+      await engineFor(db).pull();
+
+      expect(await stored(), isNull);
+      final kept = (await entry(_first))!;
+      expect(
+        (kept.deletedAt, kept.body, kept.photos.length),
+        (null, 'my note', 1),
+      );
+    });
+
+    test('a partner trash keeps the real title', () async {
+      remote.remoteMilestones[_first] = _milestone(_first);
+      final engine = engineFor(db);
+      await engine.pull();
+      expect((await stored())!.title, 'Renamed');
+
+      remote.remoteMilestones[_first] = _milestone(_first, deletedAt: _now);
+      await engine.pull();
+
+      final row = (await stored())!;
+      expect((row.title, row.deletedAt), ('Renamed', _now));
+
+      remote.remoteMilestones[_first] = _milestone(
+        _first,
+        deletedAt: _now,
+        purgedAt: _now,
+      );
+      await engine.pull();
+      expect(await stored(), isNull);
+    });
+
+    test('a queued milestone change is not overwritten', () async {
+      await ownMilestone();
+      await SyncQueueRepository(
+        db,
+      ).enqueue(entityType: 'milestone', entityId: _first, operation: 'upsert');
+      remote.remoteMilestones[_first] = _milestone(_first);
+
+      await engineFor(db).pull();
+
+      expect((await stored())!.title, 'First date');
+    });
+  });
+
+  test('the anniversary is pulled unless a change is still queued', () async {
+    remote.remoteCouple = const RemoteCouple(
+      anniversaryDate: '2024-05-01',
+      timezone: 'UTC',
+    );
+    final engine = engineFor(db);
+    await engine.pull();
+    expect(
+      (await db.select(db.couples).getSingle()).anniversaryDate,
+      '2024-05-01',
+    );
+
+    await SyncQueueRepository(db).enqueue(
+      entityType: 'couple',
+      entityId: localCoupleId,
+      operation: 'upsert',
+    );
+    remote.remoteCouple = const RemoteCouple(timezone: 'UTC');
+    await engine.pull();
+
+    expect(
+      (await db.select(db.couples).getSingle()).anniversaryDate,
+      '2024-05-01',
+    );
   });
 
   test('pulled entries show up in the app state', () async {

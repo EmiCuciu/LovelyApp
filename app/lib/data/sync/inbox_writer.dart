@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/memory_access.dart';
 import '../app_state.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
@@ -10,7 +11,8 @@ import '../repositories/profiles_repository.dart';
 import '../repositories/sync_remote.dart';
 import 'outbox_reader.dart';
 
-const _localAuthors = {localProfileId, localPartnerProfileId};
+const _milestoneType = 'milestone';
+const _coupleType = 'couple';
 
 class InboxResult {
   const InboxResult({required this.changed, this.heldBack});
@@ -103,8 +105,8 @@ class InboxWriter {
           EntriesRepository.perspectiveEntityType,
         );
         bool hidden(String id, String authorId, Set<String> pending) =>
-            authorId != session.userId &&
-            !_localAuthors.contains(authorId) &&
+            !isOwnMemory(authorId, session.userId) &&
+            authorId != localPartnerProfileId &&
             !pending.contains(id) &&
             !visible.contains(serverEntityId(id, session));
 
@@ -153,7 +155,74 @@ class InboxWriter {
         return changed;
       });
 
+  Future<bool> applyMilestones(
+    List<RemoteMilestone> milestones,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = {
+      ...await _queued(EntriesRepository.entityType),
+      ...await _queued(_milestoneType),
+    };
+    final aliases = await _aliases(session);
+    var changed = false;
+    for (final remote in milestones) {
+      final id = aliases[remote.id] ?? remote.id;
+      if (queued.contains(id)) continue;
+      changed = await _applyMilestone(remote, id, session) || changed;
+    }
+    return changed;
+  });
+
+  Future<bool> _applyMilestone(
+    RemoteMilestone remote,
+    String id,
+    SyncSession session,
+  ) async {
+    final existing = await (_db.select(
+      _db.milestones,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (remote.purgedAt != null) {
+      if (existing == null) return false;
+      await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
+      return true;
+    }
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final deletedAt = remote.deletedAt;
+    final own = entry != null && isOwnMemory(entry.authorId, session.userId);
+    if (deletedAt != null && (own || existing == null)) return false;
+
+    final title = deletedAt == null ? remote.title : existing!.title;
+    if (existing != null &&
+        existing.title == title &&
+        existing.localDate == remote.localDate &&
+        existing.recurrence == remote.recurrence &&
+        existing.deletedAt?.millisecondsSinceEpoch ==
+            deletedAt?.millisecondsSinceEpoch) {
+      return false;
+    }
+    await _db
+        .into(_db.milestones)
+        .insertOnConflictUpdate(
+          MilestonesCompanion.insert(
+            id: id,
+            createdAt: existing?.createdAt ?? remote.createdAt,
+            updatedAt: remote.updatedAt,
+            revision: Value((existing?.revision ?? 0) + 1),
+            deletedAt: Value(deletedAt),
+            syncState: const Value(SyncStates.synced),
+            coupleId: localCoupleId,
+            title: title,
+            localDate: remote.localDate,
+            recurrence: Value(remote.recurrence),
+          ),
+        );
+    return true;
+  }
+
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
+    if ((await _queued(_coupleType)).contains(localCoupleId)) return false;
     final existing = await (_db.select(
       _db.couples,
     )..where((t) => t.id.equals(localCoupleId))).getSingleOrNull();

@@ -24,6 +24,7 @@ class FakeRemote implements SyncRemote {
   final hidden = <String>{};
   final realtime = StreamController<void>.broadcast();
   List<Profile> remoteProfiles = const [];
+  final remoteMilestones = <String, RemoteMilestone>{};
   RemoteCouple? remoteCouple;
   Object? pullFailure;
   final cursors = <RemoteCursor?>[];
@@ -88,6 +89,17 @@ class FakeRemote implements SyncRemote {
         ),
     ];
   }
+
+  @override
+  Future<List<RemoteMilestone>> milestones(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteMilestones.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
 
   @override
   Future<List<Profile>> profiles() async => remoteProfiles;

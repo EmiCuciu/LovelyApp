@@ -36,6 +36,24 @@ class _FakeGateway extends SupabaseGateway {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> milestoneRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async => [
+    {
+      'id': 'milestone-1',
+      'title': '',
+      'local_date': '2026-12-12',
+      'recurrence': 'monthly',
+      'created_at': '2026-12-01T10:00:00+00:00',
+      'updated_at': '2026-12-02T10:00:00+00:00',
+      'deleted_at': '2026-12-02T10:00:00+00:00',
+      'purged_at': '2026-12-02T10:00:00+00:00',
+    },
+  ];
+
+  @override
   Future<List<Map<String, dynamic>>> profileRows() async => [
     {'id': testUserId, 'display_name': 'Emi', 'locale': 'ro'},
   ];
@@ -201,6 +219,13 @@ void main() {
       ]);
     },
   );
+
+  test('milestones carry the purge marker', () async {
+    final row = (await remote.milestones(_session, null, 10)).single;
+
+    expect(row.recurrence, 'monthly');
+    expect(row.purgedAt, DateTime.utc(2026, 12, 2, 10));
+  });
 
   test('profiles and the couple are mapped', () async {
     expect((await remote.profiles()).single.displayName, 'Emi');

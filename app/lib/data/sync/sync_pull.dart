@@ -82,6 +82,16 @@ class SyncPull {
         }, session) ||
         changed;
 
+    String? afterMilestone;
+    while (true) {
+      final page = await _bounded(
+        _remote.milestones(session, afterMilestone, config.pullPageSize),
+      );
+      if (page.isEmpty) break;
+      changed = await _inbox.applyMilestones(page, session) || changed;
+      afterMilestone = page.last.id;
+    }
+
     final next = _earlier(newest, heldBack);
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;

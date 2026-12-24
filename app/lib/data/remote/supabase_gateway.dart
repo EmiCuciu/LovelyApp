@@ -90,6 +90,22 @@ class SupabaseGateway {
     return limit == null ? await query : await query.limit(limit);
   }
 
+  Future<List<Map<String, dynamic>>> milestoneRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async {
+    var query = _client
+        .from('milestones')
+        .select(
+          'id, title, local_date, recurrence, created_at, updated_at, '
+          'deleted_at, purged_at',
+        )
+        .eq('couple_id', coupleId);
+    if (afterId != null) query = query.gt('id', afterId);
+    return await query.order('id', ascending: true).limit(limit);
+  }
+
   Future<List<Map<String, dynamic>>> profileRows() =>
       _client.from('profiles').select('id, display_name, locale');
 

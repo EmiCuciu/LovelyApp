@@ -138,6 +138,32 @@ class SupabaseSyncRemote implements SyncRemote {
   });
 
   @override
+  Future<List<RemoteMilestone>> milestones(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.milestoneRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        RemoteMilestone(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          localDate: row['local_date'] as String,
+          recurrence: row['recurrence'] as String,
+          createdAt: _instant(row['created_at'])!,
+          updatedAt: _instant(row['updated_at'])!,
+          deletedAt: _instant(row['deleted_at']),
+          purgedAt: _instant(row['purged_at']),
+        ),
+    ];
+  });
+
+  @override
   Future<List<Profile>> profiles() => guardSupabase(() async {
     final rows = await _gateway.profileRows();
     return [

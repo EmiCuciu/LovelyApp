@@ -125,6 +125,28 @@ class RemoteEntryRef {
   final DateTime? deletedAt;
 }
 
+class RemoteMilestone {
+  const RemoteMilestone({
+    required this.id,
+    required this.title,
+    required this.localDate,
+    required this.createdAt,
+    required this.updatedAt,
+    this.recurrence = 'none',
+    this.deletedAt,
+    this.purgedAt,
+  });
+
+  final String id;
+  final String title;
+  final String localDate;
+  final String recurrence;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final DateTime? purgedAt;
+}
+
 class RemoteCouple {
   const RemoteCouple({this.name, this.anniversaryDate, required this.timezone});
 
@@ -153,6 +175,12 @@ abstract class SyncRemote {
   Future<List<RemoteEntry>> entriesByIds(SyncSession session, List<String> ids);
 
   Future<List<RemoteEntryRef>> visibleEntries(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<RemoteMilestone>> milestones(
     SyncSession session,
     String? afterId,
     int limit,
