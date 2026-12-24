@@ -95,7 +95,7 @@ Planul Free include 500 MB bază de date, 1 GB Storage, 50 MB per fișier, 50k M
 
 Proiectele Free se pot pauza după 7 zile de activitate redusă și pot fi restaurate timp de până la 1 an. Pentru doi utilizatori activi riscul este mic, dar nu trata planul ca pe un SLA. Păstrează exportul ZIP la zi și testează restaurarea.
 
-Workflow-ul `supabase-keepalive` apelează RPC-ul `keepalive` la fiecare 3 zile și deschide un issue GitHub când apelul eșuează. Cere secretele Actions `SUPABASE_TEST_URL`, `SUPABASE_TEST_ANON_KEY`, `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY` și migrația `0007_keepalive.sql` aplicată pe ambele proiecte (`docs/MIGRATIONS.md`).
+Workflow-ul `supabase-keepalive` apelează RPC-ul `keepalive` la fiecare 3 zile și deschide un issue GitHub când apelul eșuează. Cere secretele Actions `SUPABASE_TEST_URL`, `SUPABASE_TEST_ANON_KEY`, `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY`. Până când migrația `0007_keepalive.sql` este aplicată (`docs/MIGRATIONS.md`), workflow-ul citește în schimb `profiles`.
 
 ### 3.4 Migrații versionate (TEST → PRODUCTION)
 

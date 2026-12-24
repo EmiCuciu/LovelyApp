@@ -20,9 +20,20 @@ jobs:
           SUPABASE_URL: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_URL || secrets.SUPABASE_PROD_URL }}
           SUPABASE_ANON_KEY: ${{ matrix.environment == 'TEST' && secrets.SUPABASE_TEST_ANON_KEY || secrets.SUPABASE_PROD_ANON_KEY }}
         run: |
-          curl --fail --silent --show-error --output /dev/null --max-time 60 \
-            --header "apikey: $SUPABASE_ANON_KEY" \
-            "$SUPABASE_URL/rest/v1/rpc/keepalive"
+          request() {
+            curl --silent --show-error --output /dev/null --max-time 60 --write-out '%{http_code}' \
+              --header "apikey: $SUPABASE_ANON_KEY" \
+              "$SUPABASE_URL/rest/v1/$1"
+          }
+          status=$(request rpc/keepalive)
+          if [ "$status" = 404 ]; then
+            echo "::notice::keepalive() not found, migration 0007 is pending; reading profiles instead"
+            status=$(request "profiles?select=id&limit=1")
+          fi
+          if [ "$status" != 200 ]; then
+            echo "::error::Keep-alive request returned HTTP $status"
+            exit 1
+          fi
 
   alert:
     needs: ping
