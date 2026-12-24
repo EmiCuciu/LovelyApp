@@ -4,6 +4,8 @@
   "ageRecipient": "age1<your public key>",
   "bucket": "memories",
   "retention": { "weekly": 8, "monthly": 12 },
+  "maxCountDropPercent": 20,
+  "caCertificate": "C:\\Users\\<you>\\LovelyBackups\\supabase-ca.crt",
   "tools": {
     "pgDump": "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
     "psql": "C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe",

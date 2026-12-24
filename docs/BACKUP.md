@@ -6,7 +6,9 @@
 - `data.sql`: data of `public` and `auth` (users included), without `auth.schema_migrations`;
 - `objects.json` and `files/`: every object in the `memories` bucket with its owner and content type.
 
-The archive is encrypted with [age](https://github.com/FiloSottile/age) to your **public** key. Unencrypted files exist only in a temporary folder under `%TEMP%`, deleted when the run ends. A killed process or power cut can leave a `lovely-backup-*` folder there: delete it, and keep disk encryption (BitLocker) on.
+A run fails, writes no backup and expires nothing when the bucket does not exist, a file referenced by `media_attachments` is missing, a download has the wrong size, or the user or file count fell by more than `maxCountDropPercent` since the last good run (`last-backup.json` in the output folder). If you really deleted that much, delete `last-backup.json` and run again. Retention only runs when that file is there to compare against.
+
+The archive is encrypted with [age](https://github.com/FiloSottile/age) to your **public** key. Unencrypted files exist only in a temporary folder under `%TEMP%`, deleted when the run ends. A killed process or power cut can leave a `lovely-backup-*` folder there: the next run removes it. Keep disk encryption (BitLocker) on.
 
 Retention, applied to the output folder and the copy folder: the newest backup of each of the last 8 weeks and of each of the last 12 months that have one. Every backup holds all photos, so plan for up to about 20 times the bucket size in each folder.
 
@@ -29,6 +31,7 @@ Backups never run in GitHub Actions, and no backup file, config or key belongs i
    - `source` is production, `test` is `TEST-LovelyApp`.
    - `dbUrl`: the **Session pooler** connection string from the dashboard (Connect). The direct host is IPv6 only. Percent-encode special characters in the password.
    - `serviceKey`: the secret (`service_role`) key, from the dashboard API settings.
+   - `caCertificate`: path to the database CA certificate (dashboard, Database settings, SSL configuration). Connections use `verify-full`.
    - `copyDirectory`: a second location (external disk or cloud-synced folder), or `""`. If it is set but unavailable, the run fails after writing the local backup.
 
    The file holds production credentials. Keep it readable by your Windows account only.
@@ -46,7 +49,7 @@ $script = (Resolve-Path ops\backup\backup.ps1).Path
 Register-ScheduledTask -TaskName 'Lovely backup' `
   -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`"") `
   -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 12:00) `
-  -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+  -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
 ```
 
 The task runs while you are signed in; `-StartWhenAvailable` catches up after a missed time. Each run adds `OK` or `FAILED` to `backup.log` in the output folder. Check it monthly: nothing else alerts you.
@@ -62,6 +65,7 @@ The restore **replaces** all rows in `public` and `auth` of the TEST project and
    powershell -NoProfile -ExecutionPolicy Bypass -File ops\backup\restore.ps1 `
      -BackupFile <path to .zip.age> -IdentityFile $HOME\lovely.agekey
    ```
+   Type the TEST project ref when asked.
 4. Verify: point the app at TEST, sign in as each partner, open several days and their photos. In the TEST SQL editor, compare with production:
    ```sql
    select (select count(*) from auth.users) as users,
@@ -70,7 +74,7 @@ The restore **replaces** all rows in `public` and `auth` of the TEST project and
    ```
 5. Remove the key file from the PC, clear the TEST data if you do not want it to stay there, and add a row below.
 
-If production itself is lost: create a new project, apply the migrations with `supabase db push`, set its credentials as `test` in a separate config (`-ConfigPath`), keep the old values as `source`, and run the same restore.
+If production itself is lost: create a new project, apply the migrations with `supabase db push`, add it to the config as a `recovery` block (same fields as `test`), keep the lost project as `source`, and run the restore with `-RecoverProduction`.
 
 ## Drill log
 
