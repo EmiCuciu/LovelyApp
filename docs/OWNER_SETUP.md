@@ -109,6 +109,15 @@ Repository-ul este public (vezi `docs/DECISIONS.md`): tot ce se commitează este
 - Logurile și artefactele GitHub Actions sunt lizibile public. CI nu trebuie să afișeze secrete și nu trebuie să încarce artefacte care le conțin. `checks.yml` nu folosește acum secrete și nu încarcă artefacte; păstrează așa.
 - Dacă un secret a fost commitat, consideră-l compromis: rotește-l, apoi decide împreună cu proprietarul dacă se rescrie istoricul.
 
+### 3.6 Backup criptat săptămânal
+
+Planul Free nu oferă backupuri descărcabile. Pașii compleți sunt în [`docs/BACKUP.md`](BACKUP.md):
+
+- [ ] Instalează `age` și uneltele client PostgreSQL 17; generează cheia `age` în afara repository-ului și păstrează cheia privată offline.
+- [ ] Completează `ops/backup/backup.config.json` (ignorat de Git) și rulează primul backup.
+- [ ] Programează rularea săptămânală în Task Scheduler.
+- [ ] Restaurează primul backup în `TEST-LovelyApp`, notează-l în jurnalul din `docs/BACKUP.md` și repetă cel puțin la 6 luni.
+
 ## 4. Autentificare și email — configurează când începe integrarea Auth
 
 1. În Supabase, deschide **Authentication → Providers** și activează metodele alese (`docs/DECISIONS.md`, 2026-12-19): **Email + parolă** cu confirmarea emailului activată, plus **Google**. Magic link/OTP nu se activează în V1.

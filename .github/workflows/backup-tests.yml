@@ -1,0 +1,23 @@
+name: backup-tests
+
+on:
+  push:
+    paths:
+      - 'ops/backup/**'
+      - '.github/workflows/backup-tests.yml'
+  pull_request:
+    paths:
+      - 'ops/backup/**'
+      - '.github/workflows/backup-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./ops/backup/tests.ps1

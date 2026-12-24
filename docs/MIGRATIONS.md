@@ -41,7 +41,7 @@ supabase link --project-ref <PROD_PROJECT_REF>
    supabase migration list          # confirm all applied
    ```
 4. **Manual verify on TEST.** Run the relevant scenarios from `supabase/tests/README.md` (three accounts A/B/C) and check Supabase Security/Performance Advisors.
-5. **Backup before PRODUCTION push.** Take a schema + data dump before every production push (see #49 / `docs/` backup procedure). Production stays empty until go-live (#47).
+5. **Backup before PRODUCTION push.** Take a schema + data dump before every production push (see [`BACKUP.md`](BACKUP.md)). Production stays empty until go-live (#47).
 6. **Push to PRODUCTION.**
    ```powershell
    supabase link --project-ref <PROD_PROJECT_REF>
