@@ -619,6 +619,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorInvalidData => 'The server could not accept this content.';
 
   @override
+  String get errorEntryPurged =>
+      'This memory was permanently deleted elsewhere. Your copy is kept only on this device.';
+
+  @override
   String get syncSavedOnDevice => 'Saved on this device';
 
   @override

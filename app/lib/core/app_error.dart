@@ -9,6 +9,7 @@ enum AppErrorCode {
   notAuthenticated('not_authenticated'),
   permissionDenied('permission_denied'),
   invalidData('invalid_data'),
+  entryPurged('entry_purged'),
   unknown('unknown');
 
   const AppErrorCode(this.backendCode);

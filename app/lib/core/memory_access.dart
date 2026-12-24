@@ -41,14 +41,15 @@ AppData visibleAppData(
     entries: data.entries
         .where(
           (entry) =>
-              isOwnMemory(entry.authorId, currentUserId) ||
-              entryAccess(
-                    entry,
-                    currentUserId: currentUserId,
-                    openedCapsuleIds: data.openedCapsules,
-                    today: today,
-                  ) ==
-                  MemoryAccess.readable,
+              !_isSharedTrash(entry, currentUserId) &&
+              (isOwnMemory(entry.authorId, currentUserId) ||
+                  entryAccess(
+                        entry,
+                        currentUserId: currentUserId,
+                        openedCapsuleIds: data.openedCapsules,
+                        today: today,
+                      ) ==
+                      MemoryAccess.readable),
         )
         .toList(),
     perspectives: data.perspectives
@@ -63,6 +64,10 @@ AppData visibleAppData(
         .toList(),
   );
 }
+
+bool _isSharedTrash(MemoryEntry entry, String currentUserId) =>
+    entry.isDeleted &&
+    (entry.authorId.isEmpty || !isOwnMemory(entry.authorId, currentUserId));
 
 bool isPartnerPerspectiveVisible(Perspective? mine, Perspective? theirs) =>
     (theirs?.revealedEarly ?? false) ||

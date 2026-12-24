@@ -192,6 +192,7 @@
   "errorUnknown": "Something went wrong. Please try again.",
   "errorPermissionDenied": "The server did not allow this change.",
   "errorInvalidData": "The server could not accept this content.",
+  "errorEntryPurged": "This memory was permanently deleted elsewhere. Your copy is kept only on this device.",
   "syncSavedOnDevice": "Saved on this device",
   "syncSyncing": "Syncing",
   "syncSynced": "Synced",
