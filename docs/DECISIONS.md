@@ -40,7 +40,7 @@
 
 ### Free-tier risks and controls
 
-- **Supabase inactivity pause:** a Free project can pause after 7 days of low activity. Keep local exports current, test restore, and accept that a paused project is not available until restored. Do not rely on the free tier as an SLA.
+- **Supabase inactivity pause:** a Free project can pause after 7 days of low activity. Keep local exports current, test restore, and accept that a paused project is not available until restored. Do not rely on the free tier as an SLA. The `supabase-keepalive` workflow calls the `keepalive` RPC on TEST and PRODUCTION every 3 days, opens a GitHub issue when a call or the re-enable fails and re-enables its own schedule against the 60-day inactivity disable.
 - **Storage and database quotas:** 1 GB Storage and 500 MB database can be exhausted by original photos. Compress before upload, enforce per-file limits, keep video out of V1 and monitor usage in the dashboard.
 - **Email delivery:** free SMTP is best-effort and has daily/hourly limits. Verify the sending domain and test confirmation/recovery before release. Do not disable email confirmation just to avoid SMTP setup.
 - **Build and CI limits:** Cloudflare Pages builds and private GitHub Actions minutes are finite. Build web artifacts once and reuse them; do not create a deployment per commit unless needed.
