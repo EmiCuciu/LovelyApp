@@ -30,8 +30,9 @@ class RevisionRemote extends FakeRemote {
   DateTime _tick() => _clock = _clock.add(const Duration(minutes: 1));
 
   void _refuseStale(bool stale, int? base) {
-    if (stale && base != null)
+    if (stale && base != null) {
       throw const AppException(AppErrorCode.revisionConflict);
+    }
   }
 
   @override

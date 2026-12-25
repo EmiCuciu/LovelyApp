@@ -254,8 +254,8 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 ## 2026-12-25 — Sync conflicts (issue #21)
 
 - **Revision check:** `0018_text_revisions.sql` adds a server-incremented `revision` to `entry_bodies` and `milestones`, and `*_checked` RPCs that refuse a push or "delete forever" based on an older revision (`revision_conflict`). The old RPCs stay, so older app builds still sync but are not protected.
-- **Conflict:** the server version wins, the local text is kept on the device as a conflict copy, and *Us > Text versions* offers keep mine, keep theirs or keep both. Other unsent changes to the same item (visibility, date) are dropped.
+- **Conflict:** the server version wins, the local text is kept on the device as a conflict copy, and *Us > Text versions* offers keep mine, keep theirs or keep both. Other unsent changes to the same item (date, recurrence) are dropped, but a visibility that hides more than the server's is kept and sent again. Changes queued before the upgrade are sent without a revision check.
 - **Edit and deletion:** the edit wins. A refused trash or delete leaves the item restored with a notice; resolving a conflict also restores it.
-- **History:** the last 10 earlier texts per entry, perspective or milestone are kept on each device (not on the server, not in the export). "Delete forever" and losing access remove them.
+- **History:** the last 10 earlier texts per entry, perspective or milestone are kept on each device (not on the server, not in the export). "Delete forever" removes them; content written by the partner loses its history and notices when it is hidden or purged. Your own conflict copies stay.
 - **Per field:** body, entry and milestone titles and perspectives are checked. Visibility, dates, recurrence, deletion state, anniversary, day cover and profile name are last write wins (no free text is lost beyond the short profile name). Photo descriptions are last write wins and are not protected yet. Day mood and location are not synced.
 
