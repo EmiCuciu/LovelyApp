@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/app.dart';
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/database.dart';
@@ -494,4 +495,35 @@ void main() {
       expect(find.text(l10n.keepTheirs), findsNothing);
     });
   }
+
+  testWidgets('a banner leads to the copies that need a decision', (
+    tester,
+  ) async {
+    final data = AppData(locale: 'en', welcomeSeen: true, entries: const []);
+    final db = await openMemoryDatabase(seed: data);
+    await TextVersionsRepository(db).add(
+      TextVersionKind.conflict,
+      entityType: EntriesRepository.entityType,
+      entityId: _id,
+      body: 'my copy',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+        ],
+        child: const LovelyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(l10n.conflictBanner), findsOneWidget);
+
+    await tester.tap(find.text(l10n.conflictReview));
+    await tester.pumpAndSettle();
+
+    expect(find.text('my copy'), findsOneWidget);
+    expect(find.text(l10n.conflictBanner), findsNothing);
+  });
 }
