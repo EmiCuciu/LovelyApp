@@ -387,7 +387,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourPlace => 'Your place';
 
   @override
-  String get photoOnly => 'Photo saved on this device.';
+  String get discreetSubtitle => 'Hides memory text and photos.';
 
   @override
   String get demoMemory => 'Demo memory';

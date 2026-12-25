@@ -782,11 +782,11 @@ abstract class AppLocalizations {
   /// **'Your place'**
   String get yourPlace;
 
-  /// No description provided for @photoOnly.
+  /// No description provided for @discreetSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Photo saved on this device.'**
-  String get photoOnly;
+  /// **'Hides memory text and photos.'**
+  String get discreetSubtitle;
 
   /// No description provided for @demoMemory.
   ///

@@ -180,7 +180,7 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (value) =>
                       ref.read(appDataProvider.notifier).setDiscreet(value),
                   title: Text(l10n.discreet),
-                  subtitle: Text(l10n.photoOnly),
+                  subtitle: Text(l10n.discreetSubtitle),
                   contentPadding: EdgeInsets.zero,
                 ),
                 Text(
