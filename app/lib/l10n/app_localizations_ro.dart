@@ -461,6 +461,19 @@ class AppLocalizationsRo extends AppLocalizations {
       'Originalele rămân pe acest dispozitiv; se încarcă doar o copie mai mică.';
 
   @override
+  String exportProgress(int done, int total) {
+    return 'Fotografii adăugate: $done din $total';
+  }
+
+  @override
+  String lastExport(String date) {
+    return 'Ultimul export: $date';
+  }
+
+  @override
+  String get neverExported => 'Încă niciun export';
+
+  @override
   String exportMissingPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

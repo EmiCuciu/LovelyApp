@@ -331,7 +331,7 @@ void main() {
 
     expect(
       files.keys,
-      containsAll(['data.json', 'journal.md', 'media/2026-12-12-memory-0.jpg']),
+      containsAll(['data.json', 'journal.md', 'media/2026-12-12/memory-0.jpg']),
     );
     expect(utf8.decode(files['data.json']!.content), data.encode());
     final journal = utf8.decode(files['journal.md']!.content);
@@ -341,7 +341,7 @@ void main() {
     expect(journal, contains('Ioana'));
     expect(journal, isNot(contains(localProfileId)));
     expect(journal, isNot(contains(localPartnerProfileId)));
-    expect(files['media/2026-12-12-memory-0.jpg']!.content, [1, 2, 3]);
+    expect(files['media/2026-12-12/memory-0.jpg']!.content, [1, 2, 3]);
   });
 }
 

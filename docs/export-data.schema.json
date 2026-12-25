@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lovely export data.json",
+  "description": "Schema version 1. A photo reference media:<id> in entries[].photos is the file media/<day>/<entryId>-<id>.<ext> in the ZIP. comments and reactions stay empty until the app has them.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "couple",
+    "profiles",
+    "days",
+    "entries",
+    "milestones",
+    "perspectives",
+    "openedCapsules",
+    "comments",
+    "reactions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "couple": {
+      "type": "object",
+      "required": [
+        "memberIds",
+        "anniversaryDate",
+        "timezone"
+      ],
+      "properties": {
+        "memberIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "anniversaryDate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "avatarMediaId",
+          "locale"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "avatarMediaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "entryIds",
+          "cover"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "entryIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "authorId",
+          "kind",
+          "visibility",
+          "body",
+          "bodyKey",
+          "title",
+          "titleKey",
+          "revealDate",
+          "capsuleVisibleToPartner",
+          "recurrence",
+          "photos",
+          "photoUrls",
+          "createdAt",
+          "deletedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bodyKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revealDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capsuleVisibleToPartner": {
+            "type": "boolean"
+          },
+          "recurrence": {
+            "type": "string"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "authorId",
+          "kind",
+          "visibility",
+          "body",
+          "bodyKey",
+          "title",
+          "titleKey",
+          "revealDate",
+          "capsuleVisibleToPartner",
+          "recurrence",
+          "photos",
+          "photoUrls",
+          "createdAt",
+          "deletedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bodyKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revealDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capsuleVisibleToPartner": {
+            "type": "boolean"
+          },
+          "recurrence": {
+            "type": "string"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "perspectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "day",
+          "authorId",
+          "body",
+          "bodyKey",
+          "ready",
+          "revealedEarly"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bodyKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "revealedEarly": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "openedCapsules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "comments": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "reactions": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "photoDescriptions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {}
+    }
+  }
+}

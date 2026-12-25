@@ -908,6 +908,24 @@ abstract class AppLocalizations {
   /// **'Originals stay on this device; only a smaller copy is uploaded.'**
   String get originalsStayOnDevice;
 
+  /// No description provided for @exportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos packed: {done} of {total}'**
+  String exportProgress(int done, int total);
+
+  /// No description provided for @lastExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last export: {date}'**
+  String lastExport(String date);
+
+  /// No description provided for @neverExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not exported yet'**
+  String get neverExported;
+
   /// No description provided for @exportMissingPhotos.
   ///
   /// In en, this message translates to:

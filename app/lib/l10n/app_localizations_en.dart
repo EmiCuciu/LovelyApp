@@ -456,6 +456,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Originals stay on this device; only a smaller copy is uploaded.';
 
   @override
+  String exportProgress(int done, int total) {
+    return 'Photos packed: $done of $total';
+  }
+
+  @override
+  String lastExport(String date) {
+    return 'Last export: $date';
+  }
+
+  @override
+  String get neverExported => 'Not exported yet';
+
+  @override
   String exportMissingPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

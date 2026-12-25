@@ -5,6 +5,7 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_env.dart';
 import '../core/export.dart';
 import '../core/export_content.dart';
@@ -21,14 +22,65 @@ import 'auth/account_card.dart';
 import 'widgets.dart';
 
 typedef ExportSaver =
-    Future<String?> Function(
-      String content,
-      AppData data,
-      void Function(int missing) onMissing,
-    );
+    Future<String?> Function(String content, AppData data, ExportRun run);
+
+typedef ExportRun = ({
+  void Function(int missing) onMissing,
+  void Function(int done, int total) onProgress,
+  bool Function() isCancelled,
+});
+
+typedef ExportProgress = ({int done, int total});
+
+const lastExportKey = 'lovely_last_export_at';
+
+final lastExportProvider = FutureProvider<DateTime?>((ref) async {
+  final preferences = await SharedPreferences.getInstance();
+  return DateTime.tryParse(preferences.getString(lastExportKey) ?? '');
+});
+
+class ExportNotifier extends Notifier<ExportProgress?> {
+  var _cancelled = false;
+
+  @override
+  ExportProgress? build() => null;
+
+  void cancel() => _cancelled = true;
+
+  Future<({String path, int missing})?> run() async {
+    if (state != null) return null;
+    _cancelled = false;
+    state = (done: 0, total: 0);
+    var missing = 0;
+    try {
+      final data = ref.read(exportDataProvider);
+      final path =
+          await ref.read(exportSaverProvider)(buildExportData(data), data, (
+            onMissing: (count) => missing = count,
+            onProgress: (done, total) => state = (done: done, total: total),
+            isCancelled: () => _cancelled,
+          ));
+      if (path == null) return null;
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(
+        lastExportKey,
+        ref.read(clockProvider)().toIso8601String(),
+      );
+      ref.invalidate(lastExportProvider);
+      return (path: path, missing: missing);
+    } on ExportCancelled {
+      return null;
+    } finally {
+      state = null;
+    }
+  }
+}
+
+final exportProgressProvider =
+    NotifierProvider<ExportNotifier, ExportProgress?>(ExportNotifier.new);
 
 final exportSaverProvider = Provider<ExportSaver>(
-  (ref) => (content, data, onMissing) async {
+  (ref) => (content, data, run) async {
     final library = ref.read(mediaLibraryProvider);
     final unattached = await library.unattachedRefs();
     final descriptions = await library.descriptionsOf([
@@ -42,7 +94,9 @@ final exportSaverProvider = Provider<ExportSaver>(
       ExportMedia(
         load: library.exportBytes,
         unattached: unattached,
-        onMissing: onMissing,
+        onMissing: run.onMissing,
+        onProgress: run.onProgress,
+        isCancelled: run.isCancelled,
       ),
     );
   },
@@ -80,6 +134,8 @@ class SettingsScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final data = ref.watch(appDataProvider);
     final environment = ref.watch(appEnvironmentProvider);
+    final exporting = ref.watch(exportProgressProvider);
+    final lastExport = ref.watch(lastExportProvider);
     final permission = ref.watch(notificationPermissionProvider);
     final settings = data.notificationSettings;
 
@@ -101,19 +157,15 @@ class SettingsScreen extends ConsumerWidget {
 
     Future<void> exportArchive() async {
       try {
-        final visible = ref.read(exportDataProvider);
-        var missing = 0;
-        final path = await ref.read(exportSaverProvider)(
-          visible.encode(),
-          visible,
-          (count) => missing = count,
-        );
-        if (path != null && context.mounted) {
-          final warning = missing == 0
+        final saved = await ref.read(exportProgressProvider.notifier).run();
+        if (saved != null && context.mounted) {
+          final warning = saved.missing == 0
               ? ''
-              : '\n${l10n.exportMissingPhotos(missing)}';
+              : '\n${l10n.exportMissingPhotos(saved.missing)}';
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${l10n.exportDone}: $path$warning')),
+            SnackBar(
+              content: Text('${l10n.exportDone}: ${saved.path}$warning'),
+            ),
           );
         }
       } catch (_) {
@@ -377,10 +429,30 @@ class SettingsScreen extends ConsumerWidget {
                 SectionTitle(l10n.demoData),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  onPressed: exportArchive,
+                  onPressed: exporting == null ? exportArchive : null,
                   icon: const Icon(Icons.download_outlined),
                   label: Text(l10n.exportDemo),
                 ),
+                if (exporting != null) ...[
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: exporting.total == 0
+                        ? null
+                        : exporting.done / exporting.total,
+                  ),
+                  Text(l10n.exportProgress(exporting.done, exporting.total)),
+                  TextButton(
+                    onPressed: ref.read(exportProgressProvider.notifier).cancel,
+                    child: Text(l10n.cancel),
+                  ),
+                ],
+                if (lastExport.hasValue)
+                  Text(switch (lastExport.value) {
+                    final date? => l10n.lastExport(
+                      DateFormat.yMMMd(l10n.localeName).add_Hm().format(date),
+                    ),
+                    null => l10n.neverExported,
+                  }),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: confirmReset,
