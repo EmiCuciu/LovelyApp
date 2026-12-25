@@ -1559,8 +1559,122 @@ abstract class AppLocalizations {
   /// No description provided for @coupleSetupBody.
   ///
   /// In en, this message translates to:
-  /// **'Creating a couple space and inviting your partner is coming soon. Until then your memories stay on this device.'**
+  /// **'Create your couple space and invite your partner, or join with the code they sent you. Until both of you are connected, your memories stay on this device.'**
   String get coupleSetupBody;
+
+  /// No description provided for @coupleCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create our space'**
+  String get coupleCreate;
+
+  /// No description provided for @coupleJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with a code'**
+  String get coupleJoin;
+
+  /// No description provided for @coupleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Space name (optional)'**
+  String get coupleName;
+
+  /// No description provided for @coupleAnniversary.
+  ///
+  /// In en, this message translates to:
+  /// **'Anniversary (optional)'**
+  String get coupleAnniversary;
+
+  /// No description provided for @coupleTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Timezone'**
+  String get coupleTimezone;
+
+  /// No description provided for @inviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code or link'**
+  String get inviteCode;
+
+  /// No description provided for @inviteShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this to your partner. It is shown only now, works once and expires after {hours} hours.'**
+  String inviteShownOnce(int hours);
+
+  /// No description provided for @inviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get inviteCopy;
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite copied'**
+  String get inviteCopied;
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get inviteShare;
+
+  /// No description provided for @inviteNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New invite'**
+  String get inviteNew;
+
+  /// No description provided for @inviteWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your partner to join. A new invite cancels the previous one.'**
+  String get inviteWaiting;
+
+  /// No description provided for @coupleCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get coupleCheck;
+
+  /// No description provided for @coupleConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are connected with {name}. Is this your partner? Nothing is shared until you confirm.'**
+  String coupleConfirmBody(String name);
+
+  /// No description provided for @couplePartner.
+  ///
+  /// In en, this message translates to:
+  /// **'your partner'**
+  String get couplePartner;
+
+  /// No description provided for @coupleLocalContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This device already has memories from before pairing.'**
+  String get coupleLocalContent;
+
+  /// No description provided for @coupleKeepUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and upload them'**
+  String get coupleKeepUpload;
+
+  /// No description provided for @coupleKeepLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm, keep them only on this device'**
+  String get coupleKeepLocal;
+
+  /// No description provided for @coupleConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm connection'**
+  String get coupleConfirm;
 
   /// No description provided for @continueForNow.
   ///

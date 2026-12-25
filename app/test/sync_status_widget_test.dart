@@ -37,6 +37,7 @@ void main() {
         ],
       );
       final db = await openMemoryDatabase(seed: data);
+      await confirmPairing(db);
       final remote = FakeRemote()..currentSession = null;
       await tester.pumpWidget(
         ProviderScope(

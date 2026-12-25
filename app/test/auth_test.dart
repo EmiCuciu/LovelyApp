@@ -58,6 +58,11 @@ Future<(ProviderContainer, AppDatabase)> _pumpApp(
       db,
     ).claim(SyncSession(userId: userId, coupleId: coupleId));
   }
+  if (auth.coupleId != null) {
+    await SyncAccount(
+      db,
+    ).confirm(SyncSession(userId: testUser.id, coupleId: 'couple'));
+  }
   if (recovering) await SyncAccount(db).startRecovery(testUser.id);
   await tester.pumpWidget(
     ProviderScope(
@@ -408,7 +413,7 @@ void main() {
 
   testWidgets('system back leaves the account screens', (tester) async {
     final auth = FakeAuthRepository();
-    final (container, _) = await _pumpApp(tester, auth);
+    final (container, db) = await _pumpApp(tester, auth);
     Future<void> back() async {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -419,6 +424,9 @@ void main() {
     expect(_path(container), '/');
 
     auth.coupleId = 'couple';
+    await SyncAccount(
+      db,
+    ).confirm(SyncSession(userId: testUser.id, coupleId: 'couple'));
     auth.emit(testUser);
     await tester.pumpAndSettle();
     await _go(tester, container, AuthRoutes.changeEmail);

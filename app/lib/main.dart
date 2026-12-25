@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/app_env.dart';
+import 'core/invite_links.dart';
 import 'core/photo_picker.dart';
 import 'data/app_state.dart';
 import 'data/auth/auth_controller.dart';
@@ -50,6 +52,7 @@ Future<void> main() async {
         localKeyLostProvider.overrideWithValue(store.keyLost),
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
+        if (!kIsWeb) incomingLinksProvider.overrideWithValue(appLinks()),
         if (gateway != null) ...[
           supabaseGatewayProvider.overrideWithValue(gateway),
           syncRemoteProvider.overrideWithValue(SupabaseSyncRemote(gateway)),

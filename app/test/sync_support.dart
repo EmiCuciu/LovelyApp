@@ -1,12 +1,18 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/connectivity_monitor.dart';
+import 'package:lovely_app/data/sync/sync_account.dart';
 
 const testUserId = '11111111-1111-4111-8111-111111111111';
 const testCoupleId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+Future<void> confirmPairing(AppDatabase db) => SyncAccount(
+  db,
+).confirm(const SyncSession(userId: testUserId, coupleId: testCoupleId));
 
 class FakeRemote implements SyncRemote {
   SyncSession? currentSession = const SyncSession(

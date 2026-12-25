@@ -40,6 +40,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="com.lovely.lovelyapp" android:host="auth-callback"/>
+                <data android:scheme="com.lovely.lovelyapp" android:host="invite"/>
             </intent-filter>
         </activity>
         <!-- Reschedules local notifications after a reboot or app update. -->

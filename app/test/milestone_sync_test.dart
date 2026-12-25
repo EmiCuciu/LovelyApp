@@ -42,6 +42,7 @@ void main() {
 
   setUp(() async {
     db = await openMemoryDatabase();
+    await confirmPairing(db);
     remote = FakeRemote();
     entries = EntriesRepository(db);
     milestones = MilestonesRepository(db);
@@ -228,6 +229,7 @@ void main() {
     final sent = remote.attempts.single as EntryUpsert;
 
     db = await openMemoryDatabase();
+    await confirmPairing(db);
     await receive(title: sent.title);
 
     expect((await MilestonesRepository(db).all()).single.title, 'From A');

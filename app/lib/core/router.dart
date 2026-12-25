@@ -13,7 +13,9 @@ import '../ui/main_shell.dart';
 import '../ui/memories_screen.dart';
 import '../ui/settings_screen.dart';
 import '../ui/trash_screen.dart';
+import '../ui/auth/couple_setup_screen.dart';
 import 'auth_redirect.dart';
+import 'invite_links.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -28,7 +30,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     pageBuilder: (context, state) => NoTransitionPage(child: screen),
   );
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -102,4 +104,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.listen(pendingInviteProvider, (_, code) {
+    if (code != null) router.go(AuthRoutes.coupleSetup);
+  });
+  return router;
 });

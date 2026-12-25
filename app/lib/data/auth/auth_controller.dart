@@ -8,14 +8,16 @@ import '../../core/auth_config.dart';
 import '../app_state.dart';
 import '../media/media_providers.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/couple_profile_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import '../sync/outbox_reader.dart';
 import '../sync/sync_account.dart';
+import '../sync/sync_providers.dart';
 
 final authRepositoryProvider = Provider<AuthRepository?>((ref) => null);
 
-enum CoupleLink { unknown, none, member }
+enum CoupleLink { unknown, none, pending, member }
 
 class AuthStatus {
   const AuthStatus({
@@ -34,8 +36,10 @@ class AuthStatus {
 
   bool get signedIn => user != null;
 
-  bool get needsCouple =>
-      signedIn && couple == CoupleLink.none && !coupleSkipped;
+  bool get coupleIncomplete =>
+      couple == CoupleLink.none || couple == CoupleLink.pending;
+
+  bool get needsCouple => signedIn && coupleIncomplete && !coupleSkipped;
 
   AuthStatus copyWith({
     AuthUser? user,
@@ -90,10 +94,66 @@ class AuthController extends Notifier<AuthStatus> {
   Future<bool> hasUnsynced() async {
     await ref.read(appDataProvider.notifier).pendingWrites;
     final queue = SyncQueueRepository(ref.read(databaseProvider));
-    return (await queue.pending()).any(
-      (operation) => pushedEntityTypes.contains(operation.entityType),
+    final operations = await queue.pending();
+    final keptOnDevice = keptOnDeviceIds(operations);
+    return operations.any(
+      (operation) =>
+          pushedEntityTypes.contains(operation.entityType) &&
+          !keptOnDevice.contains(operation.entityId),
     );
   }
+
+  Future<bool> hasLocalContent() async {
+    await ref.read(appDataProvider.notifier).pendingWrites;
+    final queue = SyncQueueRepository(ref.read(databaseProvider));
+    return (await queue.pending()).any(
+      (operation) =>
+          contentEntityTypes.contains(operation.entityType) &&
+          operation.failure != keptOnDeviceFailure,
+    );
+  }
+
+  Future<String?> coupleId() => _account.coupleId();
+
+  Future<void> coupleJoined(String coupleId, {bool asGuest = false}) async {
+    final user = state.user;
+    if (user == null) throw const AppException(AppErrorCode.notAuthenticated);
+    if (asGuest) {
+      await ref.read(appDataProvider.notifier).pendingWrites;
+      await SyncQueueRepository(
+        ref.read(databaseProvider),
+      ).discard(CoupleProfileRepository.entityType);
+    }
+    await _account.claim(SyncSession(userId: user.id, coupleId: coupleId));
+    final couple = await _linkOf(coupleId);
+    if (ref.mounted) state = state.copyWith(couple: couple);
+  }
+
+  Future<void> confirmCouple({required bool uploadLocal}) async {
+    final user = state.user;
+    final coupleId = await _account.coupleId();
+    if (user == null || coupleId == null) {
+      throw const AppException(AppErrorCode.notAMember);
+    }
+    await ref.read(appDataProvider.notifier).pendingWrites;
+    final database = ref.read(databaseProvider);
+    await database.transaction(() async {
+      if (!uploadLocal) {
+        final queue = SyncQueueRepository(database);
+        await queue.keepOnDevice(contentEntityTypes);
+        await queue.discard(CoupleProfileRepository.entityType);
+      }
+      await _account.confirm(SyncSession(userId: user.id, coupleId: coupleId));
+    });
+    if (!ref.mounted) return;
+    state = state.copyWith(couple: CoupleLink.member);
+    unawaited(ref.read(syncEngineProvider)?.pull());
+  }
+
+  Future<CoupleLink> _linkOf(String coupleId) async =>
+      await _account.isConfirmed(coupleId)
+      ? CoupleLink.member
+      : CoupleLink.pending;
 
   Future<void> finishRecovery() => _events = _events.then((_) async {
     await _account.endRecovery();
@@ -160,13 +220,12 @@ class AuthController extends Notifier<AuthStatus> {
       } else {
         await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
       }
-      couple = coupleId == null ? CoupleLink.none : CoupleLink.member;
+      couple = coupleId == null ? CoupleLink.none : await _linkOf(coupleId);
     } catch (error) {
       debugPrint('Lovely: couple lookup failed: ${error.runtimeType}');
       if (!ref.mounted) return;
-      couple = await _account.coupleId() == null
-          ? CoupleLink.unknown
-          : CoupleLink.member;
+      final bound = await _account.coupleId();
+      couple = bound == null ? CoupleLink.unknown : await _linkOf(bound);
     }
     if (ref.mounted && state.user?.id == userId) {
       state = state.copyWith(couple: couple);

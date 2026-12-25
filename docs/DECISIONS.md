@@ -242,3 +242,11 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Sign-out (agreed by the owner)** removes the session and the cached photo derivatives. Text, original photos and unsent changes stay in the encrypted database and remain visible on the device, because the app is usable without an account; the user is asked first when something is unsent. Keeping text and original photos on the device is to be revisited once two-person sync works.
 - **Environments:** only production builds use `lovely.sqlite`, the legacy import and the unsuffixed session keys. Other builds use `lovely-test.sqlite` with `-test` session and database keys, so a TEST account can never own real data. Debug Windows builds do not register the URI scheme.
 - **Google sign-in** is decided (2026-12-19) but not built in #16.
+
+## 2026-12-25 — Couple space and invites (issue #17)
+
+- **One live invite:** `create_invite` expires the couple's earlier unused codes (`0017_single_active_invite.sql`), so a replaced code reports *expired*.
+- **Confirmation is per device:** after create or join, nothing is pushed or pulled until the member sees the partner's name and confirms. It is enforced by the app, not by the server.
+- **Memories from before pairing:** the confirmation asks whether to upload them. If not, their queued operations are marked `kept_on_device` and never sent, also after later edits.
+- **Invite link:** `com.lovely.lovelyapp://invite?code=...` only fills in the code; joining always needs a tap. `app_links` (already used by Supabase) is a direct dependency for it.
+- **System share** is Android only; Windows offers copy.

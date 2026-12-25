@@ -26,6 +26,13 @@ const pushedEntityTypes = {
   CoupleProfileRepository.entityType,
 };
 
+const contentEntityTypes = {
+  EntriesRepository.mediaEntityType,
+  EntriesRepository.entityType,
+  EntriesRepository.perspectiveEntityType,
+  EntriesRepository.milestoneEntityType,
+};
+
 String serverEntityId(String localId, SyncSession session) =>
     Uuid.isValidUUID(fromString: localId)
     ? localId

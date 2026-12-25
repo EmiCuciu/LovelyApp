@@ -469,29 +469,6 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
   }
 }
 
-class CoupleSetupScreen extends ConsumerWidget {
-  const CoupleSetupScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    void skip() {
-      ref.read(authControllerProvider.notifier).skipCoupleSetup();
-      context.go('/');
-    }
-
-    return AuthPage(
-      title: l10n.coupleSetupTitle,
-      onBack: skip,
-      children: [
-        Text(l10n.coupleSetupBody),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: skip, child: Text(l10n.continueForNow)),
-      ],
-    );
-  }
-}
-
 class _EmailField extends StatelessWidget {
   const _EmailField(this.controller);
 

@@ -3,9 +3,13 @@
 /// Every method throws an `AppException` with a typed error code on failure.
 abstract class CoupleRepository {
   /// Creates a couple space and returns its id.
-  Future<String> createCouple({String? name});
+  Future<String> createCouple({String? name, String? timezone});
 
-  /// Creates an invite code for [coupleId].
+  /// The display name of the other member of [coupleId], or null while
+  /// nobody has joined.
+  Future<String?> partnerName(String coupleId);
+
+  /// Creates an invite code for [coupleId], replacing the previous one.
   Future<String> createInvite(String coupleId);
 
   /// Joins the couple behind [code] and returns its id.

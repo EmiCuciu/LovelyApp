@@ -5,6 +5,13 @@ import '../local/database.dart';
 import '../models.dart';
 import '../sync/sync_account.dart';
 
+const keptOnDeviceFailure = 'kept_on_device';
+
+Set<String> keptOnDeviceIds(Iterable<SyncOperation> operations) => {
+  for (final operation in operations)
+    if (operation.failure == keptOnDeviceFailure) operation.entityId,
+};
+
 /// Reads and writes the offline mutation queue (APP_DESIGN.md §12).
 ///
 /// Repositories enqueue a row inside the same transaction as the write it
@@ -97,7 +104,11 @@ class SyncQueueRepository {
 
   Future<void> resetRetries({bool includeFailed = false}) async {
     final update = _db.update(_db.syncOperations);
-    if (!includeFailed) update.where((t) => t.failure.isNull());
+    update.where(
+      (t) => includeFailed
+          ? t.failure.isNull() | t.failure.equals(keptOnDeviceFailure).not()
+          : t.failure.isNull(),
+    );
     await update.write(
       SyncOperationsCompanion(
         nextAttemptAt: const Value(null),
@@ -105,6 +116,20 @@ class SyncQueueRepository {
       ),
     );
   }
+
+  Future<void> discard(String entityType) => (_db.delete(
+    _db.syncOperations,
+  )..where((t) => t.entityType.equals(entityType))).go();
+
+  Future<void> keepOnDevice(Set<String> entityTypes) =>
+      (_db.update(
+        _db.syncOperations,
+      )..where((t) => t.entityType.isIn(entityTypes))).write(
+        const SyncOperationsCompanion(
+          failure: Value(keptOnDeviceFailure),
+          nextAttemptAt: Value(null),
+        ),
+      );
 
   SyncOperation _toModel(SyncOperationRow row) => SyncOperation(
     id: row.id,

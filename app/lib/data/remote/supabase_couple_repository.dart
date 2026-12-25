@@ -13,8 +13,12 @@ class SupabaseCoupleRepository implements CoupleRepository {
   final SupabaseGateway _gateway;
 
   @override
-  Future<String> createCouple({String? name}) =>
-      _stringRpc('create_couple', {'p_name': name});
+  Future<String> createCouple({String? name, String? timezone}) =>
+      _stringRpc('create_couple', {'p_name': name, 'p_timezone': ?timezone});
+
+  @override
+  Future<String?> partnerName(String coupleId) =>
+      guardSupabase(() => _gateway.partnerName(coupleId));
 
   @override
   Future<String> createInvite(String coupleId) =>

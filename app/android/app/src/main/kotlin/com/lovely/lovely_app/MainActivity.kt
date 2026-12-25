@@ -31,7 +31,14 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
                 val name = call.argument<String>("name")
-                if (call.method != SAVE_DOCUMENT_METHOD || path == null || name == null) {
+                val text = call.argument<String>("text")
+                if (call.method == SHARE_TEXT_METHOD && text != null) {
+                    val intent = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                    startActivity(Intent.createChooser(intent, null))
+                    result.success(null)
+                } else if (call.method != SAVE_DOCUMENT_METHOD || path == null || name == null) {
                     result.notImplemented()
                 } else if (pendingExport != null) {
                     result.error(EXPORT_ERROR, "Another export is in progress", null)
@@ -113,6 +120,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val EXPORT_CHANNEL = "com.lovely.lovely_app/export"
         const val SAVE_DOCUMENT_METHOD = "saveDocument"
+        const val SHARE_TEXT_METHOD = "shareText"
         const val SAVE_DOCUMENT_REQUEST = 4101
         const val EXPORT_ERROR = "export_failed"
         const val SCREEN_PRIVACY_CHANNEL = "com.lovely.lovely_app/screen_privacy"

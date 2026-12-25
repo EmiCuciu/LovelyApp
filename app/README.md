@@ -61,6 +61,16 @@ After `flutter build windows --release`, `./windows/installer/build-installer.ps
 writes the unsigned installer and its SHA-256 to `build/installer/`. See
 `../docs/OWNER_SETUP.md` §9.
 
+## Integration test
+
+With the local stack running (`supabase start`), pass the values of `supabase status -o env`:
+
+```
+flutter test test/couple_invite_integration_test.dart --dart-define=LOCAL_SUPABASE_URL=<API_URL> --dart-define=LOCAL_SUPABASE_ANON_KEY=<ANON_KEY> --dart-define=LOCAL_SUPABASE_SERVICE_KEY=<SERVICE_ROLE_KEY>
+```
+
+Without them, or with a host other than this machine, it is skipped.
+
 ## What works now (local demo)
 
 - Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.
@@ -85,7 +95,6 @@ writes the unsigned installer and its SHA-256 to `build/installer/`. See
 
 ## Not wired yet
 
-- Supabase auth, couple spaces, sync queue, and production-safe RLS.
 - Drift/SQLite; the local demo uses JSON persistence behind `AppDataNotifier`.
 - Uploading originals (only derivatives are uploaded), push notifications, mood/location/cover editing, and E2EE.
 - Real partner privacy enforcement: current visibility filtering is local demo behavior, not a server security boundary.

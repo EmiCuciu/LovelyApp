@@ -81,6 +81,7 @@ void main() {
 
   setUp(() async {
     db = await openMemoryDatabase();
+    await confirmPairing(db);
     remote = FakeRemote();
     connectivity = FakeConnectivity();
     entries = EntriesRepository(db);
@@ -633,6 +634,7 @@ void main() {
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/lovely.sqlite');
     final before = AppDatabase(NativeDatabase(file));
+    await confirmPairing(before);
     final writes = EntriesRepository(before);
     await writes.save(_entry(_first), now: now);
     await writes.save(
@@ -648,6 +650,7 @@ void main() {
 
     remote.after = null;
     final reopened = AppDatabase(NativeDatabase(file));
+    await confirmPairing(reopened);
     addTearDown(reopened.close);
     final queue = SyncQueueRepository(reopened);
     expect(await queue.pending(), hasLength(2));

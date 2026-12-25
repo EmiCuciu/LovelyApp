@@ -828,7 +828,71 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get coupleSetupBody =>
-      'Crearea spațiului de cuplu și invitarea partenerului vin în curând. Până atunci, amintirile rămân pe acest dispozitiv.';
+      'Creează spațiul vostru de cuplu și invită-ți partenerul sau intră cu codul primit. Până nu sunteți conectați amândoi, amintirile rămân pe acest dispozitiv.';
+
+  @override
+  String get coupleCreate => 'Creează spațiul nostru';
+
+  @override
+  String get coupleJoin => 'Intră cu un cod';
+
+  @override
+  String get coupleName => 'Numele spațiului (opțional)';
+
+  @override
+  String get coupleAnniversary => 'Aniversare (opțional)';
+
+  @override
+  String get coupleTimezone => 'Fus orar';
+
+  @override
+  String get inviteCode => 'Cod sau link de invitație';
+
+  @override
+  String inviteShownOnce(int hours) {
+    return 'Trimite-l partenerului. Este afișat doar acum, funcționează o singură dată și expiră după $hours de ore.';
+  }
+
+  @override
+  String get inviteCopy => 'Copiază';
+
+  @override
+  String get inviteCopied => 'Invitație copiată';
+
+  @override
+  String get inviteShare => 'Distribuie';
+
+  @override
+  String get inviteNew => 'Invitație nouă';
+
+  @override
+  String get inviteWaiting =>
+      'Așteptăm să intre partenerul. O invitație nouă o anulează pe cea anterioară.';
+
+  @override
+  String get coupleCheck => 'Verifică din nou';
+
+  @override
+  String coupleConfirmBody(String name) {
+    return 'Ești conectat cu $name. Este partenerul tău? Nimic nu se partajează până nu confirmi.';
+  }
+
+  @override
+  String get couplePartner => 'partenerul tău';
+
+  @override
+  String get coupleLocalContent =>
+      'Pe acest dispozitiv există deja amintiri de dinainte de conectare.';
+
+  @override
+  String get coupleKeepUpload => 'Confirmă și încarcă-le';
+
+  @override
+  String get coupleKeepLocal =>
+      'Confirmă, păstrează-le doar pe acest dispozitiv';
+
+  @override
+  String get coupleConfirm => 'Confirmă conectarea';
 
   @override
   String get continueForNow => 'Continuă deocamdată';

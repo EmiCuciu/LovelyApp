@@ -25,13 +25,13 @@ void main() {
   group('SupabaseCoupleRepository', () {
     test('createCouple passes the name and returns the id', () async {
       final gateway = _FakeGateway((name, params) {
-        expect(params, {'p_name': 'Us'});
+        expect(params, {'p_name': 'Us', 'p_timezone': 'Europe/Bucharest'});
         return 'couple-1';
       });
 
       final id = await SupabaseCoupleRepository(
         gateway,
-      ).createCouple(name: 'Us');
+      ).createCouple(name: 'Us', timezone: 'Europe/Bucharest');
 
       expect(id, 'couple-1');
       expect(gateway.calls, ['create_couple']);

@@ -817,7 +817,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coupleSetupBody =>
-      'Creating a couple space and inviting your partner is coming soon. Until then your memories stay on this device.';
+      'Create your couple space and invite your partner, or join with the code they sent you. Until both of you are connected, your memories stay on this device.';
+
+  @override
+  String get coupleCreate => 'Create our space';
+
+  @override
+  String get coupleJoin => 'Join with a code';
+
+  @override
+  String get coupleName => 'Space name (optional)';
+
+  @override
+  String get coupleAnniversary => 'Anniversary (optional)';
+
+  @override
+  String get coupleTimezone => 'Timezone';
+
+  @override
+  String get inviteCode => 'Invite code or link';
+
+  @override
+  String inviteShownOnce(int hours) {
+    return 'Send this to your partner. It is shown only now, works once and expires after $hours hours.';
+  }
+
+  @override
+  String get inviteCopy => 'Copy';
+
+  @override
+  String get inviteCopied => 'Invite copied';
+
+  @override
+  String get inviteShare => 'Share';
+
+  @override
+  String get inviteNew => 'New invite';
+
+  @override
+  String get inviteWaiting =>
+      'Waiting for your partner to join. A new invite cancels the previous one.';
+
+  @override
+  String get coupleCheck => 'Check again';
+
+  @override
+  String coupleConfirmBody(String name) {
+    return 'You are connected with $name. Is this your partner? Nothing is shared until you confirm.';
+  }
+
+  @override
+  String get couplePartner => 'your partner';
+
+  @override
+  String get coupleLocalContent =>
+      'This device already has memories from before pairing.';
+
+  @override
+  String get coupleKeepUpload => 'Confirm and upload them';
+
+  @override
+  String get coupleKeepLocal => 'Confirm, keep them only on this device';
+
+  @override
+  String get coupleConfirm => 'Confirm connection';
 
   @override
   String get continueForNow => 'Continue for now';
