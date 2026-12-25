@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @addMemory.
   ///
   /// In en, this message translates to:
-  /// **'+ Add memory'**
+  /// **'Add memory'**
   String get addMemory;
 
   /// No description provided for @today.

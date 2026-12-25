@@ -27,7 +27,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navUs => 'Us';
 
   @override
-  String get addMemory => '+ Add memory';
+  String get addMemory => 'Add memory';
 
   @override
   String get today => 'Today';

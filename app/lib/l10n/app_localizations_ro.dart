@@ -27,7 +27,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get navUs => 'Noi';
 
   @override
-  String get addMemory => '+ Adaugă amintire';
+  String get addMemory => 'Adaugă amintire';
 
   @override
   String get today => 'Azi';
