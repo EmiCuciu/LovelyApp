@@ -125,7 +125,7 @@ class SupabaseGateway {
         .from('milestones')
         .select(
           'id, title, local_date, recurrence, created_at, updated_at, '
-          'deleted_at, purged_at',
+          'deleted_at, purged_at, revision',
         )
         .eq('couple_id', coupleId);
     if (afterId != null) query = query.gt('id', afterId);
