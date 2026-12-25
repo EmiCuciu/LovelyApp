@@ -66,10 +66,10 @@ writes the unsigned installer and its SHA-256 to `build/installer/`. See
 With the local stack running (`supabase start`), pass the values of `supabase status -o env`:
 
 ```
-flutter test test/couple_invite_integration_test.dart --dart-define=LOCAL_SUPABASE_URL=<API_URL> --dart-define=LOCAL_SUPABASE_ANON_KEY=<ANON_KEY> --dart-define=LOCAL_SUPABASE_SERVICE_KEY=<SERVICE_ROLE_KEY>
+flutter test --tags integration --dart-define=LOCAL_SUPABASE_URL=<API_URL> --dart-define=LOCAL_SUPABASE_ANON_KEY=<ANON_KEY> --dart-define=LOCAL_SUPABASE_SERVICE_KEY=<SERVICE_ROLE_KEY>
 ```
 
-Without them, or with a host other than this machine, it is skipped.
+Without them, or with a host other than this machine, they are skipped. The `supabase` CI job runs them on Linux. Before each release also run the [manual two-device script](../docs/MANUAL_SYNC_TEST.md).
 
 ## What works now (local demo)
 

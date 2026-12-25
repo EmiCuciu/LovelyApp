@@ -116,5 +116,22 @@ jobs:
           version: 3.7.0
       - run: supabase start
       - run: supabase test db
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          flutter-version: 3.38.5
+          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Install SQLite for the local database
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Two-device sync tests against the local stack
+        working-directory: app
+        run: |
+          eval "$(supabase status -o env)"
+          flutter pub get
+          flutter gen-l10n
+          flutter test --tags integration \
+            --dart-define=LOCAL_SUPABASE_URL="$API_URL" \
+            --dart-define=LOCAL_SUPABASE_ANON_KEY="$ANON_KEY" \
+            --dart-define=LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
       - run: supabase stop
         if: always()
