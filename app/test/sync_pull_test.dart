@@ -785,4 +785,14 @@ void main() {
       containsAll([_first, _second]),
     );
   });
+  test('a partner profile photo arrives', () async {
+    remote.remoteProfiles = const [
+      Profile(id: 'partner-id', displayName: 'V', avatar: 'photo'),
+    ];
+
+    await engineFor(db).pull();
+
+    final profiles = (await loadAppData(db))!.profiles;
+    expect(profiles.where((p) => p.avatar == 'photo'), hasLength(1));
+  });
 }

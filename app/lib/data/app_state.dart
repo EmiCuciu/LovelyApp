@@ -552,7 +552,9 @@ class AppDataNotifier extends Notifier<AppData> {
   void saveProfile({String? displayName, String? avatar, String? locale}) {
     if (locale != null) setLocale(locale);
     final userId = ref.read(currentUserIdProvider);
-    final current = ref.read(currentProfileProvider) ?? Profile(id: userId);
+    final current =
+        state.profiles.where((other) => other.id == userId).firstOrNull ??
+        Profile(id: userId);
     final profile = current.copyWith(
       displayName: displayName,
       avatar: avatar,

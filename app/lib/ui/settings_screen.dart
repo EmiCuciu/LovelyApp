@@ -18,6 +18,7 @@ import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
 import 'auth/account_card.dart';
+import 'us_cards.dart';
 import 'widgets.dart';
 
 typedef ExportSaver =
@@ -169,6 +170,8 @@ class SettingsScreen extends ConsumerWidget {
             const AccountCard(),
             const SizedBox(height: 14),
           ],
+          const ProfileCard(),
+          const SizedBox(height: 14),
           SoftCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,6 +320,8 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 _SettingRow(label: l10n.members, value: members),
                 const SizedBox(height: 14),
+                const CoupleDetailsForm(),
+                const SizedBox(height: 14),
                 _AnniversaryRow(date: data.anniversaryDate),
                 const SizedBox(height: 14),
                 Text(
@@ -330,14 +335,16 @@ class SettingsScreen extends ConsumerWidget {
                     ChoiceChip(
                       label: const Text('EN'),
                       selected: data.locale == 'en',
-                      onSelected: (_) =>
-                          ref.read(appDataProvider.notifier).setLocale('en'),
+                      onSelected: (_) => ref
+                          .read(appDataProvider.notifier)
+                          .saveProfile(locale: 'en'),
                     ),
                     ChoiceChip(
                       label: const Text('RO'),
                       selected: data.locale == 'ro',
-                      onSelected: (_) =>
-                          ref.read(appDataProvider.notifier).setLocale('ro'),
+                      onSelected: (_) => ref
+                          .read(appDataProvider.notifier)
+                          .saveProfile(locale: 'ro'),
                     ),
                   ],
                 ),
@@ -366,6 +373,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                LeaveSpaceButton(onExport: exportArchive),
               ],
             ),
           ),
@@ -415,6 +423,7 @@ class SettingsScreen extends ConsumerWidget {
                   label: l10n.aboutEnvironment,
                   value: _environmentLabel(environment, l10n),
                 ),
+                const AboutDetails(),
                 if (environment.mode == AppEnvMode.test) ...[
                   const SizedBox(height: 10),
                   Align(

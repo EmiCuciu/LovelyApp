@@ -259,3 +259,8 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **History:** the last 10 earlier texts per entry, perspective or milestone are kept on each device (not on the server, not in the export). "Delete forever" removes them; content written by the partner loses its history and notices when it is hidden or purged. Your own conflict copies stay.
 - **Per field:** body, entry and milestone titles and perspectives are checked. Visibility, dates, recurrence, deletion state, anniversary, day cover and profile name are last write wins (no free text is lost beyond the short profile name). Photo descriptions are last write wins and are not protected yet. Day mood and location are not synced.
 
+## 2026-12-25 — Us screen (issue #18)
+
+- **Avatar:** the 320 px thumbnail from the photo pipeline is stored as base64 in `profiles.avatar_path` (locally `profiles.avatar_media_id`). The partner can read it through the existing profile policy, so it needs no storage path, policy or migration.
+- **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
+- **Leaving:** `leave_couple`, then the device forgets the space, its name and timezone. Entries, photos and the cached copies on the device stay. Changes queued for the old space are never sent to another one.

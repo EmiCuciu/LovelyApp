@@ -11,6 +11,7 @@ import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/converters.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/data/repositories/couple_profile_repository.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:lovely_app/data/repositories/profiles_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
@@ -626,6 +627,30 @@ void main() {
 
       expect((remote.attempts.single as ProfileUpsert).displayName, 'Emi');
       expect(await outbox.pending(), isEmpty);
+    });
+  });
+
+  group('profile and couple details', () {
+    test('the edited device profile is sent as the signed-in one', () async {
+      await ProfilesRepository(db).save(
+        const Profile(id: localProfileId, displayName: 'Emi', avatar: 'a'),
+      );
+
+      await engineFor(db).push();
+
+      final sent = remote.attempts.single as ProfileUpsert;
+      expect((sent.id, sent.avatar), (testUserId, 'a'));
+    });
+
+    test('name and timezone are sent once set', () async {
+      final couple = CoupleProfileRepository(db);
+      await couple.saveDetails(name: 'Us', timezone: 'Europe/Bucharest');
+      await couple.saveAnniversaryDate('2020-01-02');
+
+      await engineFor(db).push();
+
+      final sent = remote.attempts.single as CoupleUpsert;
+      expect((sent.name, sent.timezone), ('Us', 'Europe/Bucharest'));
     });
   });
 

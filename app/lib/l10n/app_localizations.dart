@@ -1855,6 +1855,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review'**
   String get conflictReview;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get profileName;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get profileNameRequired;
+
+  /// No description provided for @changeAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get changeAvatar;
+
+  /// No description provided for @avatarFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo could not be used.'**
+  String get avatarFailed;
+
+  /// No description provided for @saveDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveDetails;
+
+  /// No description provided for @detailsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get detailsSaved;
+
+  /// No description provided for @timezoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a timezone such as Europe/Bucharest.'**
+  String get timezoneInvalid;
+
+  /// No description provided for @leaveSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave space'**
+  String get leaveSpace;
+
+  /// No description provided for @leaveSpaceWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You will stop syncing with your partner and lose access to the shared space online. Your partner keeps what you have already shared. Memories on this device are kept. Changes not yet synced will not reach your partner. To come back you need a new invite. Export your memories first if you want a copy.'**
+  String get leaveSpaceWarning;
+
+  /// No description provided for @exportFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Export first'**
+  String get exportFirst;
+
+  /// No description provided for @leftSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the space.'**
+  String get leftSpace;
+
+  /// No description provided for @licences.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences'**
+  String get licences;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
 }
 
 class _AppLocalizationsDelegate
