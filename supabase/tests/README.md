@@ -27,6 +27,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0015_sync_pull_test.sql` — conditional expiry purges, purge marker that later pushes cannot undo, milestone flag on private entries, the realtime publication (never `entry_bodies`), pull visibility for the partner and the couple signal when an entry is hidden.
 - `supabase/tests/0016_media_uploads_test.sql` — the `<couple_id>/<owner_id>/<media_id>/` photo folders: own-folder uploads only, partner reads follow entry visibility, no access through look-alike paths, purge drops media rows, media changes signal the couple.
 - `supabase/tests/0014_shared_milestones_test.sql` — either partner edits, trashes and purges a shared milestone, outsiders cannot, a private or purged milestone cannot be republished.
+- `supabase/tests/0019_trash_purge_job_test.sql` — the scheduled 30-day trash purge and the orphan photo cleanup: only expired trash is removed, referenced, avatar and fresh objects stay, members cannot run either job.
 
 ## Manual checks (TEST project only, optional)
 
