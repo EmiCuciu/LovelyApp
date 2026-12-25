@@ -114,6 +114,7 @@ class InboxWriter {
     var changed = false;
     for (final row in await _db.select(_db.memoryEntries).get()) {
       if (!hidden(row.id, row.authorId, queued)) continue;
+      await _versions.removeHistory(row.id);
       if (!await _hasLocalOnlyMedia(row.id)) {
         await _entries.removeRows(row.id);
       } else if (row.visibility != Visibility.private) {
@@ -129,6 +130,7 @@ class InboxWriter {
     }
     for (final row in await _db.select(_db.perspectives).get()) {
       if (!hidden(row.id, row.authorId, queuedViews)) continue;
+      await _versions.removeHistory(row.id);
       await _removePerspective(row.id);
       changed = true;
     }
@@ -207,6 +209,14 @@ class InboxWriter {
     final existing = await (_db.select(
       _db.milestones,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final own = entry != null && isOwnMemory(entry.authorId, session.userId);
+    final blanked = remote.deletedAt != null && remote.title.isEmpty;
+    if (!own && (remote.purgedAt != null || blanked)) {
+      await _versions.removeHistory(id);
+    }
     if (remote.purgedAt != null) {
       if (existing == null) return false;
       await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
@@ -217,11 +227,7 @@ class InboxWriter {
       id,
       remote.revision,
     );
-    final entry = await (_db.select(
-      _db.memoryEntries,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
     final deletedAt = remote.deletedAt;
-    final own = entry != null && isOwnMemory(entry.authorId, session.userId);
     if (deletedAt != null && (own || existing == null)) return false;
 
     final title = deletedAt == null ? remote.title : existing!.title;
@@ -420,6 +426,9 @@ class InboxWriter {
         deletedAt != null &&
         !deletedAt.isAfter(_clock().subtract(trashRetention));
     if (remote.purgedAt != null || expired) {
+      if (remote.authorId != session.userId) {
+        await _versions.removeHistory(id);
+      }
       if (existing == null || await _hasLocalOnlyMedia(id)) return false;
       await _entries.removeRows(
         id,
@@ -573,6 +582,7 @@ class InboxWriter {
     final same = rows.where((row) => row.id == id).firstOrNull;
 
     if (remote.purgedAt != null || remote.deletedAt != null) {
+      if (!own) await _versions.removeHistory(id);
       if (same == null) return false;
       await _removePerspective(id);
       return true;
@@ -601,7 +611,10 @@ class InboxWriter {
           now: _clock(),
         );
       }
-      if (row.id != id) await _removePerspective(row.id);
+      if (row.id != id) {
+        if (!own) await _versions.removeHistory(row.id);
+        await _removePerspective(row.id);
+      }
     }
     if (!own) {
       await (_db.delete(_db.perspectives)..where(

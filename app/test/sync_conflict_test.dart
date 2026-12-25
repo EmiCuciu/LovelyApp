@@ -504,6 +504,111 @@ void main() {
     );
   });
 
+  const partner = '22222222-2222-4222-8222-222222222222';
+
+  RemoteEntry theirs(
+    String body, {
+    int minute = 1,
+    String kind = 'memory',
+    DateTime? purgedAt,
+    DateTime? deletedAt,
+  }) => RemoteEntry(
+    id: _other,
+    authorId: partner,
+    localDate: '2026-12-12',
+    createdAt: DateTime.utc(2026, 12, 12),
+    updatedAt: DateTime.utc(2026, 12, 22, 0, minute),
+    kind: kind,
+    body: body,
+    deletedAt: deletedAt,
+    purgedAt: purgedAt,
+  );
+
+  Future<void> keepSomething(String entityType) async {
+    for (final kind in TextVersionKind.values) {
+      await first.versions.add(
+        kind,
+        entityType: entityType,
+        entityId: _other,
+        body: 'kept ${kind.name}',
+      );
+    }
+  }
+
+  Future<List<String>> remaining() async => [
+    for (final row in await first.db.select(first.db.textVersions).get())
+      if (row.entityId == _other) row.kind,
+  ];
+
+  for (final (name, hide) in <(String, void Function())>[
+    ('made private', () => remote.hidden.add(_other)),
+    (
+      'purged',
+      () => remote.rows[_other] = theirs(
+        '',
+        minute: 2,
+        deletedAt: DateTime.utc(2026, 12, 22),
+        purgedAt: DateTime.utc(2026, 12, 22),
+      ),
+    ),
+  ]) {
+    test('a partner entry $name leaves no history or notice', () async {
+      remote.rows[_other] = theirs('partner text');
+      await first.sync();
+      await keepSomething(EntriesRepository.entityType);
+
+      hide();
+      await first.sync();
+
+      expect(await remaining(), [TextVersionKind.conflict.name]);
+    });
+  }
+
+  test('a partner perspective taken back leaves no history', () async {
+    remote.rows[_other] = theirs('partner view', kind: 'perspective');
+    await first.sync();
+    await keepSomething(EntriesRepository.perspectiveEntityType);
+
+    remote.rows[_other] = theirs(
+      '',
+      minute: 2,
+      kind: 'perspective',
+      deletedAt: DateTime.utc(2026, 12, 22),
+    );
+    await first.sync();
+
+    expect(await remaining(), [TextVersionKind.conflict.name]);
+  });
+
+  for (final (name, purgedAt) in [
+    ('made private', null),
+    ('purged', DateTime.utc(2026, 12, 22)),
+  ]) {
+    test('a partner milestone $name leaves no history or notice', () async {
+      RemoteMilestone milestone(String title, {DateTime? deletedAt}) =>
+          RemoteMilestone(
+            id: _other,
+            title: title,
+            localDate: '2026-12-12',
+            createdAt: DateTime.utc(2026, 12, 12),
+            updatedAt: DateTime.utc(2026, 12, 22),
+            deletedAt: deletedAt,
+            purgedAt: deletedAt == null ? null : purgedAt,
+          );
+      remote.remoteMilestones[_other] = milestone('Trip');
+      await first.sync();
+      await keepSomething(EntriesRepository.milestoneEntityType);
+
+      remote.remoteMilestones[_other] = milestone(
+        '',
+        deletedAt: DateTime.utc(2026, 12, 22),
+      );
+      await first.sync();
+
+      expect(await remaining(), [TextVersionKind.conflict.name]);
+    });
+  }
+
   test('history keeps only the newest versions', () async {
     for (var i = 0; i <= textHistoryLimit + 1; i++) {
       await first.write('text $i');

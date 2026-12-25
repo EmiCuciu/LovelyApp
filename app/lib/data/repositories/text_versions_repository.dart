@@ -85,8 +85,12 @@ class TextVersionsRepository {
     }
   }
 
-  Future<void> removeHistory(String entityId) =>
-      _delete(entityId, TextVersionKind.history);
+  /// Forgets what was kept of an item's earlier text, but not the member's own
+  /// conflict copies.
+  Future<void> removeHistory(String entityId) async {
+    await _delete(entityId, TextVersionKind.history);
+    await _delete(entityId, TextVersionKind.notice);
+  }
 
   Future<void> removeAll(String entityId) => (_db.delete(
     _db.textVersions,
