@@ -313,5 +313,20 @@
   "textVersionsTitle": "Versiuni ale textului",
   "textVersionsEmpty": "Nu există încă alte versiuni.",
   "conflictBanner": "Unele modificări de pe alt dispozitiv au nevoie de atenția ta.",
-  "conflictReview": "Vezi"
+  "conflictReview": "Vezi",
+  "profileTitle": "Profilul tău",
+  "profileName": "Nume afișat",
+  "profileNameRequired": "Introdu un nume.",
+  "changeAvatar": "Schimbă fotografia",
+  "avatarFailed": "Fotografia nu a putut fi folosită.",
+  "saveDetails": "Salvează",
+  "detailsSaved": "Salvat.",
+  "timezoneInvalid": "Folosește un fus orar precum Europe/Bucharest.",
+  "leaveSpace": "Părăsește spațiul",
+  "leaveSpaceWarning": "Nu te vei mai sincroniza cu partenerul și pierzi accesul online la spațiul comun. Partenerul păstrează ce ai partajat deja. Amintirile de pe acest dispozitiv rămân. Modificările nesincronizate nu vor ajunge la partener. Ca să revii ai nevoie de o invitație nouă. Exportă întâi amintirile dacă vrei o copie.",
+  "exportFirst": "Exportă întâi",
+  "leftSpace": "Ai părăsit spațiul.",
+  "licences": "Licențe",
+  "aboutVersion": "Versiunea {version}",
+  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}}
 }

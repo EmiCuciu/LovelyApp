@@ -98,7 +98,7 @@ final currentProfileProvider = Provider<Profile?>((ref) {
 final partnerProfileProvider = Provider<Profile?>((ref) {
   final userId = ref.watch(currentUserIdProvider);
   for (final profile in ref.watch(profilesProvider)) {
-    if (profile.id != userId) return profile;
+    if (profile.id != userId && !profile.former) return profile;
   }
   return null;
 });
@@ -456,7 +456,7 @@ class AppDataNotifier extends Notifier<AppData> {
       id: userId,
       displayName:
           displayName ?? existing?.displayName ?? local?.displayName ?? '',
-      avatarMediaId: existing?.avatarMediaId ?? local?.avatarMediaId,
+      avatar: existing?.avatar ?? local?.avatar,
       locale: existing?.locale ?? local?.locale ?? 'en',
     );
     final profiles = [
@@ -549,6 +549,38 @@ class AppDataNotifier extends Notifier<AppData> {
     ),
   );
 
+  void saveProfile({String? displayName, String? avatar, String? locale}) {
+    if (locale != null) setLocale(locale);
+    final userId = ref.read(currentUserIdProvider);
+    final current =
+        state.profiles.where((other) => other.id == userId).firstOrNull ??
+        Profile(id: userId);
+    final profile = current.copyWith(
+      displayName: displayName,
+      avatar: avatar,
+      locale: state.locale,
+    );
+    _set(
+      state.copyWith(
+        profiles: [
+          for (final other in state.profiles)
+            if (other.id != profile.id) other,
+          profile,
+        ],
+      ),
+    );
+    _schedule(() => _profiles.save(profile));
+  }
+
+  void setCoupleDetails({String? name, String? timezone}) {
+    _set(state.copyWith(coupleName: name, coupleTimezone: timezone));
+    _schedule(
+      () => ref
+          .read(coupleProfileRepositoryProvider)
+          .saveDetails(name: name, timezone: timezone),
+    );
+  }
+
   void setAnniversaryDate(String? date) {
     _set(state.copyWith(anniversaryDate: date));
     _schedule(
@@ -565,6 +597,7 @@ class AppDataNotifier extends Notifier<AppData> {
       notificationTimezone: state.notificationTimezone,
       anniversaryDate: state.anniversaryDate,
       coupleTimezone: state.coupleTimezone,
+      coupleName: state.coupleName,
     );
     _set(fresh);
     _schedule(() => replaceAll(_db, fresh));

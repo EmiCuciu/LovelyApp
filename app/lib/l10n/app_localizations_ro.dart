@@ -1009,4 +1009,50 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get conflictReview => 'Vezi';
+
+  @override
+  String get profileTitle => 'Profilul tău';
+
+  @override
+  String get profileName => 'Nume afișat';
+
+  @override
+  String get profileNameRequired => 'Introdu un nume.';
+
+  @override
+  String get changeAvatar => 'Schimbă fotografia';
+
+  @override
+  String get avatarFailed => 'Fotografia nu a putut fi folosită.';
+
+  @override
+  String get saveDetails => 'Salvează';
+
+  @override
+  String get detailsSaved => 'Salvat.';
+
+  @override
+  String get timezoneInvalid =>
+      'Folosește un fus orar precum Europe/Bucharest.';
+
+  @override
+  String get leaveSpace => 'Părăsește spațiul';
+
+  @override
+  String get leaveSpaceWarning =>
+      'Nu te vei mai sincroniza cu partenerul și pierzi accesul online la spațiul comun. Partenerul păstrează ce ai partajat deja. Amintirile de pe acest dispozitiv rămân. Modificările nesincronizate nu vor ajunge la partener. Ca să revii ai nevoie de o invitație nouă. Exportă întâi amintirile dacă vrei o copie.';
+
+  @override
+  String get exportFirst => 'Exportă întâi';
+
+  @override
+  String get leftSpace => 'Ai părăsit spațiul.';
+
+  @override
+  String get licences => 'Licențe';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Versiunea $version';
+  }
 }

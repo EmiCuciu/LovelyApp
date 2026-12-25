@@ -220,40 +220,41 @@ class Perspective {
 class Profile {
   final String id;
   final String displayName;
-  final String? avatarMediaId;
+  final String? avatar;
   final String locale;
 
   const Profile({
     required this.id,
     this.displayName = '',
-    this.avatarMediaId,
+    this.avatar,
     this.locale = 'en',
+    this.former = false,
   });
+
+  final bool former;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'displayName': displayName,
-    'avatarMediaId': avatarMediaId,
+    'avatar': avatar,
     'locale': locale,
   };
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     id: json['id'] as String,
     displayName: json['displayName'] as String? ?? '',
-    avatarMediaId: json['avatarMediaId'] as String?,
+    avatar: json['avatar'] as String?,
     locale: json['locale'] as String? ?? 'en',
   );
 
-  Profile copyWith({
-    String? displayName,
-    String? avatarMediaId,
-    String? locale,
-  }) => Profile(
-    id: id,
-    displayName: displayName ?? this.displayName,
-    avatarMediaId: avatarMediaId ?? this.avatarMediaId,
-    locale: locale ?? this.locale,
-  );
+  Profile copyWith({String? displayName, String? avatar, String? locale}) =>
+      Profile(
+        id: id,
+        displayName: displayName ?? this.displayName,
+        avatar: avatar ?? this.avatar,
+        locale: locale ?? this.locale,
+        former: former,
+      );
 }
 
 /// The device settings that used to live in the JSON blob.
@@ -399,6 +400,7 @@ class AppData {
   final String? notificationTimezone;
   final String? anniversaryDate;
   final String? coupleTimezone;
+  final String? coupleName;
   final Map<String, String> covers;
 
   const AppData({
@@ -417,6 +419,7 @@ class AppData {
     this.notificationTimezone,
     this.anniversaryDate,
     this.coupleTimezone,
+    this.coupleName,
     this.covers = const {},
   });
 
@@ -530,6 +533,7 @@ class AppData {
     String? notificationTimezone,
     Object? anniversaryDate = _unsetAnniversary,
     String? coupleTimezone,
+    String? coupleName,
     Map<String, String>? covers,
   }) => AppData(
     entries: entries ?? this.entries,
@@ -549,6 +553,7 @@ class AppData {
         ? this.anniversaryDate
         : anniversaryDate as String?,
     coupleTimezone: coupleTimezone ?? this.coupleTimezone,
+    coupleName: coupleName ?? this.coupleName,
     covers: covers ?? this.covers,
   );
 

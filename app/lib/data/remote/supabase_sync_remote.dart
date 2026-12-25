@@ -129,6 +129,8 @@ class SupabaseSyncRemote implements SyncRemote {
       case CoupleUpsert():
         await _gateway.updateCouple(mutation.id, {
           'anniversary_date': mutation.anniversaryDate,
+          'name': ?mutation.name,
+          'timezone': ?mutation.timezone,
         });
       case MediaUpsert():
         await _pushMedia(mutation, session);
@@ -139,6 +141,7 @@ class SupabaseSyncRemote implements SyncRemote {
           if (mutation.displayName.isNotEmpty)
             'display_name': mutation.displayName,
           'locale': mutation.locale,
+          'avatar_path': ?mutation.avatar,
         });
     }
     return revisions;
@@ -337,6 +340,7 @@ class SupabaseSyncRemote implements SyncRemote {
           id: row['id'] as String,
           displayName: row['display_name'] as String,
           locale: row['locale'] as String,
+          avatar: row['avatar_path'] as String?,
         ),
     ];
   });

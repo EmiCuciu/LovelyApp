@@ -86,10 +86,12 @@ class ProfileUpsert extends PushMutation {
     super.id, {
     required this.displayName,
     required this.locale,
+    this.avatar,
   });
 
   final String displayName;
   final String locale;
+  final String? avatar;
 }
 
 class MilestoneUpsert extends PushMutation {
@@ -130,9 +132,16 @@ class DayCoverUpsert extends PushMutation {
 }
 
 class CoupleUpsert extends PushMutation {
-  const CoupleUpsert(super.id, {required this.anniversaryDate});
+  const CoupleUpsert(
+    super.id, {
+    required this.anniversaryDate,
+    this.name,
+    this.timezone,
+  });
 
   final String? anniversaryDate;
+  final String? name;
+  final String? timezone;
 }
 
 class MediaUpsert extends PushMutation {

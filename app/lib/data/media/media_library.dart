@@ -15,6 +15,9 @@ import '../repositories/sync_remote.dart';
 import 'media_config.dart';
 import 'photo_processor.dart';
 
+const _keptOnDevice =
+    '(SELECT entity_id FROM sync_operations WHERE failure = ?)';
+
 /// Owns the photo files, which live as blobs inside the encrypted database:
 /// originals stay on the device for good, derivatives of uploaded photos are a
 /// size-limited cache that can be downloaded again.
@@ -191,8 +194,12 @@ class MediaLibrary {
 
   Future<void> clearCache() => _db.customUpdate(
     'DELETE FROM media_blobs WHERE variant != ? AND media_id IN '
-    '(SELECT id FROM media_attachments WHERE storage_path IS NOT NULL)',
-    variables: [Variable.withString(MediaVariant.original.name)],
+    '(SELECT id FROM media_attachments WHERE storage_path IS NOT NULL) '
+    'AND media_id NOT IN $_keptOnDevice',
+    variables: [
+      Variable.withString(MediaVariant.original.name),
+      Variable.withString(keptOnDeviceFailure),
+    ],
     updates: {_db.mediaBlobs},
   );
 
@@ -297,8 +304,12 @@ class MediaLibrary {
           'SELECT b.media_id, b.variant, b.byte_size FROM media_blobs b '
           'JOIN media_attachments m ON m.id = b.media_id '
           'WHERE b.variant != ? AND m.storage_path IS NOT NULL '
+          'AND m.id NOT IN $_keptOnDevice '
           'ORDER BY b.last_used_at DESC, b.rowid DESC',
-          variables: [Variable.withString(MediaVariant.original.name)],
+          variables: [
+            Variable.withString(MediaVariant.original.name),
+            Variable.withString(keptOnDeviceFailure),
+          ],
         )
         .get();
     var total = 0;

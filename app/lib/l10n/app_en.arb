@@ -313,5 +313,20 @@
   "textVersionsTitle": "Text versions",
   "textVersionsEmpty": "No other versions yet.",
   "conflictBanner": "Some changes from another device need your attention.",
-  "conflictReview": "Review"
+  "conflictReview": "Review",
+  "profileTitle": "Your profile",
+  "profileName": "Display name",
+  "profileNameRequired": "Enter a name.",
+  "changeAvatar": "Change photo",
+  "avatarFailed": "That photo could not be used.",
+  "saveDetails": "Save",
+  "detailsSaved": "Saved.",
+  "timezoneInvalid": "Use a timezone such as Europe/Bucharest.",
+  "leaveSpace": "Leave space",
+  "leaveSpaceWarning": "You will stop syncing with your partner and lose access to the shared space online. Your partner keeps what you have already shared. Memories on this device are kept. Changes not yet synced will not reach your partner. To come back you need a new invite. Export your memories first if you want a copy.",
+  "exportFirst": "Export first",
+  "leftSpace": "You left the space.",
+  "licences": "Licences",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}}
 }

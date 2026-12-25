@@ -49,7 +49,7 @@ void main() {
         const Profile(
           id: 'user-1',
           displayName: 'Alexandru',
-          avatarMediaId: 'media-avatar',
+          avatar: 'media-avatar',
           locale: 'ro',
         ),
         now: DateTime.utc(2026, 1, 1),

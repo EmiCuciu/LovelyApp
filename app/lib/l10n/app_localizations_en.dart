@@ -998,4 +998,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conflictReview => 'Review';
+
+  @override
+  String get profileTitle => 'Your profile';
+
+  @override
+  String get profileName => 'Display name';
+
+  @override
+  String get profileNameRequired => 'Enter a name.';
+
+  @override
+  String get changeAvatar => 'Change photo';
+
+  @override
+  String get avatarFailed => 'That photo could not be used.';
+
+  @override
+  String get saveDetails => 'Save';
+
+  @override
+  String get detailsSaved => 'Saved.';
+
+  @override
+  String get timezoneInvalid => 'Use a timezone such as Europe/Bucharest.';
+
+  @override
+  String get leaveSpace => 'Leave space';
+
+  @override
+  String get leaveSpaceWarning =>
+      'You will stop syncing with your partner and lose access to the shared space online. Your partner keeps what you have already shared. Memories on this device are kept. Changes not yet synced will not reach your partner. To come back you need a new invite. Export your memories first if you want a copy.';
+
+  @override
+  String get exportFirst => 'Export first';
+
+  @override
+  String get leftSpace => 'You left the space.';
+
+  @override
+  String get licences => 'Licences';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
 }

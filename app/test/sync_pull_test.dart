@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,9 @@ import 'package:lovely_app/data/sync/sync_config.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
 import 'package:lovely_app/data/sync/sync_overview.dart';
 
+import 'package:lovely_app/data/media/media_library.dart';
+import 'package:lovely_app/data/repositories/profiles_repository.dart';
+import 'package:lovely_app/data/sync/sync_account.dart';
 import 'sync_support.dart';
 import 'test_support.dart';
 
@@ -792,5 +796,74 @@ void main() {
       container.read(appDataProvider).entries.map((e) => e.id),
       containsAll([_first, _second]),
     );
+  });
+  test('a partner profile photo arrives', () async {
+    remote.remoteProfiles = const [
+      Profile(id: 'partner-id', displayName: 'V', avatar: 'photo'),
+    ];
+
+    await engineFor(db).pull();
+
+    final profiles = (await loadAppData(db))!.profiles;
+    expect(profiles.where((p) => p.avatar == 'photo'), hasLength(1));
+  });
+  test('a new space leaves the old space content on the device', () async {
+    const photo = 'eeeeeeee-0000-4000-8000-000000000009';
+    remote.rows.addAll({
+      _first: _row(_first, isMilestone: true),
+      _view: _row(_view, kind: 'perspective', sealedState: 'revealed'),
+    });
+    remote.remoteMedia[photo] = RemoteMedia(
+      id: photo,
+      entryId: _first,
+      ownerId: _partnerId,
+      storagePath: 'old/display.jpg',
+      thumbPath: 'old/thumb.jpg',
+      createdAt: DateTime.utc(2026, 12, 12),
+    );
+    remote.remoteProfiles = const [Profile(id: _partnerId, displayName: 'Vee')];
+    await engineFor(db).pull();
+    await db
+        .into(db.mediaBlobs)
+        .insert(
+          MediaBlobsCompanion.insert(
+            mediaId: photo,
+            variant: MediaVariant.display.name,
+            bytes: Uint8List(1),
+            byteSize: 1,
+            lastUsedAt: _now,
+          ),
+        );
+
+    await ProfilesRepository(
+      db,
+    ).save(const Profile(id: localProfileId, displayName: 'Emi'));
+    await SyncQueueRepository(db).detachContent(contentEntityTypes);
+    await ProfilesRepository(db).retirePartners(testUserId);
+    await SyncAccount(db).forgetCouple();
+    const next = SyncSession(
+      userId: testUserId,
+      coupleId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    );
+    await SyncAccount(db).confirm(next);
+    remote
+      ..currentSession = next
+      ..rows.clear()
+      ..remoteMedia.clear()
+      ..remoteProfiles = const [];
+
+    await engineFor(db).pull();
+    await MediaLibrary(db).clearCache();
+
+    expect((await entry(_first))!.body, 'from server');
+    expect(await entries.perspectives(), hasLength(1));
+    final media = await db.select(db.mediaAttachments).getSingle();
+    expect((media.entryId, media.storagePath), (_first, 'old/display.jpg'));
+    expect(await db.select(db.mediaBlobs).get(), hasLength(1));
+    expect(remote.attempts.single, isA<ProfileUpsert>());
+    final partner = (await ProfilesRepository(
+      db,
+    ).all()).singleWhere((profile) => profile.id == _partnerId);
+    expect((partner.displayName, partner.former), ('Vee', true));
   });
 }

@@ -230,7 +230,7 @@ class SupabaseGateway {
   static const mediaBucket = 'memories';
 
   Future<List<Map<String, dynamic>>> profileRows() =>
-      _client.from('profiles').select('id, display_name, locale');
+      _client.from('profiles').select('id, display_name, locale, avatar_path');
 
   Future<Map<String, dynamic>?> coupleRow(String coupleId) => _client
       .from('couples')

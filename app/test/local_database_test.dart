@@ -86,13 +86,13 @@ AppData _fixture() => AppData(
     Profile(
       id: localProfileId,
       displayName: 'Alexandru',
-      avatarMediaId: 'avatar-1',
+      avatar: 'avatar-1',
       locale: 'ro',
     ),
     Profile(
       id: localPartnerProfileId,
       displayName: 'Ioana',
-      avatarMediaId: 'avatar-2',
+      avatar: 'avatar-2',
       locale: 'en',
     ),
   ],
@@ -146,7 +146,7 @@ void _expectDataMatches(AppData actual, AppData expected) {
   for (final expectedProfile in expected.profiles) {
     final profile = profiles[expectedProfile.id]!;
     expect(profile.displayName, expectedProfile.displayName);
-    expect(profile.avatarMediaId, expectedProfile.avatarMediaId);
+    expect(profile.avatar, expectedProfile.avatar);
     expect(profile.locale, expectedProfile.locale);
   }
   final perspectives = {

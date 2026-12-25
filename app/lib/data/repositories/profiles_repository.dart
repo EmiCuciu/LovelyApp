@@ -51,7 +51,7 @@ class ProfilesRepository {
               revision: Value(revision),
               syncState: const Value(SyncStates.pending),
               displayName: Value(profile.displayName),
-              avatarMediaId: Value(profile.avatarMediaId),
+              avatarMediaId: Value(profile.avatar),
               locale: Value(profile.locale),
             ),
           );
@@ -64,6 +64,11 @@ class ProfilesRepository {
       );
     });
   }
+
+  Future<void> retirePartners(String? userId) =>
+      (_db.update(_db.profiles)
+            ..where((t) => t.id.isNotIn([localProfileId, ?userId])))
+          .write(ProfilesCompanion(deletedAt: Value(DateTime.now().toUtc())));
 
   /// Makes sure the single local demo profile exists, creating it when absent.
   Future<Profile> ensureLocalProfile({DateTime? now}) async {
@@ -214,7 +219,8 @@ class ProfilesRepository {
   Profile _toModel(ProfileRow row) => Profile(
     id: row.id,
     displayName: row.displayName,
-    avatarMediaId: row.avatarMediaId,
+    avatar: row.avatarMediaId,
+    former: row.deletedAt != null,
     locale: row.locale,
   );
 }

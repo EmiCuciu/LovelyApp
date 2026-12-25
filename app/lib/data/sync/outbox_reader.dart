@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/app_error.dart';
 import '../../core/memory_access.dart';
+import '../../core/date_logic.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../media/media_library.dart';
@@ -321,6 +322,8 @@ class OutboxReader {
       mutation: CoupleUpsert(
         session.coupleId,
         anniversaryDate: row.anniversaryDate,
+        name: row.name,
+        timezone: coupleLocation(row.timezone) == null ? null : row.timezone,
       ),
     );
   }
@@ -363,12 +366,18 @@ class OutboxReader {
     final row = await (_db.select(
       _db.profiles,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (row == null || id != session.userId) return const OutboxTask();
+    final ownDeviceProfile =
+        id == localProfileId &&
+        (row?.displayName.isNotEmpty == true || row?.avatarMediaId != null);
+    if (row == null || (id != session.userId && !ownDeviceProfile)) {
+      return const OutboxTask();
+    }
     return OutboxTask(
       syncState: SyncStates.synced,
       mutation: ProfileUpsert(
-        id,
+        session.userId,
         displayName: row.displayName,
+        avatar: row.avatarMediaId,
         locale: row.locale,
       ),
     );

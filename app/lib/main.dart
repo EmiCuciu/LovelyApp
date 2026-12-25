@@ -22,9 +22,11 @@ import 'data/remote/supabase_gateway.dart';
 import 'data/remote/supabase_sync_remote.dart';
 import 'data/sync/sync_providers.dart';
 import 'ui/startup_error_screen.dart';
+import 'ui/us_cards.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   useSystemPhotoPicker();
   final environment = readAppEnvironment();
   if (!environment.hasConfig) {
