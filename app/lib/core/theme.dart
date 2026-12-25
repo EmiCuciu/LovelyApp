@@ -201,7 +201,11 @@ class AppTheme {
         side: WidgetStateBorderSide.resolveWith(
           (states) => states.contains(WidgetState.focused)
               ? BorderSide(color: scheme.onSurface, width: 2)
-              : null,
+              : BorderSide(
+                  color: states.contains(WidgetState.selected)
+                      ? Colors.transparent
+                      : scheme.outline,
+                ),
         ),
       ),
     );
