@@ -11,10 +11,9 @@ import '../../core/app_error_messages.dart';
 import '../../core/auth_config.dart';
 import '../../core/device.dart';
 import '../../core/invite_links.dart';
+import '../../data/app_state.dart';
 import '../../data/auth/auth_controller.dart';
 import '../../data/remote/supabase_couple_repository.dart';
-import '../../data/repositories/sync_remote.dart';
-import '../../data/sync/sync_providers.dart';
 import 'auth_form.dart';
 
 class CoupleSetupScreen extends ConsumerStatefulWidget {
@@ -69,8 +68,7 @@ class _CoupleSetupScreenState extends ConsumerState<CoupleSetupScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final controller = ref.read(authControllerProvider.notifier);
-    final remote = ref.read(syncRemoteProvider);
-    final userId = ref.read(authControllerProvider).user?.id;
+    final appData = ref.read(appDataProvider.notifier);
     final name = _name.text.trim();
     final timezone = _timezone.text.trim();
     final anniversary = _anniversary?.toIso8601String().substring(0, 10);
@@ -81,14 +79,9 @@ class _CoupleSetupScreenState extends ConsumerState<CoupleSetupScreen> {
           timezone: timezone.isEmpty ? null : timezone,
         );
     await controller.coupleJoined(coupleId);
+    if (anniversary != null) appData.setAnniversaryDate(anniversary);
     try {
       await _newInvite();
-      if (anniversary != null && userId != null) {
-        await remote?.push(
-          CoupleUpsert(coupleId, anniversaryDate: anniversary),
-          SyncSession(userId: userId, coupleId: coupleId),
-        );
-      }
     } on AppException catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(appErrorMessage(error.code, l10n))),
@@ -105,7 +98,7 @@ class _CoupleSetupScreenState extends ConsumerState<CoupleSetupScreen> {
         .read(coupleRepositoryProvider)
         .acceptInvite(code);
     pending.clear();
-    await controller.coupleJoined(coupleId);
+    await controller.coupleJoined(coupleId, asGuest: true);
   }
 
   Future<void> _pickAnniversary() async {

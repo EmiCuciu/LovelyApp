@@ -320,9 +320,16 @@ class InboxWriter {
     final existing = await (_db.select(
       _db.couples,
     )..where((t) => t.id.equals(localCoupleId))).getSingleOrNull();
+    final keepsLocalDate =
+        couple.anniversaryDate == null &&
+        existing?.anniversaryDate != null &&
+        existing?.syncState != SyncStates.synced;
+    final anniversaryDate = keepsLocalDate
+        ? existing?.anniversaryDate
+        : couple.anniversaryDate;
     if (existing != null &&
         existing.name == couple.name &&
-        existing.anniversaryDate == couple.anniversaryDate &&
+        existing.anniversaryDate == anniversaryDate &&
         existing.timezone == couple.timezone) {
       return false;
     }
@@ -334,9 +341,11 @@ class InboxWriter {
             id: localCoupleId,
             createdAt: existing?.createdAt ?? stamp,
             updatedAt: stamp,
-            syncState: const Value(SyncStates.synced),
+            syncState: Value(
+              keepsLocalDate ? SyncStates.pending : SyncStates.synced,
+            ),
             name: Value(couple.name),
-            anniversaryDate: Value(couple.anniversaryDate),
+            anniversaryDate: Value(anniversaryDate),
             timezone: Value(couple.timezone),
           ),
         );

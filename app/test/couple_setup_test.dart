@@ -11,8 +11,10 @@ import 'package:lovely_app/data/auth/auth_controller.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/remote/supabase_couple_repository.dart';
+import 'package:lovely_app/data/repositories/couple_profile_repository.dart';
 import 'package:lovely_app/data/repositories/couple_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
 import 'package:lovely_app/l10n/app_localizations_en.dart';
@@ -203,6 +205,74 @@ void main() {
 
     expect(find.text(_code), findsOneWidget);
     expect(couples.calls, isEmpty);
+  });
+
+  Future<FakeRemote> sync(AppDatabase db, {String? serverDate}) async {
+    final remote = FakeRemote()
+      ..remoteCouple = RemoteCouple(
+        timezone: 'Europe/Bucharest',
+        anniversaryDate: serverDate,
+      );
+    final engine = SyncEngine(
+      database: db,
+      remote: remote,
+      connectivity: FakeConnectivity(),
+    );
+    await engine.pull();
+    engine.dispose();
+    return remote;
+  }
+
+  testWidgets('the date chosen at setup is stored and pushed', (tester) async {
+    final (_, db, _) = await _pump(tester);
+
+    await tester.tap(find.text(_l10n.coupleAnniversary));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.coupleCreate);
+    final date = await CoupleProfileRepository(db).anniversaryDate();
+    await SyncAccount(
+      db,
+    ).confirm(const SyncSession(userId: testUserId, coupleId: testCoupleId));
+    final remote = (await tester.runAsync(() => sync(db)))!;
+
+    expect(date, isNotNull);
+    expect(
+      remote.attempts.whereType<CoupleUpsert>().single.anniversaryDate,
+      date,
+    );
+  });
+
+  testWidgets('the date of the joined couple wins', (tester) async {
+    final (_, db, _) = await _pump(tester);
+    await CoupleProfileRepository(db).saveAnniversaryDate('2020-01-01');
+
+    await tester.enterText(find.byKey(const ValueKey('inviteCode')), _code);
+    await _tap(tester, _l10n.coupleJoin);
+    await _tap(tester, _l10n.coupleKeepUpload);
+    final remote = (await tester.runAsync(
+      () => sync(db, serverDate: '2021-02-02'),
+    ))!;
+
+    expect(remote.attempts.whereType<CoupleUpsert>(), isEmpty);
+    expect(await CoupleProfileRepository(db).anniversaryDate(), '2021-02-02');
+  });
+
+  testWidgets('a kept local date survives a couple without one', (
+    tester,
+  ) async {
+    final (_, db, _) = await _pump(tester);
+    await CoupleProfileRepository(db).saveAnniversaryDate('2020-01-01');
+
+    await tester.enterText(find.byKey(const ValueKey('inviteCode')), _code);
+    await _tap(tester, _l10n.coupleJoin);
+    await _tap(tester, _l10n.coupleKeepLocal);
+    await tester.runAsync(() => sync(db));
+    final remote = (await tester.runAsync(() => sync(db)))!;
+
+    expect(remote.attempts.whereType<CoupleUpsert>(), isEmpty);
+    expect(await CoupleProfileRepository(db).anniversaryDate(), '2020-01-01');
   });
 
   test('nothing is pushed or pulled before confirmation', () async {

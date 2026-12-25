@@ -117,22 +117,19 @@ class SyncQueueRepository {
     );
   }
 
-  Future<void> keepOnDevice({
-    required Set<String> contentTypes,
-    required Set<String> discardedTypes,
-  }) => _db.transaction(() async {
-    await (_db.delete(
-      _db.syncOperations,
-    )..where((t) => t.entityType.isIn(discardedTypes))).go();
-    await (_db.update(
-      _db.syncOperations,
-    )..where((t) => t.entityType.isIn(contentTypes))).write(
-      const SyncOperationsCompanion(
-        failure: Value(keptOnDeviceFailure),
-        nextAttemptAt: Value(null),
-      ),
-    );
-  });
+  Future<void> discard(String entityType) => (_db.delete(
+    _db.syncOperations,
+  )..where((t) => t.entityType.equals(entityType))).go();
+
+  Future<void> keepOnDevice(Set<String> entityTypes) =>
+      (_db.update(
+        _db.syncOperations,
+      )..where((t) => t.entityType.isIn(entityTypes))).write(
+        const SyncOperationsCompanion(
+          failure: Value(keptOnDeviceFailure),
+          nextAttemptAt: Value(null),
+        ),
+      );
 
   SyncOperation _toModel(SyncOperationRow row) => SyncOperation(
     id: row.id,

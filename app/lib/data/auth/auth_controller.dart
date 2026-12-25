@@ -115,9 +115,15 @@ class AuthController extends Notifier<AuthStatus> {
 
   Future<String?> coupleId() => _account.coupleId();
 
-  Future<void> coupleJoined(String coupleId) async {
+  Future<void> coupleJoined(String coupleId, {bool asGuest = false}) async {
     final user = state.user;
     if (user == null) throw const AppException(AppErrorCode.notAuthenticated);
+    if (asGuest) {
+      await ref.read(appDataProvider.notifier).pendingWrites;
+      await SyncQueueRepository(
+        ref.read(databaseProvider),
+      ).discard(CoupleProfileRepository.entityType);
+    }
     await _account.claim(SyncSession(userId: user.id, coupleId: coupleId));
     final couple = await _linkOf(coupleId);
     if (ref.mounted) state = state.copyWith(couple: couple);
@@ -133,10 +139,9 @@ class AuthController extends Notifier<AuthStatus> {
     final database = ref.read(databaseProvider);
     await database.transaction(() async {
       if (!uploadLocal) {
-        await SyncQueueRepository(database).keepOnDevice(
-          contentTypes: contentEntityTypes,
-          discardedTypes: {CoupleProfileRepository.entityType},
-        );
+        final queue = SyncQueueRepository(database);
+        await queue.keepOnDevice(contentEntityTypes);
+        await queue.discard(CoupleProfileRepository.entityType);
       }
       await _account.confirm(SyncSession(userId: user.id, coupleId: coupleId));
     });
