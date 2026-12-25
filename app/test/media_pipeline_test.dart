@@ -79,6 +79,7 @@ void main() {
 
   setUp(() async {
     db = await openMemoryDatabase();
+    await confirmPairing(db);
     remote = FakeRemote();
     connectivity = FakeConnectivity();
     entries = EntriesRepository(db);
@@ -358,6 +359,7 @@ void main() {
       MediaConfig config = const MediaConfig(),
     }) async {
       final fresh = await openMemoryDatabase();
+      await confirmPairing(fresh);
       final media = MediaLibrary(fresh, remote: remote, config: config);
       final engine = engineFor(fresh, media);
       await engine.pull();

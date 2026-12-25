@@ -71,6 +71,25 @@ class SupabaseGateway {
     return row?['couple_id'] as String?;
   }
 
+  Future<String?> partnerName(String coupleId) async {
+    final userId = currentUserId;
+    if (userId == null) return null;
+    final partner = await _client
+        .from('memberships')
+        .select('user_id')
+        .eq('couple_id', coupleId)
+        .eq('status', 'active')
+        .neq('user_id', userId)
+        .maybeSingle();
+    if (partner == null) return null;
+    final profile = await _client
+        .from('profiles')
+        .select('display_name')
+        .eq('id', partner['user_id'] as Object)
+        .maybeSingle();
+    return profile?['display_name'] as String? ?? '';
+  }
+
   Future<void> updateProfile(String userId, Map<String, dynamic> values) =>
       _client.from('profiles').update(values).eq('id', userId);
 

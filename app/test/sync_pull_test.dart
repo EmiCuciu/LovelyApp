@@ -123,6 +123,7 @@ void main() {
 
   setUp(() async {
     db = await openMemoryDatabase();
+    await confirmPairing(db);
     remote = FakeRemote();
     connectivity = FakeConnectivity();
     entries = EntriesRepository(db);
@@ -131,6 +132,7 @@ void main() {
 
   test('a change on one device reaches the other through realtime', () async {
     final other = await openMemoryDatabase();
+    await confirmPairing(other);
     final otherEntries = EntriesRepository(other);
     final listener = engineFor(other);
     await listener.start();

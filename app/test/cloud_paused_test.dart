@@ -50,6 +50,7 @@ void main() {
   group('engine', () {
     setUp(() async {
       db = await openMemoryDatabase();
+      await confirmPairing(db);
       remote = FakeRemote();
       connectivity = FakeConnectivity();
     });
@@ -176,6 +177,7 @@ void main() {
         addTearDown(tester.view.reset);
         final data = AppData(locale: locale, welcomeSeen: true);
         db = await openMemoryDatabase(seed: data);
+        await confirmPairing(db);
         remote = FakeRemote()..pullFailure = _paused;
         final connectivity = FakeConnectivity();
         await tester.pumpWidget(

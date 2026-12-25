@@ -29,7 +29,7 @@ class AccountCard extends ConsumerWidget {
             runSpacing: 8,
             children: status.signedIn
                 ? [
-                    if (status.couple == CoupleLink.none)
+                    if (status.coupleIncomplete)
                       OutlinedButton(
                         onPressed: () => context.go(AuthRoutes.coupleSetup),
                         child: Text(l10n.coupleSetupTitle),

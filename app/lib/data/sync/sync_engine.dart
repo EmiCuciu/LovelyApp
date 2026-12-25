@@ -177,6 +177,7 @@ class SyncEngine {
     if (due.isNotEmpty) {
       final session = await _remote.session().timeout(config.requestTimeout);
       if (session == null || !await _account.claim(session)) return;
+      if (!await _account.isConfirmed(session.coupleId)) return;
       for (final operations in due) {
         if (_disposed || !await _connectivity.isOnline()) return;
         if (_belongsElsewhere(operations, session)) {
@@ -197,6 +198,9 @@ class SyncEngine {
       _clearUnreachable();
       _unsubscribe();
       return _media.clearCache();
+    }
+    if (!await _account.isConfirmed(session.coupleId)) {
+      return _clearUnreachable();
     }
     _subscribe(session);
     _pullRequested = false;
@@ -227,7 +231,10 @@ class SyncEngine {
 
   Future<List<List<SyncOperation>>> _queuedEntities() async {
     final grouped = <String, List<SyncOperation>>{};
-    for (final operation in await _outbox.pending()) {
+    final operations = await _outbox.pending();
+    final keptOnDevice = keptOnDeviceIds(operations);
+    for (final operation in operations) {
+      if (keptOnDevice.contains(operation.entityId)) continue;
       if (!pushedEntityTypes.contains(operation.entityType)) continue;
       grouped
           .putIfAbsent(
