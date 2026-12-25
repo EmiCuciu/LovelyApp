@@ -54,7 +54,7 @@
         "required": [
           "id",
           "displayName",
-          "avatarMediaId",
+          "avatar",
           "locale"
         ],
         "properties": {
@@ -64,7 +64,7 @@
           "displayName": {
             "type": "string"
           },
-          "avatarMediaId": {
+          "avatar": {
             "type": [
               "string",
               "null"
