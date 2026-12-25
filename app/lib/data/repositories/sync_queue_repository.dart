@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../local/database.dart';
 import '../models.dart';
+import '../sync/sync_account.dart';
 
 /// Reads and writes the offline mutation queue (APP_DESIGN.md §12).
 ///
@@ -23,6 +24,9 @@ class SyncQueueRepository {
     DateTime? now,
   }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
+    final owner = await (_db.select(
+      _db.syncAccounts,
+    )..where((t) => t.id.equals(accountBindingId))).getSingleOrNull();
     final row = SyncOperationRow(
       id: _uuid.v4(),
       entityType: entityType,
@@ -32,6 +36,8 @@ class SyncQueueRepository {
       attemptCount: 0,
       createdAt: stamp,
       updatedAt: stamp,
+      accountId: owner?.userId,
+      coupleId: owner?.coupleId,
     );
     await _db.into(_db.syncOperations).insert(row);
     return _toModel(row);
@@ -109,6 +115,8 @@ class SyncQueueRepository {
     attemptCount: row.attemptCount,
     nextAttemptAt: row.nextAttemptAt,
     failure: row.failure,
+    accountId: row.accountId,
+    coupleId: row.coupleId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   );

@@ -36,12 +36,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Start exploring'));
+    await tester.pumpAndSettle();
     expect(find.text('Calendar'), findsWidgets);
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsWidgets);
 
-    await tester.tap(find.text('Start exploring'));
-    await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(LovelyApp)),
     );
@@ -57,7 +57,7 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.padding = const FakeViewPadding(top: 48, left: 30);
       addTearDown(tester.view.reset);
-      final data = AppData.seed();
+      final data = AppData.seed().copyWith(welcomeSeen: true);
       final db = await openMemoryDatabase(seed: data);
       await tester.pumpWidget(
         ProviderScope(

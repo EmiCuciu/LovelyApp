@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
@@ -31,10 +32,14 @@ void main() {
     });
   }
 
-  Future<void> show(WidgetTester tester, Widget child) async {
+  Future<void> show(
+    WidgetTester tester,
+    Widget child, {
+    List<Override> overrides = const [],
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [databaseProvider.overrideWithValue(db), ...overrides],
         child: child,
       ),
     );
@@ -76,25 +81,23 @@ void main() {
     final now = DateTime(2026, 12, 12);
     await show(
       tester,
-      ProviderScope(
-        overrides: [
-          clockProvider.overrideWithValue(() => now),
-          initialAppDataProvider.overrideWithValue(
-            AppData(
-              welcomeSeen: true,
-              entries: [
-                MemoryEntry(
-                  id: 'note',
-                  day: '2026-12-12',
-                  photos: [photo],
-                  createdAt: now,
-                ),
-              ],
-            ),
+      const LovelyApp(),
+      overrides: [
+        clockProvider.overrideWithValue(() => now),
+        initialAppDataProvider.overrideWithValue(
+          AppData(
+            welcomeSeen: true,
+            entries: [
+              MemoryEntry(
+                id: 'note',
+                day: '2026-12-12',
+                photos: [photo],
+                createdAt: now,
+              ),
+            ],
           ),
-        ],
-        child: const LovelyApp(),
-      ),
+        ),
+      ],
     );
 
     expect(find.byIcon(Icons.photo), findsOneWidget);

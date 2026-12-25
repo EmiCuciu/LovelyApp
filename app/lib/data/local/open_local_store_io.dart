@@ -12,15 +12,15 @@ import 'local_store.dart';
 /// directory, keyed by the platform key store.
 ///
 /// Encrypts an existing plaintext database on first start after the update.
-Future<LocalStore> openLocalStore({String name = 'lovely'}) async {
+Future<LocalStore> openLocalStore({String suffix = ''}) async {
   final stopwatch = Stopwatch()..start();
   await configureSqlCipher();
   sqlite3.tempDirectory = (await getTemporaryDirectory()).path;
   final prepared = await EncryptedStoreOpener(
-    keyStore: const SecureDatabaseKeyStore(),
+    keyStore: SecureDatabaseKeyStore(suffix: suffix),
     engine: const SqlCipherEngine(),
     directory: await getApplicationDocumentsDirectory(),
-    name: name,
+    name: 'lovely$suffix',
   ).prepare();
   final key = prepared.key;
   final executor = NativeDatabase.createInBackground(

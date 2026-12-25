@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/data/local/encryption/cipher_engine.dart';
 import 'package:lovely_app/data/local/encryption/database_key.dart';
@@ -77,6 +78,8 @@ class FakeCipherEngine implements CipherEngine {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory directory;
   late File database;
 
@@ -101,6 +104,27 @@ void main() {
   void writePlaintext(String content) => database.writeAsStringSync(
     '${EncryptedStoreOpener.sqliteHeader}$content',
   );
+
+  test('a key lost by a test build leaves the production key alone', () async {
+    final production = DatabaseKey.generate(random: Random(1));
+    FlutterSecureStorage.setMockInitialValues({
+      SecureDatabaseKeyStore.storageKey: production,
+    });
+    File(
+      p.join(directory.path, 'lovely-test.sqlite'),
+    ).writeAsStringSync('${FakeCipherEngine.encryptedMarker}other:data');
+
+    final prepared = await EncryptedStoreOpener(
+      keyStore: const SecureDatabaseKeyStore(suffix: '-test'),
+      engine: FakeCipherEngine(),
+      directory: directory,
+      name: 'lovely-test',
+    ).prepare();
+
+    expect(prepared.keyLost, isTrue);
+    expect(await const SecureDatabaseKeyStore().read(), production);
+    expect(prepared.key, isNot(production));
+  });
 
   test('a new install generates and stores a random key', () async {
     final keys = FakeKeyStore();

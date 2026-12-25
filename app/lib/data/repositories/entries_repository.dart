@@ -8,6 +8,7 @@ import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
 import 'day_pages_repository.dart';
+import '../sync/sync_account.dart';
 import 'sync_queue_repository.dart';
 
 /// Reads and writes memory entries, their bodies, photos and perspectives.
@@ -593,7 +594,9 @@ class EntriesRepository {
   Future<bool> _isOwnEntry(String id) async {
     final authorId = (await _entryRow(id))?.authorId;
     if (authorId == null) return true;
-    final account = await _db.select(_db.syncAccounts).getSingleOrNull();
+    final account = await (_db.select(
+      _db.syncAccounts,
+    )..where((t) => t.id.equals(accountBindingId))).getSingleOrNull();
     return isOwnMemory(authorId, account?.userId ?? localProfileId);
   }
 

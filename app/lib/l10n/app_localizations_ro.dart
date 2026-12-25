@@ -406,7 +406,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get welcomeBody =>
-      'Doar demo: datele rămân pe acest dispozitiv. Încearcă o amintire, o capsulă și modul discret.';
+      'Un calendar privat de amintiri pentru voi doi și nimeni altcineva. Conectează-te ca să le păstrezi în cont sau explorează pe acest dispozitiv fără cont.';
 
   @override
   String get startExploring => 'Începe explorarea';
@@ -748,4 +748,140 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get storageFull => 'Spațiul pentru fotografii din cloud este plin.';
+
+  @override
+  String get signIn => 'Conectare';
+
+  @override
+  String get signOut => 'Deconectare';
+
+  @override
+  String get createAccount => 'Creează cont';
+
+  @override
+  String get accountTitle => 'Cont';
+
+  @override
+  String get notSignedIn =>
+      'Nu ești conectat. Amintirile rămân pe acest dispozitiv.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Parolă';
+
+  @override
+  String get displayName => 'Nume afișat';
+
+  @override
+  String get forgotPassword => 'Ai uitat parola?';
+
+  @override
+  String get resetPassword => 'Resetare parolă';
+
+  @override
+  String get sendResetEmail => 'Trimite emailul de resetare';
+
+  @override
+  String get newPassword => 'Parolă nouă';
+
+  @override
+  String get savePassword => 'Salvează parola';
+
+  @override
+  String get changeEmail => 'Schimbă emailul';
+
+  @override
+  String get haveCode => 'Introdu un cod primit pe email';
+
+  @override
+  String get enterCode => 'Introdu codul';
+
+  @override
+  String get enterCodeHint =>
+      'Verifică emailul. Deschide linkul pe acest dispozitiv sau scrie codul aici.';
+
+  @override
+  String get code => 'Codul din email';
+
+  @override
+  String get confirmCode => 'Confirmă';
+
+  @override
+  String get emailChanged => 'Emailul a fost schimbat.';
+
+  @override
+  String confirmOtherAddress(String email) {
+    return 'Cod acceptat. Acum introdu codul trimis la $email.';
+  }
+
+  @override
+  String get firstAccountHint =>
+      'Amintirile de pe acest dispozitiv aparțin primului cont care se conectează aici.';
+
+  @override
+  String get backToApp => 'Înapoi la aplicație';
+
+  @override
+  String get coupleSetupTitle => 'Spațiul cuplului';
+
+  @override
+  String get coupleSetupBody =>
+      'Crearea spațiului de cuplu și invitarea partenerului vin în curând. Până atunci, amintirile rămân pe acest dispozitiv.';
+
+  @override
+  String get continueForNow => 'Continuă deocamdată';
+
+  @override
+  String get signOutUnsynced =>
+      'Unele modificări de pe acest dispozitiv nu sunt încă în contul tău. Rămân pe acest dispozitiv; deconectarea nu le șterge.';
+
+  @override
+  String get validationEmail => 'Introdu o adresă de email validă.';
+
+  @override
+  String get validationRequired => 'Acest câmp este obligatoriu.';
+
+  @override
+  String get errorInvalidCredentials => 'Emailul sau parola nu sunt corecte.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Confirmă mai întâi emailul, cu linkul sau codul trimis.';
+
+  @override
+  String get errorEmailExists => 'Există deja un cont cu acest email.';
+
+  @override
+  String get errorWeakPassword =>
+      'Parola este prea slabă. Folosește una mai lungă.';
+
+  @override
+  String get errorSamePassword => 'Alege o parolă diferită de cea veche.';
+
+  @override
+  String get errorCodeInvalid => 'Codul este greșit sau a expirat.';
+
+  @override
+  String get errorRateLimited =>
+      'Prea multe încercări. Așteaptă puțin și încearcă din nou.';
+
+  @override
+  String get errorLinkInvalid =>
+      'Linkul nu mai este valabil. Cere un email nou sau scrie codul din el.';
+
+  @override
+  String get errorOtherAccount =>
+      'Amintirile de pe acest dispozitiv aparțin altui cont. Conectează-te cu acel cont.';
+
+  @override
+  String validationPasswordLength(int count) {
+    return 'Folosește cel puțin $count caractere.';
+  }
+
+  @override
+  String validationCode(int count) {
+    return 'Introdu codul de $count cifre.';
+  }
 }

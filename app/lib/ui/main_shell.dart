@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_error_messages.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
+import '../data/auth/auth_controller.dart';
 import '../data/models.dart';
 import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
@@ -56,6 +57,7 @@ class MainShell extends ConsumerWidget {
     final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
     final cloudPaused = ref.watch(cloudPausedProvider);
+    final notice = ref.watch(authControllerProvider.select((s) => s.notice));
 
     final wide = isWideLayout(context);
 
@@ -144,64 +146,58 @@ class MainShell extends ConsumerWidget {
 
     final shell = Stack(
       children: [
-        ExcludeFocus(
-          excluding: !data.welcomeSeen,
-          child: Scaffold(
-            body: SafeArea(
-              child: wide
-                  ? Row(
-                      children: [
-                        FocusTraversalGroup(
-                          child: NavigationRail(
-                            selectedIndex: index,
-                            onDestinationSelected: go,
-                            labelType: NavigationRailLabelType.all,
-                            leading: Padding(
-                              padding: const EdgeInsets.only(
-                                top: 18,
-                                bottom: 24,
-                              ),
-                              child: CircleAvatar(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
-                                child: const Text(
-                                  'L',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+        Scaffold(
+          body: SafeArea(
+            child: wide
+                ? Row(
+                    children: [
+                      FocusTraversalGroup(
+                        child: NavigationRail(
+                          selectedIndex: index,
+                          onDestinationSelected: go,
+                          labelType: NavigationRailLabelType.all,
+                          leading: Padding(
+                            padding: const EdgeInsets.only(top: 18, bottom: 24),
+                            child: CircleAvatar(
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              child: const Text(
+                                'L',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                            destinations: [
-                              for (var i = 0; i < 4; i++)
-                                NavigationRailDestination(
-                                  icon: Icon(icons[i]),
-                                  selectedIcon: Icon(activeIcons[i]),
-                                  label: Text(labels[i]),
-                                ),
-                            ],
                           ),
+                          destinations: [
+                            for (var i = 0; i < 4; i++)
+                              NavigationRailDestination(
+                                icon: Icon(icons[i]),
+                                selectedIcon: Icon(activeIcons[i]),
+                                label: Text(labels[i]),
+                              ),
+                          ],
                         ),
-                        const VerticalDivider(width: 1),
-                        Expanded(child: FocusTraversalGroup(child: child)),
-                      ],
-                    )
-                  : child,
-            ),
-            floatingActionButton: fab,
-            bottomNavigationBar: pausedBanner == null
-                ? navigation
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      pausedBanner,
-                      navigation ??
-                          const SafeArea(top: false, child: SizedBox.shrink()),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: FocusTraversalGroup(child: child)),
                     ],
-                  ),
+                  )
+                : child,
           ),
+          floatingActionButton: fab,
+          bottomNavigationBar: pausedBanner == null
+              ? navigation
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    pausedBanner,
+                    navigation ??
+                        const SafeArea(top: false, child: SizedBox.shrink()),
+                  ],
+                ),
         ),
         if (reminder != null)
           Positioned(
@@ -239,6 +235,23 @@ class MainShell extends ConsumerWidget {
               ],
             ),
           ),
+        if (notice != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 10,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.errorContainer,
+              content: Text(appErrorMessage(notice, l10n)),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      ref.read(authControllerProvider.notifier).clearNotice(),
+                  child: Text(l10n.dismiss),
+                ),
+              ],
+            ),
+          ),
         if (keyLost)
           Positioned(
             bottom: MediaQuery.paddingOf(context).bottom + 90,
@@ -256,14 +269,13 @@ class MainShell extends ConsumerWidget {
               ],
             ),
           ),
-        if (!data.welcomeSeen) const Positioned.fill(child: WelcomeOverlay()),
       ],
     );
 
     return _BackHandler(
       path: path,
       child: CallbackShortcuts(
-        bindings: data.welcomeSeen ? shortcuts : const {},
+        bindings: shortcuts,
         child: FocusScope(autofocus: true, child: shell),
       ),
     );

@@ -1,6 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/app_state.dart';
+import '../data/auth/auth_controller.dart';
+import '../data/repositories/auth_repository.dart';
+import '../ui/auth/auth_screens.dart';
 import '../ui/calendar_screen.dart';
 import '../ui/dates_screen.dart';
 import '../ui/day_screen.dart';
@@ -8,11 +13,57 @@ import '../ui/main_shell.dart';
 import '../ui/memories_screen.dart';
 import '../ui/settings_screen.dart';
 import '../ui/trash_screen.dart';
+import 'auth_redirect.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.listen(
+    appDataProvider.select((data) => data.welcomeSeen),
+    (_, _) => refresh.value++,
+  );
+  ref.onDispose(refresh.dispose);
+  GoRoute authRoute(String path, Widget screen) => GoRoute(
+    path: path,
+    pageBuilder: (context, state) => NoTransitionPage(child: screen),
+  );
+
   return GoRouter(
     initialLocation: '/',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final status = ref.read(authControllerProvider);
+      return authRedirect(
+        state.uri.path,
+        accountsAvailable: ref.read(authRepositoryProvider) != null,
+        signedIn: status.signedIn,
+        recovering: status.recovering,
+        needsCouple: status.needsCouple,
+        welcomeSeen: ref.read(appDataProvider).welcomeSeen,
+        hasNotice: status.notice != null,
+      );
+    },
+    onException: (context, state, router) => router.go('/'),
     routes: [
+      authRoute(AuthRoutes.welcome, const WelcomeScreen()),
+      authRoute(AuthRoutes.signIn, const SignInScreen()),
+      authRoute(AuthRoutes.signUp, const SignUpScreen()),
+      authRoute(AuthRoutes.forgotPassword, const ForgotPasswordScreen()),
+      authRoute(AuthRoutes.newPassword, const NewPasswordScreen()),
+      authRoute(AuthRoutes.changeEmail, const ChangeEmailScreen()),
+      authRoute(AuthRoutes.coupleSetup, const CoupleSetupScreen()),
+      GoRoute(
+        path: AuthRoutes.enterCode,
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: EnterCodeScreen(
+            purpose:
+                AuthCodePurpose.values
+                    .asNameMap()[state.uri.queryParameters['purpose']] ??
+                AuthCodePurpose.signUp,
+            email: state.uri.queryParameters['email'] ?? '',
+          ),
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),
         routes: [

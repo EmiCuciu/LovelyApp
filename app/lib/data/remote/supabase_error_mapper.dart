@@ -13,6 +13,19 @@ const _invalidDataCodeClasses = {'22', '23'};
 const _storageFullStatusCodes = {'402', '507'};
 final _unreachableCodes = RegExp(r'^(5\d\d|PGRST00[0-3])$');
 
+const _authCodes = {
+  'invalid_credentials': AppErrorCode.invalidCredentials,
+  'email_not_confirmed': AppErrorCode.emailNotConfirmed,
+  'email_exists': AppErrorCode.emailExists,
+  'user_already_exists': AppErrorCode.emailExists,
+  'weak_password': AppErrorCode.weakPassword,
+  'same_password': AppErrorCode.samePassword,
+  'otp_expired': AppErrorCode.codeInvalid,
+  'over_request_rate_limit': AppErrorCode.rateLimited,
+  'over_email_send_rate_limit': AppErrorCode.rateLimited,
+  'validation_failed': AppErrorCode.invalidData,
+};
+
 /// Translates a failure from the Supabase client into an [AppException].
 ///
 /// Business errors are matched on the exact message the RPCs raise, because
@@ -40,6 +53,10 @@ AppException mapSupabaseError(Object error) {
       code == AppErrorCode.unknown ? _codeFromSqlState(error.code) : code,
       cause: error,
     );
+  }
+  if (error is AuthException) {
+    final code = _authCodes[error.code];
+    if (code != null) return AppException(code, cause: error);
   }
   if (error is AuthException && _isRejectedSession(error)) {
     return AppException(AppErrorCode.notAuthenticated, cause: error);

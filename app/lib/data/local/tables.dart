@@ -255,6 +255,10 @@ class SyncOperations extends Table {
 
   TextColumn get failure => text().nullable()();
 
+  TextColumn get accountId => text().nullable()();
+
+  TextColumn get coupleId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -274,6 +278,8 @@ class SyncAccounts extends Table {
   TextColumn get id => text()();
 
   TextColumn get userId => text()();
+
+  TextColumn get coupleId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

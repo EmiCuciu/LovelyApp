@@ -230,3 +230,15 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - A memory returns on the same day of any later month or year. Shorter months clamp: a memory from the 29th, 30th or 31st shows on the last day of a month without that date.
 - "Today" is the date in the couple's timezone (local `couples.timezone`). The local default `UTC` means no timezone was received yet, so the device date is used.
 - The recap is off by default. Its time is a device setting in device local time and respects quiet hours; only memories readable on that day schedule it.
+
+## 2026-12-25 — Accounts and deep links (issue #16)
+
+- **URI scheme:** `com.lovely.lovelyapp`, the application id without the underscore, which a URI scheme cannot contain (RFC 3986). Every email link (confirm, recovery, email change) returns to `com.lovely.lovelyapp://auth-callback`. That URL is what the Supabase dashboard needs under **Authentication → URL Configuration** (Site URL and Redirect URLs), on TEST and PRODUCTION.
+- **Registration:** Android has an intent filter (Flutter's own deep linking is off, the activity is `singleTask`). Windows writes `HKCU\Software\Classes\com.lovely.lovelyapp` at every start and the installer writes the same key; a second launch with a link hands it to the running window.
+- **Links:** only PKCE `code` or error links are accepted. A link carrying tokens is ignored, so a crafted link cannot sign the device into someone else's account. A link opened on another device cannot complete; the email's 8-digit code can be typed instead.
+- **The account is optional.** The app works without one. A member who signs in without a couple sees a placeholder until #17; it is not forced again on later launches.
+- **One account per device database:** the first account that signs in owns the local memories. Another account is signed out again with a message; nothing is moved, uploaded or deleted. Handing a device to another account needs a new, explicit feature.
+- **Outbox binding:** queued operations carry `account_id` and `couple_id` (Drift schema v7). Operations made before sign-in or before a couple are adopted by the first ones; a mismatch parks them as *Needs attention*.
+- **Sign-out (agreed by the owner)** removes the session and the cached photo derivatives. Text, original photos and unsent changes stay in the encrypted database and remain visible on the device, because the app is usable without an account; the user is asked first when something is unsent. Keeping text and original photos on the device is to be revisited once two-person sync works.
+- **Environments:** only production builds use `lovely.sqlite`, the legacy import and the unsuffixed session keys. Other builds use `lovely-test.sqlite` with `-test` session and database keys, so a TEST account can never own real data. Debug Windows builds do not register the URI scheme.
+- **Google sign-in** is decided (2026-12-19) but not built in #16.
