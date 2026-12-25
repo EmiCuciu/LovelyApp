@@ -362,12 +362,16 @@ class SyncOperation {
     this.attemptCount = 0,
     this.nextAttemptAt,
     this.failure,
+    this.accountId,
+    this.coupleId,
     required this.createdAt,
     required this.updatedAt,
   });
 
   final DateTime? nextAttemptAt;
   final String? failure;
+  final String? accountId;
+  final String? coupleId;
 }
 
 class AppData {

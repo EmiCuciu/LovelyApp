@@ -12,6 +12,15 @@ enum AppErrorCode {
   entryPurged('entry_purged'),
   backendUnreachable('backend_unreachable'),
   storageFull('storage_full'),
+  invalidCredentials('invalid_credentials'),
+  emailNotConfirmed('email_not_confirmed'),
+  emailExists('email_exists'),
+  weakPassword('weak_password'),
+  samePassword('same_password'),
+  codeInvalid('otp_expired'),
+  rateLimited('over_request_rate_limit'),
+  linkInvalid('link_invalid'),
+  otherAccount('other_account'),
   unknown('unknown');
 
   const AppErrorCode(this.backendCode);

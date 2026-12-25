@@ -214,7 +214,15 @@ String _createTable(Map<String, dynamic> table) {
   return 'CREATE TABLE "${table['name']}" (${columns.join(', ')});';
 }
 
+Future<void> _dropVersion7(AppDatabase db) async {
+  await db.customStatement(
+    'ALTER TABLE sync_operations DROP COLUMN account_id',
+  );
+  await db.customStatement('ALTER TABLE sync_operations DROP COLUMN couple_id');
+}
+
 Future<void> _dropVersion6(AppDatabase db) async {
+  await _dropVersion7(db);
   await db.customStatement('DROP TABLE media_blobs');
   await db.customStatement(
     'ALTER TABLE media_attachments DROP COLUMN description',
@@ -885,7 +893,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      6,
+      7,
     );
   });
 
@@ -943,6 +951,31 @@ void main() {
     );
   });
 
+  test('a version 6 outbox keeps its rows and gains its account', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v6');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await SyncQueueRepository(
+      current,
+    ).enqueue(entityType: 'memory_entry', entityId: 'a', operation: 'upsert');
+    await _dropVersion7(current);
+    await current.customStatement(
+      'ALTER TABLE sync_accounts DROP COLUMN couple_id',
+    );
+    await current.customStatement('PRAGMA user_version = 6');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final operation = (await SyncQueueRepository(db).pending()).single;
+
+    expect(operation.entityId, 'a');
+    expect(operation.accountId, isNull);
+    expect(operation.coupleId, isNull);
+    expect(await db.select(db.syncAccounts).get(), isEmpty);
+  });
+
   test('a version 4 database gains the pull cursors', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-drift-v4');
     addTearDown(() => temp.deleteSync(recursive: true));
@@ -976,6 +1009,9 @@ void main() {
     );
     await current.customStatement('DELETE FROM sync_operations');
     await _dropVersion6(current);
+    await current.customStatement(
+      'ALTER TABLE sync_accounts DROP COLUMN couple_id',
+    );
     await current.customStatement('PRAGMA user_version = 5');
     await current.close();
 

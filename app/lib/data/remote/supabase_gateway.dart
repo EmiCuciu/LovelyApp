@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_env.dart';
+import '../../core/auth_config.dart';
 import 'secure_session_storage.dart';
 
 /// The single place the app creates and exposes its Supabase client.
@@ -28,6 +29,7 @@ class SupabaseGateway {
       url: url,
       publishableKey: anonKey,
       authOptions: FlutterAuthClientOptions(
+        detectSessionInUriPredicate: const AuthConfig().isAuthCallback,
         localStorage: SecureSessionStorage(),
         pkceAsyncStorage: SecureGotrueAsyncStorage(),
       ),
@@ -50,6 +52,8 @@ class SupabaseGateway {
       return null;
     }
   }
+
+  GoTrueClient get auth => _client.auth;
 
   String? get currentUserId => _client.auth.currentUser?.id;
 

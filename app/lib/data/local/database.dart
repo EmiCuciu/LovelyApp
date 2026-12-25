@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -83,6 +83,13 @@ class AppDatabase extends _$AppDatabase {
         'WHERE storage_path IS NULL AND local_base64 IS NOT NULL '
         'AND entry_id IS NOT NULL',
       );
+    }
+    if (from < 7) {
+      if (from >= 5) {
+        await m.addColumn(syncAccounts, syncAccounts.coupleId);
+      }
+      await m.addColumn(syncOperations, syncOperations.accountId);
+      await m.addColumn(syncOperations, syncOperations.coupleId);
     }
   }
 

@@ -403,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeBody =>
-      'Demo only: data stays in this device. Try adding a memory, opening the capsule, and switching to Discreet mode.';
+      'A private calendar of memories for the two of you, and nobody else. Sign in to keep them in your account, or explore on this device without one.';
 
   @override
   String get startExploring => 'Start exploring';
@@ -738,4 +738,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageFull => 'Cloud photo storage is full.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get notSignedIn => 'Not signed in. Your memories stay on this device.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get displayName => 'Display name';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get resetPassword => 'Reset password';
+
+  @override
+  String get sendResetEmail => 'Send reset email';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get savePassword => 'Save password';
+
+  @override
+  String get changeEmail => 'Change email';
+
+  @override
+  String get haveCode => 'Enter a code from an email';
+
+  @override
+  String get enterCode => 'Enter the code';
+
+  @override
+  String get enterCodeHint =>
+      'Check your email. Open the link on this device, or type the code here.';
+
+  @override
+  String get code => 'Code from the email';
+
+  @override
+  String get confirmCode => 'Confirm';
+
+  @override
+  String get emailChanged => 'Your email was changed.';
+
+  @override
+  String get confirmOtherAddress =>
+      'Code accepted. Now enter the code sent to your other address.';
+
+  @override
+  String get firstAccountHint =>
+      'Memories already on this device belong to the first account that signs in here.';
+
+  @override
+  String get backToApp => 'Back to the app';
+
+  @override
+  String get coupleSetupTitle => 'Couple space';
+
+  @override
+  String get coupleSetupBody =>
+      'Creating a couple space and inviting your partner is coming soon. Until then your memories stay on this device.';
+
+  @override
+  String get continueForNow => 'Continue for now';
+
+  @override
+  String get signOutUnsynced =>
+      'Some changes on this device are not in your account yet. They stay on this device and are uploaded when you sign in again with this account.';
+
+  @override
+  String get validationEmail => 'Enter a valid email address.';
+
+  @override
+  String get validationRequired => 'This field is required.';
+
+  @override
+  String get errorInvalidCredentials => 'The email or password is not correct.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Confirm your email first, using the link or the code we sent.';
+
+  @override
+  String get errorEmailExists => 'An account with this email already exists.';
+
+  @override
+  String get errorWeakPassword =>
+      'That password is too weak. Use a longer one.';
+
+  @override
+  String get errorSamePassword =>
+      'Choose a password different from the old one.';
+
+  @override
+  String get errorCodeInvalid => 'That code is wrong or has expired.';
+
+  @override
+  String get errorRateLimited =>
+      'Too many attempts. Wait a while and try again.';
+
+  @override
+  String get errorLinkInvalid =>
+      'That link or session is no longer valid. Sign in again, or type the code from the email.';
+
+  @override
+  String get errorOtherAccount =>
+      'The memories on this device belong to another account. Sign in with that account.';
+
+  @override
+  String validationPasswordLength(int count) {
+    return 'Use at least $count characters.';
+  }
+
+  @override
+  String validationCode(int count) {
+    return 'Enter the $count-digit code.';
+  }
 }

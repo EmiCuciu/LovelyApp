@@ -2,11 +2,64 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <app_links/app_links_plugin_c_api.h>
+
+#include <string>
+
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+constexpr const wchar_t kWindowTitle[] = L"Varvara & Emi";
+constexpr const wchar_t kUrlScheme[] = L"com.lovely.lovelyapp";
+
+void SetRegistryString(const std::wstring &key, const wchar_t *name,
+                       const std::wstring &value) {
+  ::RegSetKeyValueW(
+      HKEY_CURRENT_USER, key.c_str(), name, REG_SZ, value.c_str(),
+      static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
+}
+
+void RegisterUrlScheme() {
+  wchar_t path[MAX_PATH];
+  const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
+  if (length == 0 || length == MAX_PATH) {
+    return;
+  }
+  const std::wstring key = std::wstring(L"Software\\Classes\\") + kUrlScheme;
+  SetRegistryString(key, nullptr, std::wstring(L"URL:") + kWindowTitle);
+  SetRegistryString(key, L"URL Protocol", L"");
+  SetRegistryString(key + L"\\shell\\open\\command", nullptr,
+                    L"\"" + std::wstring(path) + L"\" \"%1\"");
+}
+
+bool ForwardLinkToRunningInstance(const wchar_t *command_line) {
+  if (std::wstring(command_line).find(kUrlScheme) == std::wstring::npos) {
+    return false;
+  }
+  const HWND window =
+      ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", kWindowTitle);
+  if (window == nullptr) {
+    return false;
+  }
+  SendAppLink(window);
+  if (::IsIconic(window)) {
+    ::ShowWindow(window, SW_RESTORE);
+  }
+  ::SetForegroundWindow(window);
+  return true;
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  if (ForwardLinkToRunningInstance(command_line)) {
+    return EXIT_SUCCESS;
+  }
+  RegisterUrlScheme();
+
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
@@ -27,7 +80,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Varvara & Emi", origin, size)) {
+  if (!window.Create(kWindowTitle, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

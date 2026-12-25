@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/app_error.dart';
+import '../../core/auth_config.dart';
+import '../app_state.dart';
+import '../media/media_providers.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/sync_queue_repository.dart';
+import '../repositories/sync_remote.dart';
+import '../sync/outbox_reader.dart';
+import '../sync/sync_account.dart';
+
+final authRepositoryProvider = Provider<AuthRepository?>((ref) => null);
+
+enum CoupleLink { unknown, none, member }
+
+class AuthStatus {
+  const AuthStatus({
+    this.user,
+    this.recovering = false,
+    this.couple = CoupleLink.unknown,
+    this.coupleSkipped = false,
+    this.notice,
+  });
+
+  final AuthUser? user;
+  final bool recovering;
+  final CoupleLink couple;
+  final bool coupleSkipped;
+  final AppErrorCode? notice;
+
+  bool get signedIn => user != null;
+
+  bool get needsCouple =>
+      signedIn && couple == CoupleLink.none && !coupleSkipped;
+
+  AuthStatus copyWith({
+    AuthUser? user,
+    bool? recovering,
+    CoupleLink? couple,
+    bool? coupleSkipped,
+  }) => AuthStatus(
+    user: user ?? this.user,
+    recovering: recovering ?? this.recovering,
+    couple: couple ?? this.couple,
+    coupleSkipped: coupleSkipped ?? this.coupleSkipped,
+    notice: notice,
+  );
+
+  AuthStatus withNotice(AppErrorCode? notice) => AuthStatus(
+    user: user,
+    recovering: recovering,
+    couple: couple,
+    coupleSkipped: coupleSkipped,
+    notice: notice,
+  );
+}
+
+/// Follows the account session, keeps the local database bound to the first
+/// account that signed in on it and clears that account's caches on sign-out.
+class AuthController extends Notifier<AuthStatus> {
+  Future<void> _events = Future<void>.value();
+
+  SyncAccount get _account => SyncAccount(ref.read(databaseProvider));
+
+  @override
+  AuthStatus build() {
+    final repository = ref.watch(authRepositoryProvider);
+    if (repository == null) return const AuthStatus();
+    final subscription = repository.events.listen(
+      (event) => unawaited(_enqueue(event)),
+      onError: (Object error) {
+        if (error is AppException) state = state.withNotice(error.code);
+      },
+    );
+    ref.onDispose(subscription.cancel);
+    final user = repository.currentUser;
+    if (user != null) unawaited(_enqueue(AuthEvent(user)));
+    return AuthStatus(user: user);
+  }
+
+  Future<void> signOut() async {
+    await ref.read(authRepositoryProvider)!.signOut();
+    await _enqueue(const AuthEvent(null));
+  }
+
+  Future<bool> hasUnsynced() async {
+    await ref.read(appDataProvider.notifier).pendingWrites;
+    final queue = SyncQueueRepository(ref.read(databaseProvider));
+    return (await queue.pending()).any(
+      (operation) => pushedEntityTypes.contains(operation.entityType),
+    );
+  }
+
+  void finishRecovery() => state = state.copyWith(recovering: false);
+
+  void skipCoupleSetup() => state = state.copyWith(coupleSkipped: true);
+
+  void clearNotice() {
+    if (state.notice != null) state = state.withNotice(null);
+  }
+
+  Future<void> _enqueue(AuthEvent event) =>
+      _events = _events.then((_) => _apply(event)).catchError((Object error) {
+        debugPrint('Lovely: account update failed: ${error.runtimeType}');
+      });
+
+  Future<void> _apply(AuthEvent event) async {
+    if (!ref.mounted) return;
+    final user = event.user;
+    if (user == null) return _applySignedOut();
+    if (!await _account.claimUser(user.id)) {
+      await ref.read(authRepositoryProvider)!.signOut();
+      if (ref.mounted) {
+        state = const AuthStatus(notice: AppErrorCode.otherAccount);
+      }
+      return;
+    }
+    if (!ref.mounted) return;
+    final changed = state.user?.id != user.id;
+    final lookUpCouple = changed || state.couple == CoupleLink.unknown;
+    state = AuthStatus(
+      user: user,
+      recovering: event.recovery || (!changed && state.recovering),
+      couple: changed ? CoupleLink.unknown : state.couple,
+      coupleSkipped: !changed && state.coupleSkipped,
+    );
+    ref.read(appDataProvider.notifier).setWelcomeSeen();
+    if (lookUpCouple) unawaited(_lookUpCouple(user.id));
+  }
+
+  Future<void> _applySignedOut() async {
+    if (!state.signedIn) return;
+    state = AuthStatus(notice: state.notice);
+    await ref.read(mediaLibraryProvider).clearCache();
+    if (ref.mounted) ref.invalidate(mediaImageProvider);
+  }
+
+  Future<void> _lookUpCouple(String userId) async {
+    CoupleLink couple;
+    try {
+      final coupleId = await ref
+          .read(authRepositoryProvider)!
+          .activeCoupleId(userId)
+          .timeout(ref.read(authConfigProvider).requestTimeout);
+      if (!ref.mounted || state.user?.id != userId) return;
+      if (coupleId != null) {
+        await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
+      }
+      couple = coupleId == null ? CoupleLink.none : CoupleLink.member;
+    } catch (error) {
+      debugPrint('Lovely: couple lookup failed: ${error.runtimeType}');
+      if (!ref.mounted) return;
+      couple = await _account.coupleId() == null
+          ? CoupleLink.unknown
+          : CoupleLink.member;
+    }
+    if (ref.mounted && state.user?.id == userId) {
+      state = state.copyWith(couple: couple);
+    }
+  }
+}
+
+final authControllerProvider = NotifierProvider<AuthController, AuthStatus>(
+  AuthController.new,
+);

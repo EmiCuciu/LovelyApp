@@ -17,6 +17,7 @@ import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/outbox_reader.dart';
+import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:lovely_app/data/sync/sync_config.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
 import 'package:lovely_app/data/sync/sync_overview.dart';
@@ -423,6 +424,39 @@ void main() {
       remote.sessions.add(null);
 
       await eventually(() => remote.server.containsKey(_first));
+    });
+
+    test('parks changes made under another couple', () async {
+      await SyncAccount(
+        db,
+      ).claim(const SyncSession(userId: testUserId, coupleId: 'old-couple'));
+      await entries.save(_entry(_first));
+
+      await engineFor(db).push();
+
+      expect(remote.attempts, isEmpty);
+      expect(await syncStateOf(_first), SyncStates.failed);
+      expect((await outbox.pending()).single.coupleId, 'old-couple');
+    });
+
+    test('keeps the queue of another account untouched', () async {
+      await SyncAccount(db).claimUser('someone-else');
+      await entries.save(_entry(_first));
+
+      await engineFor(db).push();
+
+      expect(remote.attempts, isEmpty);
+      final operation = (await outbox.pending()).single;
+      expect(operation.accountId, 'someone-else');
+      expect(operation.failure, isNull);
+    });
+
+    test('sends changes made before the first sign-in', () async {
+      await entries.save(_entry(_first));
+
+      await engineFor(db).push();
+
+      expect(remote.server, contains(_first));
     });
 
     test('a failing membership lookup is tried again', () async {

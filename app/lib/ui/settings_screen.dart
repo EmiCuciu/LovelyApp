@@ -12,10 +12,12 @@ import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../core/storage_quota.dart';
 import '../data/app_state.dart';
+import '../data/auth/auth_controller.dart';
 import '../data/media/media_providers.dart';
 import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
+import 'auth/account_card.dart';
 import 'widgets.dart';
 
 typedef ExportSaver =
@@ -163,6 +165,10 @@ class SettingsScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 18),
+          if (ref.watch(authRepositoryProvider) != null) ...[
+            const AccountCard(),
+            const SizedBox(height: 14),
+          ],
           SoftCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

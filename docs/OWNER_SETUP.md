@@ -129,7 +129,7 @@ Planul Free nu oferă backupuri descărcabile. Pașii compleți sunt în [`docs/
 5. Folosește un furnizor free cu SMTP, de exemplu Resend Free: 3.000 emailuri/lună, 100/zi și 3 domenii. Resend free trimite către destinatari arbitrari numai de pe un domeniu verificat, deci fără domeniu plătit rămâne doar un cont SMTP gratuit (de exemplu un mailbox existent) sau adresa de test Resend. Brevo este o alternativă, dar verifică în cont cota numerică actuală înainte de a promite o limită.
 6. După configurarea SMTP custom, Supabase permite până la 30 emailuri/oră din dashboard. Verifică domeniul de trimitere, SPF/DKIM și livrarea către ambii parteneri.
 7. Configurează **Site URL** cu URL-ul gratuit al hostului web (fără domeniu plătit în V1); schimbă-l doar dacă ownerul cumpără ulterior un domeniu.
-8. Adaugă redirect URL-urile aplicației numai după implementarea deep-link-ului Android/Windows. Schema propusă trebuie decisă și înregistrată în platforme înainte de configurarea dashboardului.
+8. În **Authentication → URL Configuration**, pune `com.lovely.lovelyapp://auth-callback` la **Site URL** și în **Redirect URLs**, pe TEST și PRODUCTION (`docs/DECISIONS.md`, 2026-12-25).
 9. Testează crearea contului cu email + parolă, login-ul cu Google, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
 
 Nu dezactiva confirmarea emailului în producție doar pentru a scurta testarea. Emailul free este best-effort; nu promite livrare garantată.

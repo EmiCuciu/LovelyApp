@@ -179,6 +179,10 @@ class SyncEngine {
       if (session == null || !await _account.claim(session)) return;
       for (final operations in due) {
         if (_disposed || !await _connectivity.isOnline()) return;
+        if (_belongsElsewhere(operations, session)) {
+          await _recordFailure(operations, AppErrorCode.permissionDenied);
+          continue;
+        }
         if (!await _pushEntity(operations, session)) return;
       }
     }
@@ -252,6 +256,13 @@ class SyncEngine {
     return latest.failure == null &&
         (nextAttemptAt == null || !nextAttemptAt.isAfter(_clock().toUtc()));
   }
+
+  bool _belongsElsewhere(List<SyncOperation> operations, SyncSession session) =>
+      operations.any(
+        (operation) =>
+            (operation.accountId ?? session.userId) != session.userId ||
+            (operation.coupleId ?? session.coupleId) != session.coupleId,
+      );
 
   Future<bool> _pushEntity(
     List<SyncOperation> operations,

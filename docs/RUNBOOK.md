@@ -4,11 +4,11 @@ What to do when something goes wrong. No project refs, emails or keys in this fi
 
 ## What the app does today
 
-Check this first; it changes most answers below. Update it when sign-in ships.
+Check this first; it changes most answers below.
 
-- There is **no sign-in, sign-out, password reset or invite screen**. The app opens without a password. The database functions for couples and invites exist, but nothing in the app calls them.
-- Because nobody is signed in, **nothing is sent to the server**. Items stay *Saved on this device*.
-- Download (#20) and photo upload (#22) exist in the code but need a signed-in member, so nothing moves yet.
+- **Sign up, sign in, sign out and password recovery** work, and an account is optional. The first account that signs in on a device owns its memories; another account is refused.
+- There is **no couple setup or invite screen** yet (#17). Without a couple **nothing is sent to the server** and items stay *Saved on this device*.
+- Download (#20) and photo upload (#22) need a member of a couple.
 - So the only copy of the memories is on each device, and it can be **stuck there**: without sync there is no way to move it to another device. The weekly backup (`docs/BACKUP.md`) covers only what is on the server.
 - There is **no import**: an export ZIP cannot be loaded back into the app.
 - **Export** (*Export demo ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android the system save dialog opens and you choose where the file goes (for example Downloads or Drive). It leaves out content hidden from you, such as your partner's unrevealed capsules.
@@ -64,7 +64,7 @@ Do this once a month (#52). Any hit is a review trigger (`docs/DECISIONS.md`, *R
 
 ## Auth email not arriving
 
-The app sends no auth email today. This applies to emails sent from the dashboard, and to the app once sign-in exists.
+This applies to emails sent by the app and from the dashboard. The links open only on a device with the app installed; elsewhere, type the 8-digit code in the app.
 
 1. Check the spam folder and the exact address under **Authentication → Users**.
 2. Check the Supabase **Auth logs** for the send and its error.
@@ -102,7 +102,7 @@ If the app shows that its private key was lost (same phone, key store reset): th
 
 ## Partner locked out or forgot password
 
-Today there is no password and no account in the app, so nobody can be locked out of it. A forgotten **phone** PIN generally means a factory reset, which **deletes the data on the phone**: try every other way the phone maker or Google offers first. If the app does not start:
+A forgotten account password: *Sign in → Forgot password?*, then open the link or type the code. The app itself opens without signing in. A forgotten **phone** PIN generally means a factory reset, which **deletes the data on the phone**: try every other way the phone maker or Google offers first. If the app does not start:
 
 | What you see | Action |
 |---|---|
@@ -112,9 +112,9 @@ Today there is no password and no account in the app, so nobody can be locked ou
 
 If the APK will not install over the old app, **stop. Never uninstall.**
 
-After sign-in exists:
+If the reset email never arrives:
 
-1. The app has no reset screen or link handling yet, so a recovery email from the dashboard is not enough.
+1. See *Auth email not arriving* first.
 2. Check that you are talking to your partner (in person or by phone).
 3. Set a temporary password with the Admin API, from your PC. Use ASCII characters only (Windows PowerShell can garble others). The key is the production `service_role` key; do not save it in a file or your shell history.
    ```powershell
@@ -124,7 +124,7 @@ After sign-in exists:
      -ContentType 'application/json' -Body (@{ password = Read-Host 'temporary password' } | ConvertTo-Json)
    ```
 4. Delete the old sessions (SQL above).
-5. There is no change-password screen either: until there is one, the "temporary" password stays, and whoever set it knows it.
+5. Then ask your partner to use *Forgot password?* once, so that only they know the password.
 
 ## Free quota near the limit
 

@@ -6371,6 +6371,28 @@ class $SyncOperationsTable extends SyncOperations
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _coupleIdMeta = const VerificationMeta(
+    'coupleId',
+  );
+  @override
+  late final GeneratedColumn<String> coupleId = GeneratedColumn<String>(
+    'couple_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6383,6 +6405,8 @@ class $SyncOperationsTable extends SyncOperations
     updatedAt,
     nextAttemptAt,
     failure,
+    accountId,
+    coupleId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6446,6 +6470,18 @@ class $SyncOperationsTable extends SyncOperations
         failure.isAcceptableOrUnknown(data['failure']!, _failureMeta),
       );
     }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('couple_id')) {
+      context.handle(
+        _coupleIdMeta,
+        coupleId.isAcceptableOrUnknown(data['couple_id']!, _coupleIdMeta),
+      );
+    }
     return context;
   }
 
@@ -6501,6 +6537,14 @@ class $SyncOperationsTable extends SyncOperations
         DriftSqlType.string,
         data['${effectivePrefix}failure'],
       ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      coupleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}couple_id'],
+      ),
     );
   }
 
@@ -6531,6 +6575,8 @@ class SyncOperationRow extends DataClass
   final DateTime updatedAt;
   final DateTime? nextAttemptAt;
   final String? failure;
+  final String? accountId;
+  final String? coupleId;
   const SyncOperationRow({
     required this.id,
     required this.entityType,
@@ -6542,6 +6588,8 @@ class SyncOperationRow extends DataClass
     required this.updatedAt,
     this.nextAttemptAt,
     this.failure,
+    this.accountId,
+    this.coupleId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6572,6 +6620,12 @@ class SyncOperationRow extends DataClass
     if (!nullToAbsent || failure != null) {
       map['failure'] = Variable<String>(failure);
     }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || coupleId != null) {
+      map['couple_id'] = Variable<String>(coupleId);
+    }
     return map;
   }
 
@@ -6593,6 +6647,12 @@ class SyncOperationRow extends DataClass
       failure: failure == null && nullToAbsent
           ? const Value.absent()
           : Value(failure),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      coupleId: coupleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coupleId),
     );
   }
 
@@ -6612,6 +6672,8 @@ class SyncOperationRow extends DataClass
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
       failure: serializer.fromJson<String?>(json['failure']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      coupleId: serializer.fromJson<String?>(json['coupleId']),
     );
   }
   @override
@@ -6628,6 +6690,8 @@ class SyncOperationRow extends DataClass
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
       'failure': serializer.toJson<String?>(failure),
+      'accountId': serializer.toJson<String?>(accountId),
+      'coupleId': serializer.toJson<String?>(coupleId),
     };
   }
 
@@ -6642,6 +6706,8 @@ class SyncOperationRow extends DataClass
     DateTime? updatedAt,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
     Value<String?> failure = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> coupleId = const Value.absent(),
   }) => SyncOperationRow(
     id: id ?? this.id,
     entityType: entityType ?? this.entityType,
@@ -6655,6 +6721,8 @@ class SyncOperationRow extends DataClass
         ? nextAttemptAt.value
         : this.nextAttemptAt,
     failure: failure.present ? failure.value : this.failure,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    coupleId: coupleId.present ? coupleId.value : this.coupleId,
   );
   SyncOperationRow copyWithCompanion(SyncOperationsCompanion data) {
     return SyncOperationRow(
@@ -6674,6 +6742,8 @@ class SyncOperationRow extends DataClass
           ? data.nextAttemptAt.value
           : this.nextAttemptAt,
       failure: data.failure.present ? data.failure.value : this.failure,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      coupleId: data.coupleId.present ? data.coupleId.value : this.coupleId,
     );
   }
 
@@ -6689,7 +6759,9 @@ class SyncOperationRow extends DataClass
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('failure: $failure')
+          ..write('failure: $failure, ')
+          ..write('accountId: $accountId, ')
+          ..write('coupleId: $coupleId')
           ..write(')'))
         .toString();
   }
@@ -6706,6 +6778,8 @@ class SyncOperationRow extends DataClass
     updatedAt,
     nextAttemptAt,
     failure,
+    accountId,
+    coupleId,
   );
   @override
   bool operator ==(Object other) =>
@@ -6720,7 +6794,9 @@ class SyncOperationRow extends DataClass
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.nextAttemptAt == this.nextAttemptAt &&
-          other.failure == this.failure);
+          other.failure == this.failure &&
+          other.accountId == this.accountId &&
+          other.coupleId == this.coupleId);
 }
 
 class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
@@ -6734,6 +6810,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
   final Value<DateTime> updatedAt;
   final Value<DateTime?> nextAttemptAt;
   final Value<String?> failure;
+  final Value<String?> accountId;
+  final Value<String?> coupleId;
   final Value<int> rowid;
   const SyncOperationsCompanion({
     this.id = const Value.absent(),
@@ -6746,6 +6824,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     this.updatedAt = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.failure = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.coupleId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncOperationsCompanion.insert({
@@ -6759,6 +6839,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     required DateTime updatedAt,
     this.nextAttemptAt = const Value.absent(),
     this.failure = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.coupleId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        entityType = Value(entityType),
@@ -6777,6 +6859,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     Expression<int>? updatedAt,
     Expression<int>? nextAttemptAt,
     Expression<String>? failure,
+    Expression<String>? accountId,
+    Expression<String>? coupleId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6790,6 +6874,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (failure != null) 'failure': failure,
+      if (accountId != null) 'account_id': accountId,
+      if (coupleId != null) 'couple_id': coupleId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6805,6 +6891,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     Value<DateTime>? updatedAt,
     Value<DateTime?>? nextAttemptAt,
     Value<String?>? failure,
+    Value<String?>? accountId,
+    Value<String?>? coupleId,
     Value<int>? rowid,
   }) {
     return SyncOperationsCompanion(
@@ -6818,6 +6906,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       failure: failure ?? this.failure,
+      accountId: accountId ?? this.accountId,
+      coupleId: coupleId ?? this.coupleId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6863,6 +6953,12 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
     if (failure.present) {
       map['failure'] = Variable<String>(failure.value);
     }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (coupleId.present) {
+      map['couple_id'] = Variable<String>(coupleId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6882,6 +6978,8 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
           ..write('failure: $failure, ')
+          ..write('accountId: $accountId, ')
+          ..write('coupleId: $coupleId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8090,8 +8188,19 @@ class $SyncAccountsTable extends SyncAccounts
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _coupleIdMeta = const VerificationMeta(
+    'coupleId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, userId];
+  late final GeneratedColumn<String> coupleId = GeneratedColumn<String>(
+    'couple_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, userId, coupleId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8117,6 +8226,12 @@ class $SyncAccountsTable extends SyncAccounts
     } else if (isInserting) {
       context.missing(_userIdMeta);
     }
+    if (data.containsKey('couple_id')) {
+      context.handle(
+        _coupleIdMeta,
+        coupleId.isAcceptableOrUnknown(data['couple_id']!, _coupleIdMeta),
+      );
+    }
     return context;
   }
 
@@ -8134,6 +8249,10 @@ class $SyncAccountsTable extends SyncAccounts
         DriftSqlType.string,
         data['${effectivePrefix}user_id'],
       )!,
+      coupleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}couple_id'],
+      ),
     );
   }
 
@@ -8146,17 +8265,27 @@ class $SyncAccountsTable extends SyncAccounts
 class SyncAccountRow extends DataClass implements Insertable<SyncAccountRow> {
   final String id;
   final String userId;
-  const SyncAccountRow({required this.id, required this.userId});
+  final String? coupleId;
+  const SyncAccountRow({required this.id, required this.userId, this.coupleId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['user_id'] = Variable<String>(userId);
+    if (!nullToAbsent || coupleId != null) {
+      map['couple_id'] = Variable<String>(coupleId);
+    }
     return map;
   }
 
   SyncAccountsCompanion toCompanion(bool nullToAbsent) {
-    return SyncAccountsCompanion(id: Value(id), userId: Value(userId));
+    return SyncAccountsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      coupleId: coupleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coupleId),
+    );
   }
 
   factory SyncAccountRow.fromJson(
@@ -8167,6 +8296,7 @@ class SyncAccountRow extends DataClass implements Insertable<SyncAccountRow> {
     return SyncAccountRow(
       id: serializer.fromJson<String>(json['id']),
       userId: serializer.fromJson<String>(json['userId']),
+      coupleId: serializer.fromJson<String?>(json['coupleId']),
     );
   }
   @override
@@ -8175,15 +8305,24 @@ class SyncAccountRow extends DataClass implements Insertable<SyncAccountRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'userId': serializer.toJson<String>(userId),
+      'coupleId': serializer.toJson<String?>(coupleId),
     };
   }
 
-  SyncAccountRow copyWith({String? id, String? userId}) =>
-      SyncAccountRow(id: id ?? this.id, userId: userId ?? this.userId);
+  SyncAccountRow copyWith({
+    String? id,
+    String? userId,
+    Value<String?> coupleId = const Value.absent(),
+  }) => SyncAccountRow(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    coupleId: coupleId.present ? coupleId.value : this.coupleId,
+  );
   SyncAccountRow copyWithCompanion(SyncAccountsCompanion data) {
     return SyncAccountRow(
       id: data.id.present ? data.id.value : this.id,
       userId: data.userId.present ? data.userId.value : this.userId,
+      coupleId: data.coupleId.present ? data.coupleId.value : this.coupleId,
     );
   }
 
@@ -8191,44 +8330,51 @@ class SyncAccountRow extends DataClass implements Insertable<SyncAccountRow> {
   String toString() {
     return (StringBuffer('SyncAccountRow(')
           ..write('id: $id, ')
-          ..write('userId: $userId')
+          ..write('userId: $userId, ')
+          ..write('coupleId: $coupleId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, userId);
+  int get hashCode => Object.hash(id, userId, coupleId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SyncAccountRow &&
           other.id == this.id &&
-          other.userId == this.userId);
+          other.userId == this.userId &&
+          other.coupleId == this.coupleId);
 }
 
 class SyncAccountsCompanion extends UpdateCompanion<SyncAccountRow> {
   final Value<String> id;
   final Value<String> userId;
+  final Value<String?> coupleId;
   final Value<int> rowid;
   const SyncAccountsCompanion({
     this.id = const Value.absent(),
     this.userId = const Value.absent(),
+    this.coupleId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncAccountsCompanion.insert({
     required String id,
     required String userId,
+    this.coupleId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        userId = Value(userId);
   static Insertable<SyncAccountRow> custom({
     Expression<String>? id,
     Expression<String>? userId,
+    Expression<String>? coupleId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (userId != null) 'user_id': userId,
+      if (coupleId != null) 'couple_id': coupleId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8236,11 +8382,13 @@ class SyncAccountsCompanion extends UpdateCompanion<SyncAccountRow> {
   SyncAccountsCompanion copyWith({
     Value<String>? id,
     Value<String>? userId,
+    Value<String?>? coupleId,
     Value<int>? rowid,
   }) {
     return SyncAccountsCompanion(
       id: id ?? this.id,
       userId: userId ?? this.userId,
+      coupleId: coupleId ?? this.coupleId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8254,6 +8402,9 @@ class SyncAccountsCompanion extends UpdateCompanion<SyncAccountRow> {
     if (userId.present) {
       map['user_id'] = Variable<String>(userId.value);
     }
+    if (coupleId.present) {
+      map['couple_id'] = Variable<String>(coupleId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8265,6 +8416,7 @@ class SyncAccountsCompanion extends UpdateCompanion<SyncAccountRow> {
     return (StringBuffer('SyncAccountsCompanion(')
           ..write('id: $id, ')
           ..write('userId: $userId, ')
+          ..write('coupleId: $coupleId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11332,6 +11484,8 @@ typedef $$SyncOperationsTableCreateCompanionBuilder =
       required DateTime updatedAt,
       Value<DateTime?> nextAttemptAt,
       Value<String?> failure,
+      Value<String?> accountId,
+      Value<String?> coupleId,
       Value<int> rowid,
     });
 typedef $$SyncOperationsTableUpdateCompanionBuilder =
@@ -11346,6 +11500,8 @@ typedef $$SyncOperationsTableUpdateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<DateTime?> nextAttemptAt,
       Value<String?> failure,
+      Value<String?> accountId,
+      Value<String?> coupleId,
       Value<int> rowid,
     });
 
@@ -11410,6 +11566,16 @@ class $$SyncOperationsTableFilterComposer
     column: $table.failure,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coupleId => $composableBuilder(
+    column: $table.coupleId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SyncOperationsTableOrderingComposer
@@ -11470,6 +11636,16 @@ class $$SyncOperationsTableOrderingComposer
     column: $table.failure,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coupleId => $composableBuilder(
+    column: $table.coupleId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncOperationsTableAnnotationComposer
@@ -11517,6 +11693,12 @@ class $$SyncOperationsTableAnnotationComposer
 
   GeneratedColumn<String> get failure =>
       $composableBuilder(column: $table.failure, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get coupleId =>
+      $composableBuilder(column: $table.coupleId, builder: (column) => column);
 }
 
 class $$SyncOperationsTableTableManager
@@ -11566,6 +11748,8 @@ class $$SyncOperationsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> failure = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> coupleId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOperationsCompanion(
                 id: id,
@@ -11578,6 +11762,8 @@ class $$SyncOperationsTableTableManager
                 updatedAt: updatedAt,
                 nextAttemptAt: nextAttemptAt,
                 failure: failure,
+                accountId: accountId,
+                coupleId: coupleId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11592,6 +11778,8 @@ class $$SyncOperationsTableTableManager
                 required DateTime updatedAt,
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> failure = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> coupleId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncOperationsCompanion.insert(
                 id: id,
@@ -11604,6 +11792,8 @@ class $$SyncOperationsTableTableManager
                 updatedAt: updatedAt,
                 nextAttemptAt: nextAttemptAt,
                 failure: failure,
+                accountId: accountId,
+                coupleId: coupleId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -12276,12 +12466,14 @@ typedef $$SyncAccountsTableCreateCompanionBuilder =
     SyncAccountsCompanion Function({
       required String id,
       required String userId,
+      Value<String?> coupleId,
       Value<int> rowid,
     });
 typedef $$SyncAccountsTableUpdateCompanionBuilder =
     SyncAccountsCompanion Function({
       Value<String> id,
       Value<String> userId,
+      Value<String?> coupleId,
       Value<int> rowid,
     });
 
@@ -12301,6 +12493,11 @@ class $$SyncAccountsTableFilterComposer
 
   ColumnFilters<String> get userId => $composableBuilder(
     column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coupleId => $composableBuilder(
+    column: $table.coupleId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -12323,6 +12520,11 @@ class $$SyncAccountsTableOrderingComposer
     column: $table.userId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get coupleId => $composableBuilder(
+    column: $table.coupleId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncAccountsTableAnnotationComposer
@@ -12339,6 +12541,9 @@ class $$SyncAccountsTableAnnotationComposer
 
   GeneratedColumn<String> get userId =>
       $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get coupleId =>
+      $composableBuilder(column: $table.coupleId, builder: (column) => column);
 }
 
 class $$SyncAccountsTableTableManager
@@ -12374,16 +12579,24 @@ class $$SyncAccountsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> userId = const Value.absent(),
+                Value<String?> coupleId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => SyncAccountsCompanion(id: id, userId: userId, rowid: rowid),
+              }) => SyncAccountsCompanion(
+                id: id,
+                userId: userId,
+                coupleId: coupleId,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required String id,
                 required String userId,
+                Value<String?> coupleId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncAccountsCompanion.insert(
                 id: id,
                 userId: userId,
+                coupleId: coupleId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

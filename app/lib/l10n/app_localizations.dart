@@ -815,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Demo only: data stays in this device. Try adding a memory, opening the capsule, and switching to Discreet mode.'**
+  /// **'A private calendar of memories for the two of you, and nobody else. Sign in to keep them in your account, or explore on this device without one.'**
   String get welcomeBody;
 
   /// No description provided for @startExploring.
@@ -1411,6 +1411,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cloud photo storage is full.'**
   String get storageFull;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @notSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Your memories stay on this device.'**
+  String get notSignedIn;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @displayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get displayName;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @resetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPassword;
+
+  /// No description provided for @sendResetEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset email'**
+  String get sendResetEmail;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @savePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get savePassword;
+
+  /// No description provided for @changeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get changeEmail;
+
+  /// No description provided for @haveCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code from an email'**
+  String get haveCode;
+
+  /// No description provided for @enterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get enterCode;
+
+  /// No description provided for @enterCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email. Open the link on this device, or type the code here.'**
+  String get enterCodeHint;
+
+  /// No description provided for @code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the email'**
+  String get code;
+
+  /// No description provided for @confirmCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmCode;
+
+  /// No description provided for @emailChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email was changed.'**
+  String get emailChanged;
+
+  /// No description provided for @confirmOtherAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Code accepted. Now enter the code sent to your other address.'**
+  String get confirmOtherAddress;
+
+  /// No description provided for @firstAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories already on this device belong to the first account that signs in here.'**
+  String get firstAccountHint;
+
+  /// No description provided for @backToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the app'**
+  String get backToApp;
+
+  /// No description provided for @coupleSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couple space'**
+  String get coupleSetupTitle;
+
+  /// No description provided for @coupleSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating a couple space and inviting your partner is coming soon. Until then your memories stay on this device.'**
+  String get coupleSetupBody;
+
+  /// No description provided for @continueForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue for now'**
+  String get continueForNow;
+
+  /// No description provided for @signOutUnsynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes on this device are not in your account yet. They stay on this device and are uploaded when you sign in again with this account.'**
+  String get signOutUnsynced;
+
+  /// No description provided for @validationEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get validationEmail;
+
+  /// No description provided for @validationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get validationRequired;
+
+  /// No description provided for @errorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password is not correct.'**
+  String get errorInvalidCredentials;
+
+  /// No description provided for @errorEmailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email first, using the link or the code we sent.'**
+  String get errorEmailNotConfirmed;
+
+  /// No description provided for @errorEmailExists.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists.'**
+  String get errorEmailExists;
+
+  /// No description provided for @errorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too weak. Use a longer one.'**
+  String get errorWeakPassword;
+
+  /// No description provided for @errorSamePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from the old one.'**
+  String get errorSamePassword;
+
+  /// No description provided for @errorCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired.'**
+  String get errorCodeInvalid;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a while and try again.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That link or session is no longer valid. Sign in again, or type the code from the email.'**
+  String get errorLinkInvalid;
+
+  /// No description provided for @errorOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The memories on this device belong to another account. Sign in with that account.'**
+  String get errorOtherAccount;
+
+  /// No description provided for @validationPasswordLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least {count} characters.'**
+  String validationPasswordLength(int count);
+
+  /// No description provided for @validationCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the {count}-digit code.'**
+  String validationCode(int count);
 }
 
 class _AppLocalizationsDelegate

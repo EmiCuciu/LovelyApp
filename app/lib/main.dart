@@ -6,12 +6,14 @@ import 'app.dart';
 import 'core/app_env.dart';
 import 'core/photo_picker.dart';
 import 'data/app_state.dart';
+import 'data/auth/auth_controller.dart';
 import 'data/local/database.dart';
 import 'data/local/encryption/cipher_engine.dart';
 import 'data/local/legacy_import.dart';
 import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
 import 'data/media/media_library.dart';
+import 'data/remote/supabase_auth_repository.dart';
 import 'data/remote/supabase_couple_repository.dart';
 import 'data/remote/supabase_gateway.dart';
 import 'data/remote/supabase_sync_remote.dart';
@@ -48,6 +50,9 @@ Future<void> main() async {
         if (gateway != null) ...[
           supabaseGatewayProvider.overrideWithValue(gateway),
           syncRemoteProvider.overrideWithValue(SupabaseSyncRemote(gateway)),
+          authRepositoryProvider.overrideWithValue(
+            SupabaseAuthRepository(gateway),
+          ),
         ],
       ],
       child: const LovelyApp(),
