@@ -10,6 +10,7 @@ import '../media/media_providers.dart';
 import '../remote/supabase_couple_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/profiles_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import '../sync/outbox_reader.dart';
@@ -138,9 +139,10 @@ class AuthController extends Notifier<AuthStatus> {
     await appData.pendingWrites;
     final database = ref.read(databaseProvider);
     await database.transaction(() async {
-      await SyncQueueRepository(
-        database,
-      ).discard(CoupleProfileRepository.entityType);
+      final queue = SyncQueueRepository(database);
+      await queue.detachContent(contentEntityTypes);
+      await queue.discard(CoupleProfileRepository.entityType);
+      await ProfilesRepository(database).retirePartners(state.user?.id);
       await CoupleProfileRepository(database).forgetDetails();
       await _account.forgetCouple();
     });

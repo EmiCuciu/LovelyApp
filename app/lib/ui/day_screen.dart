@@ -94,9 +94,6 @@ class DayDetail extends ConsumerWidget {
     }
 
     final myName = profileLabel(currentUserId);
-    final partnerName = partnerProfile == null
-        ? l10n.partner
-        : profileLabel(partnerProfile.id);
     final mine = perspectives
         .where((p) => isOwnMemory(p.authorId, currentUserId))
         .toList();
@@ -104,7 +101,13 @@ class DayDetail extends ConsumerWidget {
         .where((p) => !isOwnMemory(p.authorId, currentUserId))
         .toList();
     final myP = mine.isEmpty ? null : mine.first;
-    final partnerP = theirs.isEmpty ? null : theirs.first;
+    final partnerP =
+        theirs.where((p) => p.authorId == partnerProfile?.id).firstOrNull ??
+        theirs.firstOrNull;
+    final partnerAuthor = partnerP?.authorId ?? partnerProfile?.id;
+    final partnerName = partnerAuthor == null
+        ? l10n.partner
+        : profileLabel(partnerAuthor);
 
     final capsuleOpen = capsule != null && readable(capsule);
     final capsuleSealed =

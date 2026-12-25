@@ -121,6 +121,29 @@ class SyncQueueRepository {
     _db.syncOperations,
   )..where((t) => t.entityType.equals(entityType))).go();
 
+  Future<void> detachContent(Set<String> entityTypes) =>
+      _db.transaction(() async {
+        const sources = {
+          'memory_entry': 'SELECT id FROM memory_entries',
+          'milestone': 'SELECT id FROM milestones',
+          'perspective': 'SELECT id FROM perspectives',
+          'media_attachment': 'SELECT id FROM media_attachments',
+          'day_cover':
+              'SELECT local_date AS id FROM day_pages '
+              'WHERE cover_media_id IS NOT NULL',
+        };
+        for (final MapEntry(key: type, value: query) in sources.entries) {
+          for (final row in await _db.customSelect(query).get()) {
+            await enqueue(
+              entityType: type,
+              entityId: row.read<String>('id'),
+              operation: 'upsert',
+            );
+          }
+        }
+        await keepOnDevice(entityTypes);
+      });
+
   Future<void> keepOnDevice(Set<String> entityTypes) =>
       (_db.update(
         _db.syncOperations,

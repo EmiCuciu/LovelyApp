@@ -37,6 +37,7 @@ class CoupleProfileRepository {
         const CouplesCompanion(
           name: Value(null),
           timezone: Value('UTC'),
+          anniversaryDate: Value(null),
           syncState: Value(SyncStates.local),
         ),
       );

@@ -263,4 +263,4 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 
 - **Avatar:** the 320 px thumbnail from the photo pipeline is stored as base64 in `profiles.avatar_path` (locally `profiles.avatar_media_id`). The partner can read it through the existing profile policy, so it needs no storage path, policy or migration.
 - **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
-- **Leaving:** `leave_couple`, then the device forgets the space, its name and timezone. Entries, photos and the cached copies on the device stay. Changes queued for the old space are never sent to another one.
+- **Leaving:** `leave_couple`, then the device forgets the space's name, timezone and anniversary. All content on the device is marked `kept_on_device`: it is never sent and pulls leave it alone, also after rejoining the same space. The former partner's profile is kept, soft-deleted, only for author names. A queued profile change follows the user to the next space.

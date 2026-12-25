@@ -150,7 +150,8 @@ class InboxWriter {
           final existing = await _profile(id);
           if (existing?.displayName == profile.displayName &&
               existing?.locale == profile.locale &&
-              existing?.avatarMediaId == profile.avatar) {
+              existing?.avatarMediaId == profile.avatar &&
+              existing?.deletedAt == null) {
             continue;
           }
           final stamp = _clock().toUtc();
@@ -165,6 +166,7 @@ class InboxWriter {
                   displayName: Value(profile.displayName),
                   locale: Value(profile.locale),
                   avatarMediaId: Value(profile.avatar),
+                  deletedAt: const Value(null),
                 ),
               );
           changed = true;

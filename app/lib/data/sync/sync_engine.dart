@@ -280,7 +280,8 @@ class SyncEngine {
       operations.any(
         (operation) =>
             (operation.accountId ?? session.userId) != session.userId ||
-            (operation.coupleId ?? session.coupleId) != session.coupleId,
+            (operation.entityType != ProfilesRepository.entityType &&
+                (operation.coupleId ?? session.coupleId) != session.coupleId),
       );
 
   Future<bool> _pushEntity(

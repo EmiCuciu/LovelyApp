@@ -228,7 +228,10 @@ class Profile {
     this.displayName = '',
     this.avatar,
     this.locale = 'en',
+    this.former = false,
   });
+
+  final bool former;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -250,6 +253,7 @@ class Profile {
         displayName: displayName ?? this.displayName,
         avatar: avatar ?? this.avatar,
         locale: locale ?? this.locale,
+        former: former,
       );
 }
 

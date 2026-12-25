@@ -150,6 +150,7 @@ void main() {
 
   testWidgets('leaving needs confirmation and keeps memories', (tester) async {
     final (container, db, couples, exports) = await _pump(tester);
+    container.read(appDataProvider.notifier).setAnniversaryDate('2020-01-02');
     final before = (await EntriesRepository(db).all()).length;
     final leave = find.widgetWithText(OutlinedButton, _l10n.leaveSpace);
 
@@ -173,6 +174,12 @@ void main() {
     expect(container.read(authControllerProvider).couple, CoupleLink.none);
     expect(await SyncAccount(db).coupleId(), isNull);
     expect((await EntriesRepository(db).all()).length, before);
+    expect(container.read(appDataProvider).anniversaryDate, isNull);
+    final queued = await SyncQueueRepository(db).pending();
+    expect(
+      keptOnDeviceIds(queued),
+      containsAll((await EntriesRepository(db).all()).map((e) => e.id)),
+    );
     expect(leave, findsNothing);
   });
 

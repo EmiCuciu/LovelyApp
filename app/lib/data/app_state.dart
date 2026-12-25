@@ -98,7 +98,7 @@ final currentProfileProvider = Provider<Profile?>((ref) {
 final partnerProfileProvider = Provider<Profile?>((ref) {
   final userId = ref.watch(currentUserIdProvider);
   for (final profile in ref.watch(profilesProvider)) {
-    if (profile.id != userId) return profile;
+    if (profile.id != userId && !profile.former) return profile;
   }
   return null;
 });
