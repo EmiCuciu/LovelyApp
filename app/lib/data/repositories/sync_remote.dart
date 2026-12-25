@@ -9,6 +9,13 @@ class SyncSession {
   final String coupleId;
 }
 
+class PushRevisions {
+  const PushRevisions({this.text, this.title});
+
+  final int? text;
+  final int? title;
+}
+
 sealed class PushMutation {
   const PushMutation(this.id);
 
@@ -28,8 +35,12 @@ class EntryUpsert extends PushMutation {
     required this.title,
     required this.recurrence,
     required this.isMilestone,
+    this.baseRevision = 0,
+    this.baseTitleRevision = 0,
   });
 
+  final int? baseRevision;
+  final int? baseTitleRevision;
   final String localDate;
   final EntryKind kind;
   final Visibility visibility;
@@ -43,7 +54,9 @@ class EntryUpsert extends PushMutation {
 }
 
 class EntryPurge extends PushMutation {
-  const EntryPurge(super.id, {this.onlyExpired = false});
+  const EntryPurge(super.id, {this.onlyExpired = false, this.baseRevision = 0});
+
+  final int? baseRevision;
 
   final bool onlyExpired;
 }
@@ -56,7 +69,10 @@ class PerspectiveUpsert extends PushMutation {
     required this.body,
     required this.ready,
     required this.revealedEarly,
+    this.baseRevision = 0,
   });
+
+  final int? baseRevision;
 
   final String localDate;
   final DateTime createdAt;
@@ -84,8 +100,10 @@ class MilestoneUpsert extends PushMutation {
     required this.recurrence,
     required this.createdAt,
     required this.deletedAt,
+    this.baseRevision = 0,
   });
 
+  final int? baseRevision;
   final String title;
   final String localDate;
   final String recurrence;
@@ -94,7 +112,13 @@ class MilestoneUpsert extends PushMutation {
 }
 
 class MilestonePurge extends PushMutation {
-  const MilestonePurge(super.id, {this.onlyExpired = false});
+  const MilestonePurge(
+    super.id, {
+    this.onlyExpired = false,
+    this.baseRevision = 0,
+  });
+
+  final int? baseRevision;
 
   final bool onlyExpired;
 }
@@ -213,7 +237,10 @@ class RemoteEntry {
     this.recurrence = 'none',
     this.isMilestone = false,
     this.serverStamp,
+    this.revision,
   });
+
+  final int? revision;
 
   final String id;
   final String authorId;
@@ -232,6 +259,28 @@ class RemoteEntry {
   final String recurrence;
   final bool? isMilestone;
   final String? serverStamp;
+
+  RemoteEntry restrictedTo(Visibility visibility, String? revealDate) =>
+      RemoteEntry(
+        id: id,
+        authorId: authorId,
+        localDate: localDate,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        kind: kind,
+        visibility: visibility,
+        sealedState: sealedState,
+        revealDate: revealDate,
+        revealedAt: revealedAt,
+        deletedAt: deletedAt,
+        purgedAt: purgedAt,
+        body: body,
+        title: title,
+        recurrence: recurrence,
+        isMilestone: isMilestone,
+        serverStamp: serverStamp,
+        revision: revision,
+      );
 
   String get stamp => serverStamp ?? updatedAt.toUtc().toIso8601String();
 }
@@ -254,8 +303,10 @@ class RemoteMilestone {
     this.recurrence = 'none',
     this.deletedAt,
     this.purgedAt,
+    this.revision,
   });
 
+  final int? revision;
   final String id;
   final String title;
   final String localDate;
@@ -293,7 +344,7 @@ abstract class SyncRemote {
 
   Future<SyncSession?> session();
 
-  Future<void> push(PushMutation mutation, SyncSession session);
+  Future<PushRevisions> push(PushMutation mutation, SyncSession session);
 
   Stream<void> changes(SyncSession session);
 

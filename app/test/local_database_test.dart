@@ -17,6 +17,7 @@ import 'package:lovely_app/data/repositories/media_repository.dart';
 import 'package:lovely_app/data/repositories/milestones_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/repositories/text_versions_repository.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -894,7 +895,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      7,
+      8,
     );
   });
 
@@ -969,6 +970,32 @@ void main() {
     await entries.deleteForever('note-1');
 
     expect(await entries.all(), isEmpty);
+  });
+
+  test('a version 7 database gains revisions and pulls again', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v7');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await SyncQueueRepository(
+      current,
+    ).enqueue(entityType: 'memory_entry', entityId: 'a', operation: 'delete');
+    await current.customStatement(
+      "INSERT INTO sync_cursors (scope, updated_at) VALUES ('a/b', 'x')",
+    );
+    await current.customStatement('DROP TABLE sync_revisions');
+    await current.customStatement('DROP TABLE text_versions');
+    await current.customStatement('PRAGMA user_version = 7');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    expect(await db.select(db.syncCursors).get(), isEmpty);
+    final versions = TextVersionsRepository(db);
+    expect(await versions.revision('memory_entry', 'a'), isNull);
+    expect(await versions.revision('memory_entry', 'new'), 0);
+    expect(await db.select(db.textVersions).get(), isEmpty);
   });
 
   test('a version 6 outbox keeps its rows and gains its account', () async {

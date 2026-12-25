@@ -297,5 +297,16 @@
   "previousPhoto": "Previous photo",
   "nextPhoto": "Next photo",
   "useAsHeader": "Use as header",
-  "headerPhoto": "Header photo"
+  "headerPhoto": "Header photo",
+  "errorRevisionConflict": "This text was changed on another device.",
+  "conflictHeading": "Your version, not applied",
+  "restoredNotice": "An item in your trash was restored because it was edited or restored on another device.",
+  "earlierVersion": "Earlier version",
+  "keepMine": "Keep mine",
+  "keepTheirs": "Keep theirs",
+  "keepBoth": "Keep both",
+  "textVersionsTitle": "Text versions",
+  "textVersionsEmpty": "No other versions yet.",
+  "conflictBanner": "Some changes from another device need your attention.",
+  "conflictReview": "Review"
 }

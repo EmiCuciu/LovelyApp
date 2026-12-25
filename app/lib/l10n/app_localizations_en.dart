@@ -949,4 +949,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get headerPhoto => 'Header photo';
+
+  @override
+  String get errorRevisionConflict =>
+      'This text was changed on another device.';
+
+  @override
+  String get conflictHeading => 'Your version, not applied';
+
+  @override
+  String get restoredNotice =>
+      'An item in your trash was restored because it was edited or restored on another device.';
+
+  @override
+  String get earlierVersion => 'Earlier version';
+
+  @override
+  String get keepMine => 'Keep mine';
+
+  @override
+  String get keepTheirs => 'Keep theirs';
+
+  @override
+  String get keepBoth => 'Keep both';
+
+  @override
+  String get textVersionsTitle => 'Text versions';
+
+  @override
+  String get textVersionsEmpty => 'No other versions yet.';
+
+  @override
+  String get conflictBanner =>
+      'Some changes from another device need your attention.';
+
+  @override
+  String get conflictReview => 'Review';
 }

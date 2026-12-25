@@ -10,6 +10,7 @@ import '../models.dart';
 import 'day_pages_repository.dart';
 import '../sync/sync_account.dart';
 import 'sync_queue_repository.dart';
+import 'text_versions_repository.dart';
 
 /// Reads and writes memory entries, their bodies, photos and perspectives.
 ///
@@ -25,7 +26,10 @@ class EntriesRepository {
     SyncQueueRepository? sync,
   }) : _uuid = uuid,
        _days = days ?? DayPagesRepository(_db, uuid: uuid),
-       _sync = sync ?? SyncQueueRepository(_db, uuid: uuid);
+       _sync = sync ?? SyncQueueRepository(_db, uuid: uuid),
+       _versions = TextVersionsRepository(_db, uuid: uuid);
+
+  final TextVersionsRepository _versions;
 
   final AppDatabase _db;
   final Uuid _uuid;
@@ -37,6 +41,8 @@ class EntriesRepository {
   static const mediaEntityType = 'media_attachment';
   static const milestoneEntityType = 'milestone';
   static const expiredPayload = 'expired';
+  static const deletedWithPrefix = 'entry:';
+  static const visibilityPrefix = 'visibility:';
 
   /// Every entry, including trashed ones, oldest first.
   Future<List<MemoryEntry>> all() async => [
@@ -60,6 +66,7 @@ class EntriesRepository {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       final stored = await _entryRow(entry.id);
+      await _keepReplacedText(entry, stamp);
       if (stored == null && await _milestoneRow(entry.id) != null) {
         await _writeMilestone(entry, stamp);
         await _enqueueMilestone(entry.id, 'upsert', stamp);
@@ -83,6 +90,23 @@ class EntriesRepository {
     });
   }
 
+  Future<void> _keepReplacedText(MemoryEntry entry, DateTime stamp) async {
+    final previous = (await byIds([entry.id])).firstOrNull;
+    if (previous == null ||
+        previous.bodyKey != null ||
+        (previous.body == entry.body && previous.title == entry.title)) {
+      return;
+    }
+    await _versions.add(
+      TextVersionKind.history,
+      entityType: entityType,
+      entityId: entry.id,
+      title: previous.title,
+      body: previous.body,
+      now: stamp,
+    );
+  }
+
   /// Removes an entry and everything that belongs to it, forever.
   Future<void> deleteForever(String id, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
@@ -102,16 +126,21 @@ class EntriesRepository {
             await _milestoneRow(id) != null &&
             (await _entryRow(id))?.authorId != localProfileId;
         final own = await _isOwnEntry(id);
+        final visibility = (await _entryRow(id))?.visibility;
+        final restricted = visibility != null && visibility.restriction > 0
+            ? '$visibilityPrefix${visibility.name}'
+            : null;
         final photos = await (_db.select(
           _db.mediaAttachments,
         )..where((t) => t.entryId.equals(id))).get();
         await removeRows(id, keepOriginals: !own);
+        await _versions.removeAll(id);
         for (final photo in own ? photos : const <MediaAttachmentRow>[]) {
           await _sync.enqueue(
             entityType: mediaEntityType,
             entityId: photo.id,
             operation: 'delete',
-            payload: payload == expiredPayload ? id : null,
+            payload: payload == expiredPayload ? id : '$deletedWithPrefix$id',
             now: stamp,
           );
         }
@@ -119,7 +148,7 @@ class EntriesRepository {
           entityType: entityType,
           entityId: id,
           operation: 'delete',
-          payload: payload,
+          payload: payload ?? restricted,
           now: stamp,
         );
         if (sharedMilestone) {
@@ -654,6 +683,7 @@ class EntriesRepository {
   }
 
   Future<void> removeRows(String id, {bool keepOriginals = true}) async {
+    await _versions.removeHistory(id);
     final photos = await (_db.select(
       _db.mediaAttachments,
     )..where((t) => t.entryId.equals(id))).get();

@@ -15,6 +15,7 @@ class _FakeGateway extends SupabaseGateway {
     : super(SupabaseClient('https://test-ref.supabase.co', 'test-anon-key'));
 
   final calls = <(String, Map<String, dynamic>?)>[];
+  final results = <String, Object?>{};
   String? userId = testUserId;
   String? coupleId = testCoupleId;
   Object? failure;
@@ -73,7 +74,7 @@ class _FakeGateway extends SupabaseGateway {
   Future<Object?> rpc(String name, {Map<String, dynamic>? params}) async {
     if (failure case final error?) throw error;
     calls.add((name, params));
-    return name == 'ensure_day_page' ? 'day-1' : null;
+    return name == 'ensure_day_page' ? 'day-1' : results[name];
   }
 
   @override
@@ -223,8 +224,8 @@ void main() {
     );
 
     expect(gateway.calls.map((call) => call.$1), [
-      'push_milestone',
-      'purge_milestone',
+      'push_milestone_checked',
+      'purge_milestone_checked',
       'couple $testCoupleId',
     ]);
     expect(gateway.calls.first.$2, containsPair('p_couple_id', testCoupleId));
@@ -250,8 +251,10 @@ void main() {
     );
 
     final (name, params) = gateway.calls.single;
-    expect(name, 'push_entry');
+    expect(name, 'push_entry_checked');
     expect(params, {
+      'p_base_revision': 0,
+      'p_base_title_revision': 0,
       'p_id': 'entry-1',
       'p_couple_id': testCoupleId,
       'p_local_date': '2026-12-12',
@@ -286,11 +289,62 @@ void main() {
     );
 
     expect(gateway.calls.map((call) => call.$1), [
-      'purge_entry',
-      'push_perspective',
+      'purge_entry_checked',
+      'push_perspective_checked',
       'profile $testUserId',
     ]);
     expect(gateway.calls.last.$2, {'locale': 'ro'});
+  });
+
+  test('pushes report the new server revisions', () async {
+    gateway.results.addAll({
+      'push_entry_checked': {'text': 3, 'title': 2},
+      'push_perspective_checked': 4,
+      'push_milestone_checked': 5,
+    });
+
+    final entry = await remote.push(
+      EntryUpsert(
+        'entry-1',
+        localDate: '2026-12-12',
+        kind: EntryKind.note,
+        visibility: Visibility.shared,
+        revealDate: null,
+        createdAt: DateTime.utc(2026, 12, 12),
+        deletedAt: null,
+        body: 'text',
+        title: '',
+        recurrence: 'none',
+        isMilestone: false,
+      ),
+      _session,
+    );
+    final view = await remote.push(
+      PerspectiveUpsert(
+        'view-1',
+        localDate: '2026-12-12',
+        createdAt: DateTime.utc(2026, 12, 12),
+        body: 'mine',
+        ready: true,
+        revealedEarly: false,
+      ),
+      _session,
+    );
+    final milestone = await remote.push(
+      MilestoneUpsert(
+        'milestone-1',
+        title: 'Trip',
+        localDate: '2026-12-12',
+        recurrence: 'none',
+        createdAt: DateTime.utc(2026, 12, 12),
+        deletedAt: null,
+      ),
+      _session,
+    );
+
+    expect((entry.text, entry.title), (3, 2));
+    expect(view.text, 4);
+    expect(milestone.title, 5);
   });
 
   test('refusals surface as typed errors', () async {

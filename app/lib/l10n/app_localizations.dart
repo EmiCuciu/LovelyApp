@@ -1789,6 +1789,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Header photo'**
   String get headerPhoto;
+
+  /// No description provided for @errorRevisionConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This text was changed on another device.'**
+  String get errorRevisionConflict;
+
+  /// No description provided for @conflictHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your version, not applied'**
+  String get conflictHeading;
+
+  /// No description provided for @restoredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'An item in your trash was restored because it was edited or restored on another device.'**
+  String get restoredNotice;
+
+  /// No description provided for @earlierVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier version'**
+  String get earlierVersion;
+
+  /// No description provided for @keepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep mine'**
+  String get keepMine;
+
+  /// No description provided for @keepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep theirs'**
+  String get keepTheirs;
+
+  /// No description provided for @keepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get keepBoth;
+
+  /// No description provided for @textVersionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text versions'**
+  String get textVersionsTitle;
+
+  /// No description provided for @textVersionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other versions yet.'**
+  String get textVersionsEmpty;
+
+  /// No description provided for @conflictBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes from another device need your attention.'**
+  String get conflictBanner;
+
+  /// No description provided for @conflictReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get conflictReview;
 }
 
 class _AppLocalizationsDelegate

@@ -10,6 +10,7 @@ enum AppErrorCode {
   permissionDenied('permission_denied'),
   invalidData('invalid_data'),
   entryPurged('entry_purged'),
+  revisionConflict('revision_conflict'),
   backendUnreachable('backend_unreachable'),
   storageFull('storage_full'),
   invalidCredentials('invalid_credentials'),

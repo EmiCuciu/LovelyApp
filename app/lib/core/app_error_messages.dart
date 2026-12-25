@@ -14,6 +14,7 @@ String appErrorMessage(AppErrorCode code, AppLocalizations l10n) =>
       AppErrorCode.permissionDenied => l10n.errorPermissionDenied,
       AppErrorCode.invalidData => l10n.errorInvalidData,
       AppErrorCode.entryPurged => l10n.errorEntryPurged,
+      AppErrorCode.revisionConflict => l10n.errorRevisionConflict,
       AppErrorCode.backendUnreachable => l10n.errorBackendUnreachable,
       AppErrorCode.storageFull => l10n.errorStorageFull,
       AppErrorCode.invalidCredentials => l10n.errorInvalidCredentials,

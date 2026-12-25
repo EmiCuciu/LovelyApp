@@ -13,6 +13,7 @@ import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
+import '../repositories/text_versions_repository.dart';
 
 bool isMediaUploaded(MediaAttachmentRow photo) =>
     photo.storagePath != null ||
@@ -65,7 +66,11 @@ class OutboxTask {
 /// Turns a queued operation into what has to be sent, read from the current
 /// rows so that the newest local content wins.
 class OutboxReader {
-  OutboxReader(this._db, this._media) : _queue = SyncQueueRepository(_db);
+  OutboxReader(this._db, this._media)
+    : _queue = SyncQueueRepository(_db),
+      _versions = TextVersionsRepository(_db);
+
+  final TextVersionsRepository _versions;
 
   final AppDatabase _db;
   final MediaLibrary _media;
@@ -105,7 +110,11 @@ class OutboxReader {
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
       return OutboxTask(
-        mutation: EntryPurge(serverId, onlyExpired: _isExpiry(operation)),
+        mutation: EntryPurge(
+          serverId,
+          onlyExpired: _isExpiry(operation),
+          baseRevision: await _versions.revision(operation.entityType, id),
+        ),
       );
     }
     final row = await (_db.select(
@@ -164,6 +173,14 @@ class OutboxReader {
         title: title,
         recurrence: milestone?.recurrence ?? row.recurrence,
         isMilestone: milestone != null,
+        baseRevision: await _versions.revision(
+          EntriesRepository.entityType,
+          id,
+        ),
+        baseTitleRevision: await _versions.revision(
+          EntriesRepository.milestoneEntityType,
+          id,
+        ),
       ),
     );
   }
@@ -175,15 +192,20 @@ class OutboxReader {
     final id = operation.entityId;
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
-      final expired = operation.payload;
-      if (expired == null) return OutboxTask(mutation: MediaDelete(serverId));
-      if (await _queue.hasPending(EntriesRepository.entityType, expired)) {
+      final payload = operation.payload;
+      if (payload == null) {
+        return OutboxTask(mutation: MediaDelete(serverId));
+      }
+      const prefix = EntriesRepository.deletedWithPrefix;
+      final withEntry = payload.startsWith(prefix);
+      final entryId = withEntry ? payload.substring(prefix.length) : payload;
+      if (await _queue.hasPending(EntriesRepository.entityType, entryId)) {
         return const OutboxTask.deferred();
       }
       return OutboxTask(
         mutation: MediaDelete(
           serverId,
-          expiredEntryId: serverEntityId(expired, session),
+          expiredEntryId: withEntry ? null : serverEntityId(entryId, session),
         ),
       );
     }
@@ -235,7 +257,11 @@ class OutboxReader {
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
       return OutboxTask(
-        mutation: MilestonePurge(serverId, onlyExpired: _isExpiry(operation)),
+        mutation: MilestonePurge(
+          serverId,
+          onlyExpired: _isExpiry(operation),
+          baseRevision: await _versions.revision(operation.entityType, id),
+        ),
       );
     }
     final row = await _milestoneRow(id);
@@ -257,6 +283,7 @@ class OutboxReader {
         recurrence: row.recurrence,
         createdAt: row.createdAt,
         deletedAt: row.deletedAt,
+        baseRevision: await _versions.revision(operation.entityType, id),
       ),
     );
   }
@@ -324,6 +351,10 @@ class OutboxReader {
         body: row.body,
         ready: row.ready,
         revealedEarly: row.revealedEarly,
+        baseRevision: await _versions.revision(
+          EntriesRepository.perspectiveEntityType,
+          id,
+        ),
       ),
     );
   }
