@@ -2,9 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 
-import 'export_io.dart'
-    if (dart.library.js_interop) 'export_stub.dart'
-    show exportChannel;
+import 'export_channel.dart';
 
 final deviceTimezoneProvider = FutureProvider<String?>((ref) async {
   try {

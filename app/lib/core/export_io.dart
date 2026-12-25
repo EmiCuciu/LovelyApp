@@ -1,13 +1,14 @@
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/models.dart';
+import 'export_channel.dart';
 import 'export_content.dart';
 
-const exportChannel = MethodChannel('com.lovely.lovely_app/export');
+export 'export_channel.dart';
+
 const saveDocumentMethod = 'saveDocument';
 final _exportName = RegExp(r'^lovely-export-\d+\.zip$');
 
