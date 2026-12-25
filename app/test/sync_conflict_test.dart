@@ -36,6 +36,8 @@ class RevisionRemote extends FakeRemote {
 
   @override
   Future<PushRevisions> push(PushMutation mutation, SyncSession session) async {
+    attempts.add(mutation);
+    await before?.call(mutation);
     final row = rows[mutation.id];
     final revision = row?.revision ?? 0;
     switch (mutation) {
@@ -608,6 +610,33 @@ void main() {
       expect(await remaining(), [TextVersionKind.conflict.name]);
     });
   }
+
+  test('photos wait until delete forever is confirmed', () async {
+    final queue = SyncQueueRepository(first.db);
+    await first.trash();
+    await queue.enqueue(
+      entityType: EntriesRepository.mediaEntityType,
+      entityId: _other,
+      operation: 'delete',
+      payload: '${EntriesRepository.deletedWithPrefix}$_id',
+    );
+    await first.entries.deleteForever(_id);
+    remote.before = (mutation) async {
+      if (mutation is EntryPurge) {
+        throw const AppException(AppErrorCode.backendUnreachable);
+      }
+    };
+
+    await first.sync();
+
+    expect(remote.attempts.whereType<MediaDelete>(), isEmpty);
+
+    remote.before = null;
+    await first.engine.retryFailed();
+
+    expect(remote.attempts.whereType<MediaDelete>().single.id, _other);
+    expect(await queue.pending(), isEmpty);
+  });
 
   test('history keeps only the newest versions', () async {
     for (var i = 0; i <= textHistoryLimit + 1; i++) {

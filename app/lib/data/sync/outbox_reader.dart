@@ -192,18 +192,20 @@ class OutboxReader {
     final id = operation.entityId;
     final serverId = serverEntityId(id, session);
     if (operation.operation == 'delete') {
-      final expired = operation.payload;
-      if (expired == null ||
-          expired.startsWith(EntriesRepository.deletedWithPrefix)) {
+      final payload = operation.payload;
+      if (payload == null) {
         return OutboxTask(mutation: MediaDelete(serverId));
       }
-      if (await _queue.hasPending(EntriesRepository.entityType, expired)) {
+      const prefix = EntriesRepository.deletedWithPrefix;
+      final withEntry = payload.startsWith(prefix);
+      final entryId = withEntry ? payload.substring(prefix.length) : payload;
+      if (await _queue.hasPending(EntriesRepository.entityType, entryId)) {
         return const OutboxTask.deferred();
       }
       return OutboxTask(
         mutation: MediaDelete(
           serverId,
-          expiredEntryId: serverEntityId(expired, session),
+          expiredEntryId: withEntry ? null : serverEntityId(entryId, session),
         ),
       );
     }
