@@ -11,6 +11,7 @@ import '../local/database.dart';
 import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -244,13 +245,17 @@ class SyncEngine {
           .add(operation);
     }
     final groups = grouped.values.map(_upToFirstDelete).toList();
-    bool isMedia(List<SyncOperation> group) =>
-        group.first.entityType == EntriesRepository.mediaEntityType;
     return [
-      ...groups.where((group) => !isMedia(group)),
-      ...groups.where(isMedia),
+      for (var rank = 0; rank <= 2; rank++)
+        ...groups.where((group) => _pushRank(group) == rank),
     ];
   }
+
+  int _pushRank(List<SyncOperation> group) => switch (group.first.entityType) {
+    EntriesRepository.mediaEntityType => 1,
+    DayPagesRepository.coverEntityType => 2,
+    _ => 0,
+  };
 
   List<SyncOperation> _upToFirstDelete(List<SyncOperation> operations) {
     final delete = operations.indexWhere((op) => op.operation == 'delete');

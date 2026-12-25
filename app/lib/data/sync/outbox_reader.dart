@@ -8,6 +8,7 @@ import '../local/database.dart';
 import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -24,6 +25,7 @@ const pushedEntityTypes = {
   ProfilesRepository.entityType,
   EntriesRepository.milestoneEntityType,
   CoupleProfileRepository.entityType,
+  DayPagesRepository.coverEntityType,
 };
 
 const contentEntityTypes = {
@@ -31,6 +33,7 @@ const contentEntityTypes = {
   EntriesRepository.entityType,
   EntriesRepository.perspectiveEntityType,
   EntriesRepository.milestoneEntityType,
+  DayPagesRepository.coverEntityType,
 };
 
 String serverEntityId(String localId, SyncSession session) =>
@@ -83,6 +86,10 @@ class OutboxReader {
               session,
             ),
             CoupleProfileRepository.entityType => _couple(
+              operation.entityId,
+              session,
+            ),
+            DayPagesRepository.coverEntityType => _dayCover(
               operation.entityId,
               session,
             ),
@@ -250,6 +257,29 @@ class OutboxReader {
         recurrence: row.recurrence,
         createdAt: row.createdAt,
         deletedAt: row.deletedAt,
+      ),
+    );
+  }
+
+  Future<OutboxTask> _dayCover(String localDate, SyncSession session) async {
+    final day = await (_db.select(
+      _db.dayPages,
+    )..where((t) => t.localDate.equals(localDate))).getSingleOrNull();
+    final mediaId = day?.coverMediaId;
+    if (mediaId == null) return const OutboxTask();
+    final photo = await (_db.select(
+      _db.mediaAttachments,
+    )..where((t) => t.id.equals(mediaId))).getSingleOrNull();
+    if (photo == null || photo.entryId == null) return const OutboxTask();
+    if (photo.storagePath == null) {
+      return await _queue.hasPending(EntriesRepository.mediaEntityType, mediaId)
+          ? const OutboxTask.deferred()
+          : const OutboxTask();
+    }
+    return OutboxTask(
+      mutation: DayCoverUpsert(
+        localDate,
+        mediaId: serverEntityId(mediaId, session),
       ),
     );
   }

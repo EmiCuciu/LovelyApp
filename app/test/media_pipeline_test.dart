@@ -14,6 +14,7 @@ import 'package:lovely_app/data/media/media_config.dart';
 import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/data/media/photo_processor.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/data/repositories/day_pages_repository.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/storage_usage_repository.dart';
@@ -115,6 +116,102 @@ void main() {
   }
 
   Iterable<MediaUpsert> uploads() => remote.attempts.whereType<MediaUpsert>();
+
+  group('day header photo', () {
+    Future<String> chooseCover() async {
+      final id = await addPhoto();
+      await DayPagesRepository(db).setCover('2026-12-12', mediaRef(id));
+      return id;
+    }
+
+    Iterable<DayCoverUpsert> coverPushes() =>
+        remote.attempts.whereType<DayCoverUpsert>();
+
+    test('is pushed after its photo', () async {
+      final id = await chooseCover();
+
+      await engineFor(db, library).push();
+
+      expect(
+        remote.attempts.indexWhere((m) => m is DayCoverUpsert),
+        greaterThan(remote.attempts.indexWhere((m) => m is MediaUpsert)),
+      );
+      expect(coverPushes().single.id, '2026-12-12');
+      expect(coverPushes().single.mediaId, id);
+      expect(await SyncQueueRepository(db).pending(), isEmpty);
+    });
+
+    test('waits while its photo is not uploaded', () async {
+      await chooseCover();
+      await SettingsRepository(
+        db,
+      ).setWifiOnlyUploads(true, const AppSettings());
+      connectivity.unmetered = false;
+      final engine = engineFor(db, library);
+
+      await engine.push();
+      expect(coverPushes(), isEmpty);
+
+      connectivity.unmetered = true;
+      await engine.push();
+      expect(coverPushes(), hasLength(1));
+    });
+
+    test('is not sent for a photo the server never gets', () async {
+      await entries.save(_entry(photos: ['https://example.test/a.jpg']));
+      await SyncQueueRepository(db).discard(EntriesRepository.mediaEntityType);
+      await DayPagesRepository(
+        db,
+      ).setCover('2026-12-12', 'https://example.test/a.jpg');
+
+      await engineFor(db, library).push();
+
+      expect(coverPushes(), isEmpty);
+      expect(await SyncQueueRepository(db).pending(), isEmpty);
+    });
+
+    test('reaches another device, even before the photo is visible', () async {
+      final id = await chooseCover();
+      await engineFor(db, library).push();
+      final other = await openMemoryDatabase();
+      await confirmPairing(other);
+      remote.rows[_entryId] = RemoteEntry(
+        id: _entryId,
+        authorId: testUserId,
+        localDate: '2026-12-12',
+        createdAt: now,
+        updatedAt: now,
+      );
+      final hidden = remote.remoteMedia.remove(id)!;
+      final engine = engineFor(other, MediaLibrary(other, remote: remote));
+      final days = DayPagesRepository(other);
+
+      await engine.pull();
+      expect(await days.covers(), isEmpty);
+
+      remote.remoteMedia[id] = hidden;
+      await engine.pull();
+      expect(await days.covers(), {'2026-12-12': mediaRef(id)});
+    });
+
+    test('a queued choice is not overwritten by a pull', () async {
+      final id = await chooseCover();
+      remote.remoteCovers['2026-12-12'] = const RemoteDayCover(
+        id: '2026-12-12',
+        localDate: '2026-12-12',
+        mediaId: 'eeeeeeee-0000-4000-8000-000000000009',
+      );
+      remote.before = (mutation) async {
+        if (mutation is DayCoverUpsert) {
+          throw const AppException(AppErrorCode.unknown);
+        }
+      };
+
+      await engineFor(db, library).pull();
+
+      expect((await db.select(db.dayPages).getSingle()).coverMediaId, id);
+    });
+  });
 
   group('processing', () {
     test('strips location and keeps the capture time and size', () async {

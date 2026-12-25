@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import 'sync_queue_repository.dart';
 
 /// Day pages: one row per couple and calendar date (`public.day_pages`).
 ///
@@ -11,6 +12,8 @@ import '../models.dart';
 /// content goes through [ensureDay] first to create the page when it is new.
 class DayPagesRepository {
   DayPagesRepository(this._db, {Uuid uuid = const Uuid()}) : _uuid = uuid;
+
+  static const coverEntityType = 'day_cover';
 
   final AppDatabase _db;
   final Uuid _uuid;
@@ -74,6 +77,12 @@ class DayPagesRepository {
             coverMediaId: Value(found.first.readTable(_db.mediaAttachments).id),
             updatedAt: Value(stamp),
           ),
+        );
+        await SyncQueueRepository(_db).enqueue(
+          entityType: coverEntityType,
+          entityId: localDateText(localDate),
+          operation: 'upsert',
+          now: stamp,
         );
       });
 

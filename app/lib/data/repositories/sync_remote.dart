@@ -99,6 +99,12 @@ class MilestonePurge extends PushMutation {
   final bool onlyExpired;
 }
 
+class DayCoverUpsert extends PushMutation {
+  const DayCoverUpsert(super.id, {required this.mediaId});
+
+  final String mediaId;
+}
+
 class CoupleUpsert extends PushMutation {
   const CoupleUpsert(super.id, {required this.anniversaryDate});
 
@@ -260,6 +266,18 @@ class RemoteMilestone {
   final DateTime? purgedAt;
 }
 
+class RemoteDayCover {
+  const RemoteDayCover({
+    required this.id,
+    required this.localDate,
+    required this.mediaId,
+  });
+
+  final String id;
+  final String localDate;
+  final String mediaId;
+}
+
 class RemoteCouple {
   const RemoteCouple({this.name, this.anniversaryDate, required this.timezone});
 
@@ -300,6 +318,12 @@ abstract class SyncRemote {
   );
 
   Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<RemoteDayCover>> dayCovers(
     SyncSession session,
     String? afterId,
     int limit,

@@ -116,6 +116,16 @@ class SyncPull {
     }
     changed = await _inbox.applyMedia(media, session) || changed;
 
+    String? afterCover;
+    while (true) {
+      final page = await _bounded(
+        _remote.dayCovers(session, afterCover, config.pullPageSize),
+      );
+      if (page.isEmpty) break;
+      changed = await _inbox.applyDayCovers(page, session) || changed;
+      afterCover = page.last.id;
+    }
+
     final next = _earlier(newest, heldBack)?.stamp;
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;

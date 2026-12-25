@@ -314,6 +314,33 @@ class InboxWriter {
         return changed;
       });
 
+  Future<bool> applyDayCovers(
+    List<RemoteDayCover> covers,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = await _queued(DayPagesRepository.coverEntityType);
+    final mediaIds = {
+      for (final row in await _db.select(_db.mediaAttachments).get())
+        serverEntityId(row.id, session): row.id,
+    };
+    var changed = false;
+    for (final remote in covers) {
+      if (queued.contains(remote.localDate)) continue;
+      final mediaId = mediaIds[remote.mediaId] ?? remote.mediaId;
+      final dayId = await _days.ensureDay(remote.localDate, now: _clock());
+      final written =
+          await (_db.update(_db.dayPages)..where(
+                (t) =>
+                    t.id.equals(dayId) &
+                    (t.coverMediaId.isNull() |
+                        t.coverMediaId.equals(mediaId).not()),
+              ))
+              .write(DayPagesCompanion(coverMediaId: Value(mediaId)));
+      changed = written > 0 || changed;
+    }
+    return changed;
+  });
+
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
     final queued = await _queued(CoupleProfileRepository.entityType);
     if (queued.contains(localCoupleId)) return false;
