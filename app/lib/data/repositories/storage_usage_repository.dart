@@ -23,6 +23,7 @@ class StorageUsageRepository {
     ),
   );
 
-  Future<int> _number(String sql) async =>
-      (await _db.customSelect(sql).getSingle()).data.values.single as int;
+  Future<int> _number(String sql) async => int.parse(
+    '${(await _db.customSelect(sql).getSingle()).data.values.single}',
+  );
 }
