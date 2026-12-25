@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 values
@@ -68,6 +68,15 @@ select throws_ok(
 select lives_ok(
   $$select public.purge_entry_checked(2, 'a1111111-1111-4111-8111-111111111111')$$,
   'a current delete forever goes through'
+);
+
+select lives_ok(
+  $$select public.push_perspective_checked(
+      null, 'b1111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '2026-12-01', now(), 'unknown base',
+      false, false
+    )$$,
+  'an unknown base is not compared'
 );
 
 select * from finish();

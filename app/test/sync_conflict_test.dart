@@ -29,8 +29,9 @@ class RevisionRemote extends FakeRemote {
 
   DateTime _tick() => _clock = _clock.add(const Duration(minutes: 1));
 
-  void _refuseStale(bool stale) {
-    if (stale) throw const AppException(AppErrorCode.revisionConflict);
+  void _refuseStale(bool stale, int? base) {
+    if (stale && base != null)
+      throw const AppException(AppErrorCode.revisionConflict);
   }
 
   @override
@@ -45,6 +46,7 @@ class RevisionRemote extends FakeRemote {
             row.title != mutation.title;
         _refuseStale(
           row != null && changed && revision != mutation.baseRevision,
+          mutation.baseRevision,
         );
         return _store(
           mutation.id,
@@ -58,6 +60,7 @@ class RevisionRemote extends FakeRemote {
         final changed = row?.body != mutation.body;
         _refuseStale(
           row != null && changed && revision != mutation.baseRevision,
+          mutation.baseRevision,
         );
         return _store(
           mutation.id,
@@ -70,6 +73,7 @@ class RevisionRemote extends FakeRemote {
           row != null &&
               row.purgedAt == null &&
               revision != mutation.baseRevision,
+          mutation.baseRevision,
         );
         _store(
           mutation.id,
@@ -87,6 +91,7 @@ class RevisionRemote extends FakeRemote {
               stored.title.isNotEmpty &&
               stored.title != title &&
               current != mutation.baseRevision,
+          mutation.baseRevision,
         );
         remoteMilestones[mutation.id] = RemoteMilestone(
           id: mutation.id,
@@ -478,6 +483,25 @@ void main() {
     ).keep([purge], session: remote.currentSession!);
 
     expect((await queue.pending()).map((op) => op.payload), ['entry:$_other']);
+  });
+
+  test('operations queued before the upgrade are not conflicts', () async {
+    await second.write('queued before');
+    await second.db.delete(second.db.syncRevisions).go();
+    await second.versions.setRevision(
+      EntriesRepository.entityType,
+      _id,
+      unknownRevision,
+    );
+
+    await second.sync();
+
+    expect(remote.rows[_id]!.body, 'queued before');
+    expect(await second.kept(TextVersionKind.conflict), isEmpty);
+    expect(
+      await second.versions.revision(EntriesRepository.entityType, _id),
+      2,
+    );
   });
 
   test('history keeps only the newest versions', () async {

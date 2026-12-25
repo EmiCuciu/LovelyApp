@@ -17,6 +17,7 @@ import 'package:lovely_app/data/repositories/media_repository.dart';
 import 'package:lovely_app/data/repositories/milestones_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/repositories/text_versions_repository.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -976,6 +977,9 @@ void main() {
     addTearDown(() => temp.deleteSync(recursive: true));
     final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
     final current = AppDatabase(NativeDatabase(file));
+    await SyncQueueRepository(
+      current,
+    ).enqueue(entityType: 'memory_entry', entityId: 'a', operation: 'delete');
     await current.customStatement(
       "INSERT INTO sync_cursors (scope, updated_at) VALUES ('a/b', 'x')",
     );
@@ -988,7 +992,9 @@ void main() {
     addTearDown(db.close);
 
     expect(await db.select(db.syncCursors).get(), isEmpty);
-    expect(await db.select(db.syncRevisions).get(), isEmpty);
+    final versions = TextVersionsRepository(db);
+    expect(await versions.revision('memory_entry', 'a'), isNull);
+    expect(await versions.revision('memory_entry', 'new'), 0);
     expect(await db.select(db.textVersions).get(), isEmpty);
   });
 

@@ -7,6 +7,10 @@ enum TextVersionKind { conflict, history, notice }
 
 const textHistoryLimit = 10;
 
+/// Marks a row synced before revisions were recorded, so the server is asked
+/// not to compare it.
+const unknownRevision = -1;
+
 /// Keeps the text that synchronization would otherwise replace (conflict
 /// copies, earlier revisions and restore notices) and the server revision each
 /// local row is based on.
@@ -88,14 +92,15 @@ class TextVersionsRepository {
     _db.textVersions,
   )..where((t) => t.entityId.equals(entityId))).go();
 
-  Future<int> revision(String entityType, String entityId) async {
+  Future<int?> revision(String entityType, String entityId) async {
     final row =
         await (_db.select(_db.syncRevisions)..where(
               (t) =>
                   t.entityType.equals(entityType) & t.entityId.equals(entityId),
             ))
             .getSingleOrNull();
-    return row?.revision ?? 0;
+    final revision = row?.revision ?? 0;
+    return revision == unknownRevision ? null : revision;
   }
 
   Future<void> setRevision(

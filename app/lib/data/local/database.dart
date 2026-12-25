@@ -97,6 +97,22 @@ class AppDatabase extends _$AppDatabase {
       await m.createTable(syncRevisions);
       await m.createTable(textVersions);
       await delete(syncCursors).go();
+      await _markRevisionsUnknown();
+    }
+  }
+
+  Future<void> _markRevisionsUnknown() async {
+    for (final source in [
+      "SELECT 'memory_entry', id, -1 FROM memory_entries",
+      "SELECT 'milestone', id, -1 FROM memory_entries",
+      "SELECT 'milestone', id, -1 FROM milestones",
+      "SELECT 'perspective', id, -1 FROM perspectives",
+      'SELECT entity_type, entity_id, -1 FROM sync_operations',
+    ]) {
+      await customStatement(
+        'INSERT OR IGNORE INTO sync_revisions '
+        '(entity_type, entity_id, revision) $source',
+      );
     }
   }
 

@@ -39,8 +39,8 @@ class EntryUpsert extends PushMutation {
     this.baseTitleRevision = 0,
   });
 
-  final int baseRevision;
-  final int baseTitleRevision;
+  final int? baseRevision;
+  final int? baseTitleRevision;
   final String localDate;
   final EntryKind kind;
   final Visibility visibility;
@@ -56,7 +56,7 @@ class EntryUpsert extends PushMutation {
 class EntryPurge extends PushMutation {
   const EntryPurge(super.id, {this.onlyExpired = false, this.baseRevision = 0});
 
-  final int baseRevision;
+  final int? baseRevision;
 
   final bool onlyExpired;
 }
@@ -72,7 +72,7 @@ class PerspectiveUpsert extends PushMutation {
     this.baseRevision = 0,
   });
 
-  final int baseRevision;
+  final int? baseRevision;
 
   final String localDate;
   final DateTime createdAt;
@@ -103,7 +103,7 @@ class MilestoneUpsert extends PushMutation {
     this.baseRevision = 0,
   });
 
-  final int baseRevision;
+  final int? baseRevision;
   final String title;
   final String localDate;
   final String recurrence;
@@ -118,7 +118,7 @@ class MilestonePurge extends PushMutation {
     this.baseRevision = 0,
   });
 
-  final int baseRevision;
+  final int? baseRevision;
 
   final bool onlyExpired;
 }
