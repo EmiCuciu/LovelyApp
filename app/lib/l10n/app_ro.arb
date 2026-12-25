@@ -102,7 +102,7 @@
   "dark": "Întunecat",
   "exportMemories": "Exportă amintirile",
   "demoData": "Date demo",
-  "exportDemo": "Exportă ZIP demo",
+  "exportDemo": "Exportă ZIP",
   "resetDemo": "Resetează demo",
   "resetConfirm": "Înlocuiești toate modificările locale cu datele demo inițiale? Exportă întâi dacă vrei să le păstrezi.",
   "exportFailed": "Exportul nu a putut fi salvat",

@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoData => 'Demo data';
 
   @override
-  String get exportDemo => 'Export demo ZIP';
+  String get exportDemo => 'Export ZIP';
 
   @override
   String get resetDemo => 'Reset local demo';

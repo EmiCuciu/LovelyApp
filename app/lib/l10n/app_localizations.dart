@@ -689,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportDemo.
   ///
   /// In en, this message translates to:
-  /// **'Export demo ZIP'**
+  /// **'Export ZIP'**
   String get exportDemo;
 
   /// No description provided for @resetDemo.

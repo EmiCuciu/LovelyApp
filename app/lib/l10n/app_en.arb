@@ -102,7 +102,7 @@
   "dark": "Dark",
   "exportMemories": "Export memories",
   "demoData": "Demo data",
-  "exportDemo": "Export demo ZIP",
+  "exportDemo": "Export ZIP",
   "resetDemo": "Reset local demo",
   "resetConfirm": "Replace all local demo changes with the original seed data? Export first if you want to keep them.",
   "exportFailed": "Could not save export",
