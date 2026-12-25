@@ -293,5 +293,9 @@
   "validationPasswordLength": "Use at least {count} characters.",
   "@validationPasswordLength": {"placeholders": {"count": {"type": "int"}}},
   "validationCode": "Enter the {count}-digit code.",
-  "@validationCode": {"placeholders": {"count": {"type": "int"}}}
+  "@validationCode": {"placeholders": {"count": {"type": "int"}}},
+  "previousPhoto": "Previous photo",
+  "nextPhoto": "Next photo",
+  "useAsHeader": "Use as header",
+  "headerPhoto": "Header photo"
 }

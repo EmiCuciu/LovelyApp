@@ -8,6 +8,7 @@ import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
+import 'photo_viewer.dart';
 import 'sync_state_label.dart';
 import 'widgets.dart';
 
@@ -73,17 +74,10 @@ class DayDetail extends ConsumerWidget {
         .watch(milestoneProvider)
         .where((e) => occursOn(e, date))
         .toList();
-    final photos = <({String? data, String? url})>[];
+    final photos = ref.watch(dayPhotosProvider(day));
+    final cover = ref.watch(dayCoverProvider(day));
     final access = ref.watch(entryAccessProvider);
     bool readable(MemoryEntry entry) => access(entry) == MemoryAccess.readable;
-    for (final entry in entries.where(readable)) {
-      for (final photo in entry.photos) {
-        photos.add((data: photo, url: null));
-      }
-      for (final url in entry.photoUrls) {
-        photos.add((data: null, url: url));
-      }
-    }
 
     String profileLabel(String authorId) {
       if (isOwnMemory(authorId, currentUserId)) {
@@ -123,7 +117,7 @@ class DayDetail extends ConsumerWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: photos.isEmpty
+          child: cover == null
               ? Container(
                   height: 170,
                   decoration: const BoxDecoration(
@@ -134,11 +128,7 @@ class DayDetail extends ConsumerWidget {
                     ),
                   ),
                 )
-              : MemoryPhoto(
-                  data: photos.first.data,
-                  url: photos.first.url,
-                  height: 170,
-                ),
+              : MemoryPhoto(data: cover.data, url: cover.url, height: 170),
         ),
         const SizedBox(height: 18),
         Text(
@@ -209,16 +199,19 @@ class DayDetail extends ConsumerWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: photos
-                      .map(
-                        (p) => MemoryPhoto(
-                          data: p.data,
-                          url: p.url,
+                  children: [
+                    for (final (index, photo) in photos.indexed)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => showPhotoViewer(context, day, index),
+                        child: MemoryPhoto(
+                          data: photo.data,
+                          url: photo.url,
                           width: 90,
                           height: 90,
                         ),
-                      )
-                      .toList(),
+                      ),
+                  ],
                 ),
             ],
           ),

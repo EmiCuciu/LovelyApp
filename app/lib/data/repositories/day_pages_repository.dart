@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../local/converters.dart';
 import '../local/database.dart';
+import '../models.dart';
 
 /// Day pages: one row per couple and calendar date (`public.day_pages`).
 ///
@@ -45,6 +46,54 @@ class DayPagesRepository {
       return id;
     });
   }
+
+  Future<void> setCover(String localDate, String photo, {DateTime? now}) =>
+      _db.transaction(() async {
+        final stamp = (now ?? DateTime.now()).toUtc();
+        final dayId = await ensureDay(localDate, now: stamp);
+        final mediaId = mediaIdOf(photo);
+        final query =
+            _db.select(_db.mediaAttachments).join([
+              innerJoin(
+                _db.memoryEntries,
+                _db.memoryEntries.id.equalsExp(_db.mediaAttachments.entryId),
+              ),
+            ])..where(
+              _db.memoryEntries.dayId.equals(dayId) &
+                  (mediaId != null
+                      ? _db.mediaAttachments.id.equals(mediaId)
+                      : _db.mediaAttachments.localBase64.equals(photo) |
+                            _db.mediaAttachments.remoteUrl.equals(photo)),
+            );
+        final found = await query.get();
+        if (found.isEmpty) return;
+        await (_db.update(
+          _db.dayPages,
+        )..where((t) => t.id.equals(dayId))).write(
+          DayPagesCompanion(
+            coverMediaId: Value(found.first.readTable(_db.mediaAttachments).id),
+            updatedAt: Value(stamp),
+          ),
+        );
+      });
+
+  Future<Map<String, String>> covers() async {
+    final rows = await _db.select(_db.dayPages).join([
+      innerJoin(
+        _db.mediaAttachments,
+        _db.mediaAttachments.id.equalsExp(_db.dayPages.coverMediaId),
+      ),
+    ]).get();
+    return {
+      for (final row in rows)
+        row.readTable(_db.dayPages).localDate: _photoOf(
+          row.readTable(_db.mediaAttachments),
+        ),
+    };
+  }
+
+  String _photoOf(MediaAttachmentRow row) =>
+      row.localBase64 ?? row.remoteUrl ?? mediaRef(row.id);
 
   /// The page id for [localDate], or `null` when the day has no page yet.
   Future<String?> dayIdFor(String localDate) async {
