@@ -52,9 +52,19 @@ class TextVersionsRepository {
     )..where((t) => t.id.isIn([for (final row in older) row.id]))).go();
   });
 
-  Stream<List<TextVersionRow>> watch() => (_db.select(
+  Stream<List<TextVersionRow>> watch() async* {
+    final updates = _db.tableUpdates(
+      TableUpdateQuery.onTable(_db.textVersions),
+    );
+    yield await _newestFirst();
+    await for (final _ in updates) {
+      yield await _newestFirst();
+    }
+  }
+
+  Future<List<TextVersionRow>> _newestFirst() => (_db.select(
     _db.textVersions,
-  )..orderBy([(t) => OrderingTerm.desc(t.rowId)])).watch();
+  )..orderBy([(t) => OrderingTerm.desc(t.rowId)])).get();
 
   /// Closes a notice, or turns a conflict copy into history.
   Future<void> dismiss(TextVersionRow version) async {

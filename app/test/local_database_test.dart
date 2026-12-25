@@ -894,7 +894,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      7,
+      8,
     );
   });
 
@@ -969,6 +969,27 @@ void main() {
     await entries.deleteForever('note-1');
 
     expect(await entries.all(), isEmpty);
+  });
+
+  test('a version 7 database gains revisions and pulls again', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v7');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await current.customStatement(
+      "INSERT INTO sync_cursors (scope, updated_at) VALUES ('a/b', 'x')",
+    );
+    await current.customStatement('DROP TABLE sync_revisions');
+    await current.customStatement('DROP TABLE text_versions');
+    await current.customStatement('PRAGMA user_version = 7');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    expect(await db.select(db.syncCursors).get(), isEmpty);
+    expect(await db.select(db.syncRevisions).get(), isEmpty);
+    expect(await db.select(db.textVersions).get(), isEmpty);
   });
 
   test('a version 6 outbox keeps its rows and gains its account', () async {
