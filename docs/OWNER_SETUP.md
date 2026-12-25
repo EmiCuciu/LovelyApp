@@ -166,6 +166,7 @@ Filtrarea din interfață nu înlocuiește aceste verificări la nivel de server
 5. Testează accesul cu ambele conturi ale cuplului și respingerea celui de-al treilea cont.
 6. Definește limite pentru dimensiune, tip MIME și ștergerea obiectelor orfane.
 7. Respectă limita Free de 1 GB Storage și 50 MB per fișier. Compress fotografii înainte de upload, păstrează originalele doar local când este nevoie și nu activa video în V1 (`docs/DECISIONS.md`, 2026-12-17; orice video în V1.2+ cere întâi o decizie de cost/stocare, #60).
+8. Curățarea coșului (migrarea `0019_trash_purge_job.sql`) rulează zilnic prin `pg_cron`. Ca să șteargă și fișierele din Storage, creează în Vault, pe TEST și apoi pe PROD, secretele `storage_api_url` (URL-ul proiectului) și `storage_service_key` (cheia `service_role`): `select vault.create_secret('<valoare>', '<nume>');`. Fără ele, rândurile expirate se șterg, dar fișierele rămân. Cheia `service_role` nu intră în aplicație sau în Git.
 
 Exportul actual include doar fotografiile locale demo. Descărcarea originalelor cloud va fi adăugată după Storage și sync.
 
