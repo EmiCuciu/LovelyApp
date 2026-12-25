@@ -1535,8 +1535,8 @@ abstract class AppLocalizations {
   /// No description provided for @confirmOtherAddress.
   ///
   /// In en, this message translates to:
-  /// **'Code accepted. Now enter the code sent to your other address.'**
-  String get confirmOtherAddress;
+  /// **'Code accepted. Now enter the code sent to {email}.'**
+  String confirmOtherAddress(String email);
 
   /// No description provided for @firstAccountHint.
   ///
@@ -1571,7 +1571,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutUnsynced.
   ///
   /// In en, this message translates to:
-  /// **'Some changes on this device are not in your account yet. They stay on this device and are uploaded when you sign in again with this account.'**
+  /// **'Some changes on this device are not in your account yet. They stay on this device; signing out does not delete them.'**
   String get signOutUnsynced;
 
   /// No description provided for @validationEmail.
@@ -1631,7 +1631,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorLinkInvalid.
   ///
   /// In en, this message translates to:
-  /// **'That link or session is no longer valid. Sign in again, or type the code from the email.'**
+  /// **'That link is no longer valid. Ask for a new email, or type the code from it.'**
   String get errorLinkInvalid;
 
   /// No description provided for @errorOtherAccount.

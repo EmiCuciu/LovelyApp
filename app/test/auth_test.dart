@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +14,8 @@ import 'package:lovely_app/data/auth/auth_controller.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/auth_repository.dart';
+import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
 
 import 'auth_support.dart';
@@ -39,6 +44,8 @@ Future<(ProviderContainer, AppDatabase)> _pumpApp(
   FakeAuthRepository auth, {
   bool welcomeSeen = true,
   String? owner,
+  (String, String)? couple,
+  bool recovering = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(500, 1000);
@@ -46,6 +53,12 @@ Future<(ProviderContainer, AppDatabase)> _pumpApp(
   final data = AppData.seed().copyWith(welcomeSeen: welcomeSeen);
   final db = await openMemoryDatabase(seed: data);
   if (owner != null) await SyncAccount(db).claimUser(owner);
+  if (couple case (final userId, final coupleId)) {
+    await SyncAccount(
+      db,
+    ).claim(SyncSession(userId: userId, coupleId: coupleId));
+  }
+  if (recovering) await SyncAccount(db).startRecovery(testUser.id);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -282,6 +295,175 @@ void main() {
     expect(find.textContaining('belong to another account'), findsOneWidget);
     expect((await db.select(db.syncAccounts).getSingle()).userId, 'first');
     expect(await db.select(db.memoryEntries).get(), before);
+  });
+
+  testWidgets('forgot password asks for the email and then the code', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    final (container, _) = await _pumpApp(tester, auth);
+    await _go(tester, container, AuthRoutes.forgotPassword);
+
+    await _fill(tester, 'email', 'emi@example.com');
+    await _submit(tester);
+
+    expect(auth.calls, ['reset emi@example.com']);
+    expect(_path(container), AuthRoutes.enterCode);
+    expect(find.text('emi@example.com'), findsOneWidget);
+  });
+
+  testWidgets('a two-code email change can be completed', (tester) async {
+    final auth = FakeAuthRepository(currentUser: testUser)
+      ..coupleId = 'couple'
+      ..secondCodeNeeded = true;
+    final (container, _) = await _pumpApp(tester, auth);
+    await _go(tester, container, AuthRoutes.changeEmail);
+    await _fill(tester, 'email', 'new@example.com');
+    await _submit(tester);
+
+    await _fill(tester, 'code', '11111111');
+    await _submit(tester);
+
+    expect(
+      find.text('Code accepted. Now enter the code sent to emi@example.com.'),
+      findsOneWidget,
+    );
+    expect(find.text('11111111'), findsNothing);
+
+    auth.secondCodeNeeded = false;
+    await _fill(tester, 'code', '22222222');
+    await _submit(tester);
+
+    expect(auth.calls, [
+      'change new@example.com',
+      'verify emailChange new@example.com 11111111',
+      'verify emailChange emi@example.com 22222222',
+    ]);
+    expect(_path(container), '/us');
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('a failed link is shown to a signed-in user', (tester) async {
+    final auth = FakeAuthRepository(currentUser: testUser)..coupleId = 'couple';
+    final (container, _) = await _pumpApp(tester, auth);
+
+    auth.controller.addError(const AppException(AppErrorCode.linkInvalid));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('no longer valid'), findsOneWidget);
+    await tester.tap(find.text('Dismiss'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no longer valid'), findsNothing);
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('a later launch does not force couple setup', (tester) async {
+    final auth = FakeAuthRepository(currentUser: testUser);
+    final (container, _) = await _pumpApp(tester, auth);
+
+    expect(_path(container), '/');
+    expect(container.read(authControllerProvider).couple, CoupleLink.none);
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('the couple is stored after the lookup', (tester) async {
+    final auth = FakeAuthRepository(currentUser: testUser)..coupleId = 'couple';
+    final (container, db) = await _pumpApp(tester, auth);
+
+    expect(await SyncAccount(db).coupleId(), 'couple');
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('leaving a couple forgets the stored couple', (tester) async {
+    final auth = FakeAuthRepository(currentUser: testUser);
+    final (container, db) = await _pumpApp(
+      tester,
+      auth,
+      couple: (testUser.id, 'old'),
+    );
+
+    expect(await SyncAccount(db).coupleId(), isNull);
+    await SyncQueueRepository(
+      db,
+    ).enqueue(entityType: 'memory_entry', entityId: 'x', operation: 'upsert');
+    final queued = await SyncQueueRepository(db).pending();
+    expect(queued.last.coupleId, isNull);
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('an interrupted recovery asks for the password again', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(currentUser: testUser)..coupleId = 'couple';
+    final (container, db) = await _pumpApp(tester, auth, recovering: true);
+
+    expect(_path(container), AuthRoutes.newPassword);
+    await _fill(tester, 'newPassword', 'another long pw');
+    await _submit(tester);
+
+    expect(_path(container), '/');
+    expect(await SyncAccount(db).isRecovering(testUser.id), isFalse);
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('system back leaves the account screens', (tester) async {
+    final auth = FakeAuthRepository();
+    final (container, _) = await _pumpApp(tester, auth);
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    await _go(tester, container, AuthRoutes.signIn);
+    await back();
+    expect(_path(container), '/');
+
+    auth.coupleId = 'couple';
+    auth.emit(testUser);
+    await tester.pumpAndSettle();
+    await _go(tester, container, AuthRoutes.changeEmail);
+    await back();
+    expect(_path(container), '/us');
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('sign-out removes cached photos and keeps originals', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(currentUser: testUser)..coupleId = 'couple';
+    final (container, db) = await _pumpApp(tester, auth);
+    final stamp = DateTime.utc(2026, 12, 25);
+    await db
+        .into(db.mediaAttachments)
+        .insert(
+          MediaAttachmentsCompanion.insert(
+            id: 'photo',
+            createdAt: stamp,
+            updatedAt: stamp,
+            coupleId: 'couple',
+            storagePath: const Value('a/photo.jpg'),
+          ),
+        );
+    for (final variant in const ['original', 'display', 'thumb']) {
+      await db
+          .into(db.mediaBlobs)
+          .insert(
+            MediaBlobsCompanion.insert(
+              mediaId: 'photo',
+              variant: variant,
+              bytes: Uint8List(1),
+              byteSize: 1,
+              lastUsedAt: stamp,
+            ),
+          );
+    }
+
+    await container.read(authControllerProvider.notifier).signOut();
+    await tester.pumpAndSettle();
+
+    final left = await db.select(db.mediaBlobs).get();
+    expect(left.map((row) => row.variant), ['original']);
+    await container.read(appDataProvider.notifier).pendingWrites;
   });
 
   testWidgets('sign-out warns about unsynced changes and keeps them', (

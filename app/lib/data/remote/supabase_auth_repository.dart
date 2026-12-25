@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 import '../../core/app_error.dart';
@@ -7,6 +8,21 @@ import '../../core/auth_config.dart';
 import '../repositories/auth_repository.dart';
 import 'supabase_error_mapper.dart';
 import 'supabase_gateway.dart';
+
+const _linkErrorCodes = {
+  'access_denied',
+  'otp_expired',
+  'flow_state_not_found',
+  'flow_state_expired',
+  'bad_code_verifier',
+};
+
+bool _isLinkError(Object error) =>
+    error is AuthPKCEGrantCodeExchangeError ||
+    error is AuthException &&
+        (_linkErrorCodes.contains(error.code) ||
+            _linkErrorCodes.contains(error.statusCode) ||
+            error.message.contains('Code verifier'));
 
 /// [AuthRepository] over Supabase Auth, sending every email link back to the
 /// app's own URI scheme.
@@ -31,7 +47,10 @@ class SupabaseAuthRepository implements AuthRepository {
         ),
       ),
       handleError: (error, stack, sink) {
-        if (error is AuthRetryableFetchException) return;
+        if (!_isLinkError(error)) {
+          debugPrint('Lovely: account stream failed: ${error.runtimeType}');
+          return;
+        }
         sink.addError(AppException(AppErrorCode.linkInvalid, cause: error));
       },
     ),

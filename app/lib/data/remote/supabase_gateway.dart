@@ -30,8 +30,10 @@ class SupabaseGateway {
       publishableKey: anonKey,
       authOptions: FlutterAuthClientOptions(
         detectSessionInUriPredicate: const AuthConfig().isAuthCallback,
-        localStorage: SecureSessionStorage(),
-        pkceAsyncStorage: SecureGotrueAsyncStorage(),
+        localStorage: SecureSessionStorage(suffix: environment.storageSuffix),
+        pkceAsyncStorage: SecureGotrueAsyncStorage(
+          suffix: environment.storageSuffix,
+        ),
       ),
     );
     return SupabaseGateway(supabase.client);

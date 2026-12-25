@@ -59,9 +59,15 @@ class WelcomeScreen extends ConsumerWidget {
 }
 
 class _AccountPage extends ConsumerWidget {
-  const _AccountPage({required this.title, required this.children, this.hint});
+  const _AccountPage({
+    required this.title,
+    required this.children,
+    required this.back,
+    this.hint,
+  });
 
   final String title;
+  final String back;
   final String? hint;
   final List<Widget> children;
 
@@ -76,6 +82,10 @@ class _AccountPage extends ConsumerWidget {
 
     return AuthPage(
       title: title,
+      onBack: () {
+        ref.read(authControllerProvider.notifier).clearNotice();
+        context.go(back);
+      },
       children: [
         if (hint case final text?) ...[Text(text), const SizedBox(height: 16)],
         if (notice != null) ...[
@@ -113,6 +123,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final l10n = AppLocalizations.of(context);
     return _AccountPage(
       title: l10n.signIn,
+      back: '/',
       hint: l10n.firstAccountHint,
       children: [
         AuthForm(
@@ -180,6 +191,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final locale = ref.watch(localeProvider).languageCode;
     return _AccountPage(
       title: l10n.createAccount,
+      back: '/',
       hint: l10n.firstAccountHint,
       children: [
         AuthForm(
@@ -256,6 +268,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final l10n = AppLocalizations.of(context);
     return _AccountPage(
       title: l10n.resetPassword,
+      back: AuthRoutes.signIn,
       children: [
         AuthForm(
           submitLabel: l10n.sendResetEmail,
@@ -297,6 +310,7 @@ class EnterCodeScreen extends ConsumerStatefulWidget {
 class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
   late final _email = TextEditingController(text: widget.email);
   final _code = TextEditingController();
+  String? _nextAddress;
 
   @override
   void dispose() {
@@ -305,10 +319,23 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
     super.dispose();
   }
 
+  void _askForOtherCode() {
+    final current = ref.read(authControllerProvider).user?.email ?? '';
+    final other = _email.text.trim() == current ? widget.email : current;
+    setState(() {
+      _nextAddress = other;
+      _email.text = other;
+      _code.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final length = ref.watch(authConfigProvider).codeLength;
+    final signedIn = ref.watch(
+      authControllerProvider.select((s) => s.signedIn),
+    );
     ref.listen(authControllerProvider.select((s) => s.signedIn), (_, signedIn) {
       if (signedIn && widget.purpose == AuthCodePurpose.signUp) {
         context.go('/');
@@ -316,8 +343,13 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
     });
     return _AccountPage(
       title: l10n.enterCode,
+      back: signedIn ? '/us' : AuthRoutes.signIn,
       hint: l10n.enterCodeHint,
       children: [
+        if (_nextAddress case final address?) ...[
+          Text(l10n.confirmOtherAddress(address)),
+          const SizedBox(height: 12),
+        ],
         AuthForm(
           submitLabel: l10n.confirmCode,
           onSubmit: () async {
@@ -333,14 +365,11 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
                 !context.mounted) {
               return;
             }
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  completed ? l10n.emailChanged : l10n.confirmOtherAddress,
-                ),
-              ),
-            );
-            if (completed) context.go('/us');
+            if (!completed) return _askForOtherCode();
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.emailChanged)));
+            context.go('/us');
           },
           fields: [
             _EmailField(_email),
@@ -387,7 +416,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
             await ref
                 .read(authRepositoryProvider)!
                 .updatePassword(_password.text);
-            ref.read(authControllerProvider.notifier).finishRecovery();
+            await ref.read(authControllerProvider.notifier).finishRecovery();
           },
           fields: [_NewPasswordField(_password)],
         ),
@@ -422,6 +451,7 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
     final l10n = AppLocalizations.of(context);
     return _AccountPage(
       title: l10n.changeEmail,
+      back: '/us',
       children: [
         AuthForm(
           submitLabel: l10n.changeEmail,
@@ -445,18 +475,18 @@ class CoupleSetupScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    void skip() {
+      ref.read(authControllerProvider.notifier).skipCoupleSetup();
+      context.go('/');
+    }
+
     return AuthPage(
       title: l10n.coupleSetupTitle,
+      onBack: skip,
       children: [
         Text(l10n.coupleSetupBody),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () {
-            ref.read(authControllerProvider.notifier).skipCoupleSetup();
-            context.go('/');
-          },
-          child: Text(l10n.continueForNow),
-        ),
+        FilledButton(onPressed: skip, child: Text(l10n.continueForNow)),
       ],
     );
   }

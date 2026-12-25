@@ -79,7 +79,7 @@ class AuthController extends Notifier<AuthStatus> {
     ref.onDispose(subscription.cancel);
     final user = repository.currentUser;
     if (user != null) unawaited(_enqueue(AuthEvent(user)));
-    return AuthStatus(user: user);
+    return AuthStatus(user: user, coupleSkipped: user != null);
   }
 
   Future<void> signOut() async {
@@ -95,7 +95,10 @@ class AuthController extends Notifier<AuthStatus> {
     );
   }
 
-  void finishRecovery() => state = state.copyWith(recovering: false);
+  Future<void> finishRecovery() => _events = _events.then((_) async {
+    await _account.endRecovery();
+    if (ref.mounted) state = state.copyWith(recovering: false);
+  });
 
   void skipCoupleSetup() => state = state.copyWith(coupleSkipped: true);
 
@@ -119,20 +122,25 @@ class AuthController extends Notifier<AuthStatus> {
       }
       return;
     }
+    if (event.recovery) await _account.startRecovery(user.id);
+    final interrupted = await _account.isRecovering(user.id);
     if (!ref.mounted) return;
     final changed = state.user?.id != user.id;
     final lookUpCouple = changed || state.couple == CoupleLink.unknown;
     state = AuthStatus(
       user: user,
-      recovering: event.recovery || (!changed && state.recovering),
+      recovering: interrupted,
       couple: changed ? CoupleLink.unknown : state.couple,
       coupleSkipped: !changed && state.coupleSkipped,
+      notice: changed || event.recovery ? null : state.notice,
     );
     ref.read(appDataProvider.notifier).setWelcomeSeen();
     if (lookUpCouple) unawaited(_lookUpCouple(user.id));
   }
 
   Future<void> _applySignedOut() async {
+    await _account.endRecovery();
+    if (!ref.mounted) return;
     if (!state.signedIn) return;
     state = AuthStatus(notice: state.notice);
     await ref.read(mediaLibraryProvider).clearCache();
@@ -147,7 +155,9 @@ class AuthController extends Notifier<AuthStatus> {
           .activeCoupleId(userId)
           .timeout(ref.read(authConfigProvider).requestTimeout);
       if (!ref.mounted || state.user?.id != userId) return;
-      if (coupleId != null) {
+      if (coupleId == null) {
+        await _account.forgetCouple();
+      } else {
         await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
       }
       couple = coupleId == null ? CoupleLink.none : CoupleLink.member;

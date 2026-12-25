@@ -5,13 +5,31 @@ import '../../core/app_error.dart';
 import '../../core/app_error_messages.dart';
 
 class AuthPage extends StatelessWidget {
-  const AuthPage({super.key, required this.title, required this.children});
+  const AuthPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.onBack,
+  });
 
   final String title;
   final List<Widget> children;
+  final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final back = onBack;
+    if (back == null) return _page(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) => Scaffold(
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(

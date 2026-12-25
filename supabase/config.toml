@@ -9,6 +9,30 @@ project_id = "lovelyapp"
 [studio]
   enabled = true
 
+[auth]
+enabled = true
+site_url = "com.lovely.lovelyapp://auth-callback"
+additional_redirect_urls = ["com.lovely.lovelyapp://auth-callback"]
+minimum_password_length = 10
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+otp_length = 8
+
+[auth.email.template.confirmation]
+subject = "Confirm your email / Confirmă emailul"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your password / Resetează parola"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email / Confirmă noul email"
+content_path = "./supabase/templates/email_change.html"
+
 [storage]
   enabled = true
 

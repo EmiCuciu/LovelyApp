@@ -801,8 +801,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailChanged => 'Your email was changed.';
 
   @override
-  String get confirmOtherAddress =>
-      'Code accepted. Now enter the code sent to your other address.';
+  String confirmOtherAddress(String email) {
+    return 'Code accepted. Now enter the code sent to $email.';
+  }
 
   @override
   String get firstAccountHint =>
@@ -823,7 +824,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutUnsynced =>
-      'Some changes on this device are not in your account yet. They stay on this device and are uploaded when you sign in again with this account.';
+      'Some changes on this device are not in your account yet. They stay on this device; signing out does not delete them.';
 
   @override
   String get validationEmail => 'Enter a valid email address.';
@@ -858,7 +859,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorLinkInvalid =>
-      'That link or session is no longer valid. Sign in again, or type the code from the email.';
+      'That link is no longer valid. Ask for a new email, or type the code from it.';
 
   @override
   String get errorOtherAccount =>

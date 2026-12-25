@@ -66,6 +66,8 @@ class AppEnvironment {
 
   bool get isProduction => mode == AppEnvMode.production;
 
+  String get storageSuffix => isProduction ? '' : '-test';
+
   /// Only HTTPS is accepted: the app sends auth tokens over this origin.
   static bool _isUsableUrl(String value) {
     if (value.isEmpty || value.contains('<') || value.contains('>')) {

@@ -4,6 +4,7 @@ import '../local/database.dart';
 import '../repositories/sync_remote.dart';
 
 const accountBindingId = 'account';
+const _recoveryId = 'recovery';
 
 /// Binds the local database to the first account that signs in on it, so
 /// another account can neither upload this content nor remove it. Queued
@@ -39,6 +40,28 @@ class SyncAccount {
         .write(SyncOperationsCompanion(coupleId: Value(session.coupleId)));
     return true;
   });
+
+  Future<void> forgetCouple() =>
+      (_db.update(_db.syncAccounts)
+            ..where((t) => t.id.equals(accountBindingId)))
+          .write(const SyncAccountsCompanion(coupleId: Value(null)));
+
+  Future<void> startRecovery(String userId) => _db
+      .into(_db.syncAccounts)
+      .insertOnConflictUpdate(
+        SyncAccountsCompanion.insert(id: _recoveryId, userId: userId),
+      );
+
+  Future<bool> isRecovering(String userId) async {
+    final row = await (_db.select(
+      _db.syncAccounts,
+    )..where((t) => t.id.equals(_recoveryId))).getSingleOrNull();
+    return row?.userId == userId;
+  }
+
+  Future<void> endRecovery() => (_db.delete(
+    _db.syncAccounts,
+  )..where((t) => t.id.equals(_recoveryId))).go();
 
   Future<String?> coupleId() async => (await _binding())?.coupleId;
 

@@ -812,8 +812,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get emailChanged => 'Emailul a fost schimbat.';
 
   @override
-  String get confirmOtherAddress =>
-      'Cod acceptat. Acum introdu codul trimis pe cealaltă adresă.';
+  String confirmOtherAddress(String email) {
+    return 'Cod acceptat. Acum introdu codul trimis la $email.';
+  }
 
   @override
   String get firstAccountHint =>
@@ -834,7 +835,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get signOutUnsynced =>
-      'Unele modificări de pe acest dispozitiv nu sunt încă în contul tău. Rămân pe dispozitiv și se încarcă atunci când te conectezi din nou cu acest cont.';
+      'Unele modificări de pe acest dispozitiv nu sunt încă în contul tău. Rămân pe acest dispozitiv; deconectarea nu le șterge.';
 
   @override
   String get validationEmail => 'Introdu o adresă de email validă.';
@@ -868,7 +869,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get errorLinkInvalid =>
-      'Linkul sau sesiunea nu mai sunt valabile. Conectează-te din nou sau scrie codul din email.';
+      'Linkul nu mai este valabil. Cere un email nou sau scrie codul din el.';
 
   @override
   String get errorOtherAccount =>

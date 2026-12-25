@@ -14,6 +14,7 @@ namespace {
 constexpr const wchar_t kWindowTitle[] = L"Varvara & Emi";
 constexpr const wchar_t kUrlScheme[] = L"com.lovely.lovelyapp";
 
+#ifndef _DEBUG
 void SetRegistryString(const std::wstring &key, const wchar_t *name,
                        const std::wstring &value) {
   ::RegSetKeyValueW(
@@ -33,6 +34,7 @@ void RegisterUrlScheme() {
   SetRegistryString(key + L"\\shell\\open\\command", nullptr,
                     L"\"" + std::wstring(path) + L"\" \"%1\"");
 }
+#endif
 
 bool ForwardLinkToRunningInstance(const wchar_t *command_line) {
   if (std::wstring(command_line).find(kUrlScheme) == std::wstring::npos) {
@@ -58,7 +60,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (ForwardLinkToRunningInstance(command_line)) {
     return EXIT_SUCCESS;
   }
+#ifndef _DEBUG
   RegisterUrlScheme();
+#endif
 
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.

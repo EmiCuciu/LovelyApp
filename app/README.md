@@ -38,6 +38,10 @@ Release builds get `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the `SUPABASE_PRO
 and `SUPABASE_PROD_ANON_KEY` GitHub Actions secrets, with `APP_ENV=production` (`.github/workflows/release.yml`). PR builds
 pass no backend configuration and run against fakes.
 
+Only `APP_ENV=production` builds use the real local data (`lovely.sqlite`). Every other build keeps its own
+database (`lovely-test.sqlite`) and session, so signing in to TEST cannot bind real memories to a TEST account.
+Data written by test builds made before this change stays in `lovely.sqlite` and shows up in the production build.
+
 When the configuration is missing the app shows a startup screen explaining how
 to inject it instead of crashing. Settings → About shows the environment the
 build uses, with TEST clearly marked. Only the public anon key is read; the

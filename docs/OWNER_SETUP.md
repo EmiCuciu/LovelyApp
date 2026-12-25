@@ -130,7 +130,13 @@ Planul Free nu oferă backupuri descărcabile. Pașii compleți sunt în [`docs/
 6. După configurarea SMTP custom, Supabase permite până la 30 emailuri/oră din dashboard. Verifică domeniul de trimitere, SPF/DKIM și livrarea către ambii parteneri.
 7. Configurează **Site URL** cu URL-ul gratuit al hostului web (fără domeniu plătit în V1); schimbă-l doar dacă ownerul cumpără ulterior un domeniu.
 8. În **Authentication → URL Configuration**, pune `com.lovely.lovelyapp://auth-callback` la **Site URL** și în **Redirect URLs**, pe TEST și PRODUCTION (`docs/DECISIONS.md`, 2026-12-25).
-9. Testează crearea contului cu email + parolă, login-ul cu Google, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
+9. Fă aceleași setări în **ambele** proiecte, TEST și PRODUCTION (aplicația depinde de ele):
+   - **Authentication → Email Templates**: șabloanele *Confirm signup*, *Reset password* și *Change email address* conțin atât `{{ .ConfirmationURL }}`, cât și `{{ .Token }}` (codul care se poate scrie în aplicație).
+   - **Authentication → Providers → Email → Email OTP length**: `8`.
+   - **Authentication → URL Configuration**: `com.lovely.lovelyapp://auth-callback` la **Site URL** și în **Redirect URLs**.
+   - Parola minimă: `10`; confirmarea emailului: activată.
+   Stack-ul local are aceleași valori în `supabase/config.toml` și `supabase/templates/`.
+10. Testează crearea contului cu email + parolă, login-ul cu Google, confirmarea, login/logout și resetarea parolei pentru ambele conturi.
 
 Nu dezactiva confirmarea emailului în producție doar pentru a scurta testarea. Emailul free este best-effort; nu promite livrare garantată.
 
@@ -245,7 +251,7 @@ Workflow-ul se oprește dacă lipsește un secret sau variabila. După fiecare r
 
 Toate comenzile se rulează din directorul `app/`. Dacă buildul nou nu se construiește, nu se instalează sau nu pornește, **nu dezinstala și nu șterge datele aplicației**.
 
-1. Pe același PC care a semnat buildul vechi, construiește din codul actual un APK semnat tot cu cheia de debug: `flutter build apk --debug --dart-define-from-file=env/test.json` (folosește fișierul `env` al buildului vechi).
+1. Pe același PC care a semnat buildul vechi, construiește din codul actual un APK semnat tot cu cheia de debug: `flutter build apk --debug --dart-define-from-file=<fișier>`. `<fișier>` este o copie a fișierului `env` al buildului vechi, cu `"APP_ENV": "production"`: altfel buildul deschide baza de date separată de test și exportul iese gol. Nu te conecta în acest build.
 2. Instalează-l **peste** cel vechi, fără dezinstalare: `adb install -r build/app/outputs/flutter-apk/app-debug.apk`. Dacă instalarea este refuzată, oprește-te și nu dezinstala.
 3. În aplicație apasă **export** și alege în dialog un loc al tău (de exemplu Downloads sau Drive).
 4. Copiază ZIP-ul pe alt dispozitiv (de exemplu PC-ul), deschide-l acolo și verifică jurnalul și fotografiile.
@@ -303,9 +309,9 @@ Pe un PC cu **Smart App Control** activ, installerul nesemnat este blocat fără
 
 - Se instalează doar pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\Varvara & Emi`.
 - Actualizare: rulează installerul nou peste cel vechi. O versiune mai veche este refuzată.
-- Date: baza de date criptată `Documents\lovely.sqlite`; cheia și setările în `%APPDATA%\com.lovely\lovely_app`. Exporturile ZIP sunt în `Documents`.
+- Date: baza de date criptată `Documents\lovely.sqlite` (buildurile de test folosesc separat `Documents\lovely-test.sqlite`); cheia și setările în `%APPDATA%\com.lovely\lovely_app`. Exporturile ZIP sunt în `Documents`.
 - Dezinstalarea **nu** șterge aceste date. Pentru ștergere completă, fă întâi export, apoi șterge manual fișierele de mai sus.
-- Schema URI pentru deep link-uri Auth nu este încă decisă (§4 pasul 8), deci installerul nu înregistrează niciuna.
+- Installerul înregistrează schema `com.lovely.lovelyapp` pentru linkurile din emailurile Auth (`docs/DECISIONS.md`, 2026-12-25); dezinstalarea o șterge.
 
 ### 9.4 Checklist pe un Windows curat
 

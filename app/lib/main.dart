@@ -7,6 +7,7 @@ import 'core/app_env.dart';
 import 'core/photo_picker.dart';
 import 'data/app_state.dart';
 import 'data/auth/auth_controller.dart';
+import 'data/local/bootstrap.dart';
 import 'data/local/database.dart';
 import 'data/local/encryption/cipher_engine.dart';
 import 'data/local/legacy_import.dart';
@@ -32,13 +33,15 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final LocalStore store;
   try {
-    store = await openLocalStore();
+    store = await openLocalStore(name: 'lovely${environment.storageSuffix}');
   } on LocalEncryptionUnavailableException {
     runApp(const StartupErrorApp(home: EncryptionUnavailableScreen()));
     return;
   }
   final database = AppDatabase(store.executor);
-  final initial = await openAppData(database, prefs);
+  final initial = environment.isProduction
+      ? await openAppData(database, prefs)
+      : await ensureAppData(database);
   await MediaLibrary(database).prune();
   runApp(
     ProviderScope(

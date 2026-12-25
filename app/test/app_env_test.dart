@@ -53,6 +53,15 @@ Future<void> _pumpSettings(
 
 void main() {
   group('AppEnvironment', () {
+    test('only production uses the real local data', () {
+      String suffix(String appEnv) =>
+          _env(_testUrl, _testKey, appEnv: appEnv).storageSuffix;
+
+      expect(suffix('production'), '');
+      expect(suffix('test'), '-test');
+      expect(suffix(''), '-test');
+    });
+
     test('is missing when no defines are injected', () {
       final environment = AppEnvironment.fromDefines(url: '', anonKey: '');
 

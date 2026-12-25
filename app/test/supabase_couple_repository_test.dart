@@ -176,6 +176,16 @@ void main() {
       expect(await storage.hasAccessToken(), isFalse);
     });
 
+    test('test and production sessions are kept apart', () async {
+      await SecureSessionStorage(suffix: '-test').persistSession('test');
+      await SecureGotrueAsyncStorage(
+        suffix: '-test',
+      ).setItem(key: 'verifier', value: 'v');
+
+      expect(await SecureSessionStorage().accessToken(), isNull);
+      expect(await SecureGotrueAsyncStorage().getItem(key: 'verifier'), isNull);
+    });
+
     test('stores the PKCE verifier in secure storage', () async {
       final storage = SecureGotrueAsyncStorage();
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_error_messages.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
+import '../data/auth/auth_controller.dart';
 import '../data/models.dart';
 import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
@@ -56,6 +57,7 @@ class MainShell extends ConsumerWidget {
     final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
     final cloudPaused = ref.watch(cloudPausedProvider);
+    final notice = ref.watch(authControllerProvider.select((s) => s.notice));
 
     final wide = isWideLayout(context);
 
@@ -229,6 +231,23 @@ class MainShell extends ConsumerWidget {
                 TextButton(
                   onPressed: () => ref.read(syncEngineProvider)?.retryFailed(),
                   child: Text(l10n.syncRetry),
+                ),
+              ],
+            ),
+          ),
+        if (notice != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 10,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.errorContainer,
+              content: Text(appErrorMessage(notice, l10n)),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      ref.read(authControllerProvider.notifier).clearNotice(),
+                  child: Text(l10n.dismiss),
                 ),
               ],
             ),
