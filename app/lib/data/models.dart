@@ -7,6 +7,15 @@ enum EntryKind { note, capsule, milestone }
 
 enum Visibility { shared, private, sealed, secretCapsule }
 
+extension VisibilityReach on Visibility {
+  int get restriction => switch (this) {
+    Visibility.shared => 0,
+    Visibility.sealed => 1,
+    Visibility.secretCapsule => 2,
+    Visibility.private => 3,
+  };
+}
+
 extension EntryKindX on EntryKind {
   String get name => switch (this) {
     EntryKind.note => 'note',

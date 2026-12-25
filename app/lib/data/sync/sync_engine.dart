@@ -314,8 +314,14 @@ class SyncEngine {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
       if (code == AppErrorCode.revisionConflict) {
-        await _conflicts.keep(operations, now: _clock());
+        await _conflicts.keep(
+          operations,
+          session: session,
+          server: await _serverEntry(latest, session),
+          now: _clock(),
+        );
         _pullRequested = true;
+        _again = true;
         return true;
       }
       _report(error);
@@ -325,6 +331,17 @@ class SyncEngine {
       if (!_disposed) inFlight.value = {...inFlight.value}..remove(key);
     }
     return true;
+  }
+
+  Future<RemoteEntry?> _serverEntry(
+    SyncOperation operation,
+    SyncSession session,
+  ) async {
+    if (operation.entityType != EntriesRepository.entityType) return null;
+    final rows = await _remote
+        .entriesByIds(session, [serverEntityId(operation.entityId, session)])
+        .timeout(config.requestTimeout);
+    return rows.firstOrNull;
   }
 
   Future<bool> _mustWaitForWifi() async =>

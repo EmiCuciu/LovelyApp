@@ -42,6 +42,7 @@ class EntriesRepository {
   static const milestoneEntityType = 'milestone';
   static const expiredPayload = 'expired';
   static const deletedWithPrefix = 'entry:';
+  static const visibilityPrefix = 'visibility:';
 
   /// Every entry, including trashed ones, oldest first.
   Future<List<MemoryEntry>> all() async => [
@@ -125,6 +126,10 @@ class EntriesRepository {
             await _milestoneRow(id) != null &&
             (await _entryRow(id))?.authorId != localProfileId;
         final own = await _isOwnEntry(id);
+        final visibility = (await _entryRow(id))?.visibility;
+        final restricted = visibility != null && visibility.restriction > 0
+            ? '$visibilityPrefix${visibility.name}'
+            : null;
         final photos = await (_db.select(
           _db.mediaAttachments,
         )..where((t) => t.entryId.equals(id))).get();
@@ -143,7 +148,7 @@ class EntriesRepository {
           entityType: entityType,
           entityId: id,
           operation: 'delete',
-          payload: payload,
+          payload: payload ?? restricted,
           now: stamp,
         );
         if (sharedMilestone) {

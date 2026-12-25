@@ -260,6 +260,28 @@ class RemoteEntry {
   final bool? isMilestone;
   final String? serverStamp;
 
+  RemoteEntry restrictedTo(Visibility visibility, String? revealDate) =>
+      RemoteEntry(
+        id: id,
+        authorId: authorId,
+        localDate: localDate,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        kind: kind,
+        visibility: visibility,
+        sealedState: sealedState,
+        revealDate: revealDate,
+        revealedAt: revealedAt,
+        deletedAt: deletedAt,
+        purgedAt: purgedAt,
+        body: body,
+        title: title,
+        recurrence: recurrence,
+        isMilestone: isMilestone,
+        serverStamp: serverStamp,
+        revision: revision,
+      );
+
   String get stamp => serverStamp ?? updatedAt.toUtc().toIso8601String();
 }
 

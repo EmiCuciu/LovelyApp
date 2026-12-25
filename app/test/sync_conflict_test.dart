@@ -50,6 +50,7 @@ class RevisionRemote extends FakeRemote {
           mutation.id,
           body: mutation.body,
           title: mutation.title,
+          visibility: mutation.visibility,
           deletedAt: mutation.deletedAt,
           revision: changed ? revision + 1 : revision,
         );
@@ -110,6 +111,7 @@ class RevisionRemote extends FakeRemote {
     String kind = 'memory',
     DateTime? deletedAt,
     DateTime? purgedAt,
+    Visibility? visibility,
   }) {
     rows[id] = RemoteEntry(
       id: id,
@@ -118,7 +120,9 @@ class RevisionRemote extends FakeRemote {
       createdAt: DateTime.utc(2026, 12, 12),
       updatedAt: _tick(),
       kind: kind,
-      visibility: kind == 'perspective' ? Visibility.sealed : Visibility.shared,
+      visibility:
+          visibility ??
+          (kind == 'perspective' ? Visibility.sealed : Visibility.shared),
       body: purgedAt == null ? body : null,
       title: title,
       deletedAt: deletedAt,
@@ -243,6 +247,51 @@ void main() {
       expect(await second.holds('from first'), isTrue);
     });
   }
+
+  Future<void> makePrivate(Device device, String body) async {
+    final current = (await device.entry())!;
+    await device.entries.save(
+      MemoryEntry.fromJson({
+        ...current.toJson(),
+        'body': body,
+        'visibility': Visibility.private.name,
+      }),
+    );
+  }
+
+  for (final choice in ConflictChoice.values) {
+    test('private survives a conflict resolved with ${choice.name}', () async {
+      await first.write('from first');
+      await makePrivate(second, 'secret');
+      await first.sync();
+      await second.sync();
+
+      expect((await second.entry())!.visibility, Visibility.private);
+      expect((await second.entry())!.body, 'from first');
+      expect(remote.rows[_id]!.visibility, Visibility.private);
+
+      await ConflictResolver(
+        second.db,
+      ).resolve((await second.kept(TextVersionKind.conflict)).single, choice);
+      await second.sync();
+
+      expect(remote.rows[_id]!.visibility, Visibility.private);
+    });
+  }
+
+  test('a refused delete forever comes back as private as it was', () async {
+    await makePrivate(first, 'start');
+    await first.trash();
+    await first.entries.deleteForever(_id);
+    await second.write('edited');
+    await second.sync();
+
+    await first.sync();
+
+    expect((await first.entry())!.visibility, Visibility.private);
+    expect((await first.entry())!.body, 'edited');
+    expect(remote.rows[_id]!.visibility, Visibility.private);
+  });
 
   test('an edit restores what the other device trashed', () async {
     await first.trash();
@@ -424,7 +473,9 @@ void main() {
       operation: 'delete',
     );
 
-    await ConflictKeeper(first.db).keep([purge]);
+    await ConflictKeeper(
+      first.db,
+    ).keep([purge], session: remote.currentSession!);
 
     expect((await queue.pending()).map((op) => op.payload), ['entry:$_other']);
   });
