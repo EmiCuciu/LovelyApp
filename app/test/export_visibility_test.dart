@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/core/app_env.dart';
 import 'package:lovely_app/core/export_content.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/database.dart';
@@ -118,4 +120,68 @@ void main() {
       }
     }
   });
+
+  test('data.json matches the documented schema and leaks no reference', () {
+    final data = AppData(
+      entries: [
+        _entry('their-shared'),
+        _entry('my-milestone', kind: EntryKind.milestone),
+      ],
+      profiles: const [Profile(id: localProfileId)],
+      anniversaryDate: '2024-05-01',
+      openedCapsules: const ['their-shared', 'hidden-capsule'],
+      covers: const {'2026-12-02': 'media:hidden-photo'},
+    );
+    final schema = jsonDecode(
+      File('../docs/export-data.schema.json').readAsStringSync(),
+    );
+
+    final text = buildExportData(data);
+
+    expect(_violations(jsonDecode(text), schema, r'$'), isEmpty);
+    expect(text, isNot(contains('hidden-')));
+  });
+
+  test('the manifest version follows pubspec.yaml', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('version: $appVersion'),
+    );
+  });
+}
+
+List<String> _violations(
+  Object? value,
+  Map<String, dynamic> schema,
+  String at,
+) {
+  final types = [schema['type']].expand((type) => type is List ? type : [type]);
+  final actual = switch (value) {
+    null => 'null',
+    bool() => 'boolean',
+    int() => 'integer',
+    String() => 'string',
+    List() => 'array',
+    Map() => 'object',
+    _ => 'unknown',
+  };
+  if (!types.contains(actual)) return ['$at is $actual'];
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (schema['items'] case final Map<String, dynamic> items)
+          ..._violations(item, items, '$at[]'),
+    ];
+  }
+  if (value is! Map) return const [];
+  final properties = schema['properties'] as Map<String, dynamic>;
+  return [
+    for (final key in schema['required'] as List)
+      if (!value.containsKey(key)) '$at.$key is absent',
+    for (final MapEntry(:key, value: child) in value.entries)
+      if (properties[key] case final Map<String, dynamic> property)
+        ..._violations(child, property, '$at.$key')
+      else
+        '$at.$key is undocumented',
+  ];
 }

@@ -212,6 +212,7 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 
 ## 2026-12-24 — Photo pipeline (#22)
 
+- **Export layout (#31):** `data.json` (schema in `docs/export-data.schema.json`), `journal.md`, `media/<day>/`, `unattached/` and `manifest.json`. Cloud-only photos are downloaded as the display derivative (the cached thumbnail when offline). A cancelled or failed export leaves no file; downloads already made stay in the 200 MB cache, so a retry reuses them.
 - **Originals stay on the device and in the export.** Only two JPEG derivatives are uploaded: display (long edge 1600 px) and thumbnail (320 px), together under 600 KB. On the 1 GB Free quota that is at least 1,700 photos instead of a few hundred originals. A reinstall or a second device gets the display version; the original has to be kept in an export or the phone gallery. This narrows APP_DESIGN.md §14 ("keep original photographs") to the local device.
 - **Measured size:** a synthetic 2400×1800 photo with gradients and grain stays under the 600 KB budget (`app/test/media_pipeline_test.dart`); quality steps down from 82 towards 50 until it fits. Real camera photos still have to be measured on a device.
 - **Location:** derivatives are encoded from raw pixels, so no EXIF (GPS included) is uploaded. `taken_at` is read on the device and sent as a column. Originals keep their EXIF locally and in the export.

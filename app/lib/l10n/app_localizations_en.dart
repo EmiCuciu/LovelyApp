@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoData => 'Demo data';
 
   @override
-  String get exportDemo => 'Export demo ZIP';
+  String get exportDemo => 'Export ZIP';
 
   @override
   String get resetDemo => 'Reset local demo';
@@ -454,6 +454,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get originalsStayOnDevice =>
       'Originals stay on this device; only a smaller copy is uploaded.';
+
+  @override
+  String exportProgress(int done, int total) {
+    return 'Photos packed: $done of $total';
+  }
+
+  @override
+  String lastExport(String date) {
+    return 'Last export: $date';
+  }
+
+  @override
+  String get neverExported => 'Not exported yet';
 
   @override
   String exportMissingPhotos(int count) {

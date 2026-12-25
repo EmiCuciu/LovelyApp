@@ -689,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportDemo.
   ///
   /// In en, this message translates to:
-  /// **'Export demo ZIP'**
+  /// **'Export ZIP'**
   String get exportDemo;
 
   /// No description provided for @resetDemo.
@@ -907,6 +907,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Originals stay on this device; only a smaller copy is uploaded.'**
   String get originalsStayOnDevice;
+
+  /// No description provided for @exportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos packed: {done} of {total}'**
+  String exportProgress(int done, int total);
+
+  /// No description provided for @lastExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last export: {date}'**
+  String lastExport(String date);
+
+  /// No description provided for @neverExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not exported yet'**
+  String get neverExported;
 
   /// No description provided for @exportMissingPhotos.
   ///

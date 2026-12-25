@@ -562,8 +562,44 @@ void main() {
       ExportMedia(load: library.exportBytes),
     ).toList();
 
-    expect(files.single.name, 'media/2026-12-12-$_entryId-$id.jpg');
-    expect(files.single.content, source);
+    expect(files.map((file) => file.name), [
+      'media/2026-12-12/$_entryId-$id.jpg',
+      'manifest.json',
+    ]);
+    expect(files.first.content, source);
+  });
+
+  test('a cancelled export stops and a retry packs every photo', () async {
+    final id = await addPhoto();
+    final data = AppData(
+      entries: [
+        _entry(photos: [mediaRef(id), mediaRef('gone')]),
+      ],
+    );
+    var cancelled = false;
+    final progress = <(int, int)>[];
+
+    await expectLater(
+      buildMediaFiles(
+        data,
+        ExportMedia(
+          load: library.exportBytes,
+          onProgress: (done, total) {
+            progress.add((done, total));
+            cancelled = true;
+          },
+          isCancelled: () => cancelled,
+        ),
+      ).toList(),
+      throwsA(isA<ExportCancelled>()),
+    );
+    final retried = await buildMediaFiles(
+      data,
+      ExportMedia(load: library.exportBytes),
+    ).toList();
+
+    expect(progress, [(0, 2)]);
+    expect(retried.first.content, source);
   });
 
   test('a missing photo is listed and does not stop the export', () async {
@@ -582,12 +618,12 @@ void main() {
 
     expect(missing, 1);
     expect(files.map((file) => file.name), [
-      'media/2026-12-12-$_entryId-$id.jpg',
+      'media/2026-12-12/$_entryId-$id.jpg',
       'manifest.json',
     ]);
     expect(
       utf8.decode(files.last.content),
-      contains('media/2026-12-12-$_entryId-gone'),
+      contains('media/2026-12-12/$_entryId-gone'),
     );
   });
 
@@ -654,7 +690,7 @@ void main() {
           unattached: await library.unattachedRefs(),
         ),
       ).toList();
-      expect(files.single.name, 'unattached/$id.jpg');
+      expect(files.first.name, 'unattached/$id.jpg');
     }
 
     test('are detached when the entry is hidden', () async {

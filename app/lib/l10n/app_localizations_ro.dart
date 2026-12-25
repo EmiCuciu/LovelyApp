@@ -338,7 +338,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get demoData => 'Date demo';
 
   @override
-  String get exportDemo => 'Exportă ZIP demo';
+  String get exportDemo => 'Exportă ZIP';
 
   @override
   String get resetDemo => 'Resetează demo';
@@ -459,6 +459,19 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get originalsStayOnDevice =>
       'Originalele rămân pe acest dispozitiv; se încarcă doar o copie mai mică.';
+
+  @override
+  String exportProgress(int done, int total) {
+    return 'Fotografii adăugate: $done din $total';
+  }
+
+  @override
+  String lastExport(String date) {
+    return 'Ultimul export: $date';
+  }
+
+  @override
+  String get neverExported => 'Încă niciun export';
 
   @override
   String exportMissingPhotos(int count) {
