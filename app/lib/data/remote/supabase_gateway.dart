@@ -132,6 +132,25 @@ class SupabaseGateway {
     return await query.order('id', ascending: true).limit(limit);
   }
 
+  Future<List<Map<String, dynamic>>> dayCoverRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async {
+    var query = _client
+        .from('day_pages')
+        .select('id, local_date, cover_media_id')
+        .eq('couple_id', coupleId)
+        .not('cover_media_id', 'is', null);
+    if (afterId != null) query = query.gt('id', afterId);
+    return await query.order('id', ascending: true).limit(limit);
+  }
+
+  Future<void> updateDayCover(String dayId, String mediaId) => _client
+      .from('day_pages')
+      .update({'cover_media_id': mediaId})
+      .eq('id', dayId);
+
   Future<void> uploadObject(String path, Uint8List bytes) async {
     try {
       await _client.storage

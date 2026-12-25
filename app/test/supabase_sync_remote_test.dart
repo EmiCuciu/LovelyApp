@@ -73,8 +73,21 @@ class _FakeGateway extends SupabaseGateway {
   Future<Object?> rpc(String name, {Map<String, dynamic>? params}) async {
     if (failure case final error?) throw error;
     calls.add((name, params));
-    return null;
+    return name == 'ensure_day_page' ? 'day-1' : null;
   }
+
+  @override
+  Future<void> updateDayCover(String dayId, String mediaId) async =>
+      calls.add(('cover $dayId $mediaId', null));
+
+  @override
+  Future<List<Map<String, dynamic>>> dayCoverRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async => [
+    {'id': 'day-1', 'local_date': '2026-12-12', 'cover_media_id': 'photo-1'},
+  ];
 
   @override
   Future<void> updateProfile(
@@ -158,6 +171,25 @@ void main() {
   setUp(() {
     gateway = _FakeGateway();
     remote = SupabaseSyncRemote(gateway);
+  });
+
+  test('a day header photo is set on the ensured day page', () async {
+    const session = SyncSession(userId: testUserId, coupleId: testCoupleId);
+
+    await remote.push(
+      const DayCoverUpsert('2026-12-12', mediaId: 'photo-1'),
+      session,
+    );
+    final covers = await remote.dayCovers(session, null, 10);
+
+    expect(gateway.calls.first.$1, 'ensure_day_page');
+    expect(gateway.calls.first.$2, {
+      'p_couple_id': testCoupleId,
+      'p_local_date': '2026-12-12',
+    });
+    expect(gateway.calls.last.$1, 'cover day-1 photo-1');
+    expect(covers.single.localDate, '2026-12-12');
+    expect(covers.single.mediaId, 'photo-1');
   });
 
   test('a session needs a signed-in user in a couple', () async {

@@ -38,7 +38,17 @@ class FakeRemote implements SyncRemote {
   final remoteMedia = <String, RemoteMedia>{};
   final objects = <String, Uint8List>{};
   final downloads = <String>[];
+  final remoteCovers = <String, RemoteDayCover>{};
   final cursors = <RemoteCursor?>[];
+
+  void _storeCover(PushMutation mutation) {
+    if (mutation is! DayCoverUpsert) return;
+    remoteCovers[mutation.id] = RemoteDayCover(
+      id: mutation.id,
+      localDate: mutation.id,
+      mediaId: mutation.mediaId,
+    );
+  }
 
   void _storeMedia(PushMutation mutation, SyncSession session) {
     if (mutation is MediaDelete) {
@@ -152,6 +162,17 @@ class FakeRemote implements SyncRemote {
       .toList();
 
   @override
+  Future<List<RemoteDayCover>> dayCovers(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteCovers.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
+
+  @override
   Future<Uint8List> download(String path) async {
     downloads.add(path);
     return objects[path]!;
@@ -181,6 +202,7 @@ class FakeRemote implements SyncRemote {
       await before?.call(mutation);
       server[mutation.id] = mutation;
       _storeMedia(mutation, session);
+      _storeCover(mutation);
       await after?.call(mutation);
     } finally {
       active--;

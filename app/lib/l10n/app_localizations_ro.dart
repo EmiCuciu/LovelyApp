@@ -27,7 +27,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get navUs => 'Noi';
 
   @override
-  String get addMemory => '+ Adaugă amintire';
+  String get addMemory => 'Adaugă amintire';
 
   @override
   String get today => 'Azi';
@@ -390,7 +390,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get yourPlace => 'Locul tău';
 
   @override
-  String get photoOnly => 'Fotografie salvată pe acest dispozitiv.';
+  String get discreetSubtitle => 'Ascunde textul și fotografiile amintirilor.';
 
   @override
   String get demoMemory => 'Amintire demo';

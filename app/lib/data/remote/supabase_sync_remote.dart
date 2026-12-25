@@ -97,6 +97,15 @@ class SupabaseSyncRemote implements SyncRemote {
                   : 'purge_milestone',
               params: {'p_id': mutation.id},
             );
+          case DayCoverUpsert():
+            final dayId = await _gateway.rpc(
+              'ensure_day_page',
+              params: {
+                'p_couple_id': session.coupleId,
+                'p_local_date': mutation.id,
+              },
+            );
+            await _gateway.updateDayCover(dayId! as String, mutation.mediaId);
           case CoupleUpsert():
             await _gateway.updateCouple(mutation.id, {
               'anniversary_date': mutation.anniversaryDate,
@@ -180,6 +189,27 @@ class SupabaseSyncRemote implements SyncRemote {
           description: row['description'] as String,
           position: row['position'] as int,
           byteSize: row['byte_size'] as int,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<RemoteDayCover>> dayCovers(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.dayCoverRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        RemoteDayCover(
+          id: row['id'] as String,
+          localDate: row['local_date'] as String,
+          mediaId: row['cover_media_id'] as String,
         ),
     ];
   });

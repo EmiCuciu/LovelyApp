@@ -158,7 +158,7 @@ void main() {
       tester,
       find.descendant(
         of: find.byType(DayDetail),
-        matching: find.text('+ Add memory'),
+        matching: find.text('Add memory'),
       ),
     );
     for (final kind in const ['Time capsule', 'Milestone', 'Note']) {
@@ -258,7 +258,7 @@ void main() {
       tester,
       find.descendant(
         of: find.byType(DayDetail),
-        matching: find.text('+ Add memory'),
+        matching: find.text('Add memory'),
       ),
     );
     expect(find.widgetWithText(TextField, 'My capsule'), findsOneWidget);
