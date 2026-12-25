@@ -33,7 +33,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final LocalStore store;
   try {
-    store = await openLocalStore(name: 'lovely${environment.storageSuffix}');
+    store = await openLocalStore(suffix: environment.storageSuffix);
   } on LocalEncryptionUnavailableException {
     runApp(const StartupErrorApp(home: EncryptionUnavailableScreen()));
     return;

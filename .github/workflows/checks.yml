@@ -73,7 +73,7 @@ jobs:
           $arguments = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           $install = $arguments + "/DIR=$target"
           $documents = [Environment]::GetFolderPath('MyDocuments')
-          $data = (Join-Path $documents 'lovely.sqlite'), (Join-Path $env:APPDATA 'com.lovely\lovely_app\flutter_secure_storage.dat')
+          $data = (Join-Path $documents 'lovely-test.sqlite'), (Join-Path $env:APPDATA 'com.lovely\lovely_app\flutter_secure_storage.dat')
           function Get-ExitCode($path, $options) {
             (Start-Process $path -ArgumentList $options -PassThru -Wait).ExitCode
           }
@@ -100,7 +100,7 @@ jobs:
           Invoke-Silently $newer $install
           if ((Get-DataHashes) -ne $before) { throw 'Updating changed the database or the key' }
           Start-InstalledApp
-          if (Get-ChildItem $documents -Filter 'lovely.sqlite.keylost-*') { throw 'The updated app lost the database key' }
+          if (Get-ChildItem $documents -Filter 'lovely-test.sqlite.keylost-*') { throw 'The updated app lost the database key' }
           if ((Get-ExitCode $older $install) -eq 0) { throw 'The downgrade was not refused' }
           $before = Get-DataHashes
           Invoke-Silently (Join-Path $target 'unins000.exe') $arguments

@@ -17,6 +17,7 @@ import 'package:lovely_app/data/repositories/media_repository.dart';
 import 'package:lovely_app/data/repositories/milestones_repository.dart';
 import 'package:lovely_app/data/repositories/settings_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'test_support.dart';
@@ -949,6 +950,25 @@ void main() {
       columns.map((column) => column.read<String>('name')),
       contains('was_pushed'),
     );
+  });
+
+  test('an interrupted recovery row does not hide the owner', () async {
+    final db = await openMemoryDatabase();
+    final entries = EntriesRepository(db);
+    await SyncAccount(db).claimUser('owner');
+    await SyncAccount(db).startRecovery('owner');
+    await entries.save(
+      MemoryEntry(
+        id: 'note-1',
+        day: '2026-12-12',
+        authorId: 'owner',
+        createdAt: DateTime.utc(2026, 12, 12),
+      ),
+    );
+
+    await entries.deleteForever('note-1');
+
+    expect(await entries.all(), isEmpty);
   });
 
   test('a version 6 outbox keeps its rows and gains its account', () async {

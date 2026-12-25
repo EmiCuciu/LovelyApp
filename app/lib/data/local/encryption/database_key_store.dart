@@ -19,18 +19,22 @@ class SecureDatabaseKeyStore implements DatabaseKeyStore {
     FlutterSecureStorage storage = const FlutterSecureStorage(
       aOptions: AndroidOptions(resetOnError: false),
     ),
+    this.suffix = '',
   }) : _storage = storage;
 
   static const storageKey = 'lovely_local_database_key_v1';
 
   final FlutterSecureStorage _storage;
+  final String suffix;
+
+  String get _key => '$storageKey$suffix';
 
   @override
-  Future<String?> read() => _storage.read(key: storageKey);
+  Future<String?> read() => _storage.read(key: _key);
 
   @override
-  Future<void> write(String key) => _storage.write(key: storageKey, value: key);
+  Future<void> write(String key) => _storage.write(key: _key, value: key);
 
   @override
-  Future<void> delete() => _storage.delete(key: storageKey);
+  Future<void> delete() => _storage.delete(key: _key);
 }

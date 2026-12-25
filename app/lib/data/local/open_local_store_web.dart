@@ -8,9 +8,9 @@ import 'local_store.dart';
 /// The web build reads `web/sqlite3.wasm` and `web/drift_worker.js` (see
 /// `docs/DECISIONS.md`). It is not encrypted: the browser sandbox is the
 /// boundary and the web target is only a smoke-test and export surface.
-Future<LocalStore> openLocalStore({String name = 'lovely'}) async {
+Future<LocalStore> openLocalStore({String suffix = ''}) async {
   final result = await WasmDatabase.open(
-    databaseName: name,
+    databaseName: 'lovely$suffix',
     sqlite3Uri: Uri.parse('sqlite3.wasm'),
     driftWorkerUri: Uri.parse('drift_worker.js'),
   );

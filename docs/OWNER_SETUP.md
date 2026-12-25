@@ -310,7 +310,7 @@ Pe un PC cu **Smart App Control** activ, installerul nesemnat este blocat fără
 - Se instalează doar pentru utilizatorul curent, fără drepturi de administrator, în `%LOCALAPPDATA%\Programs\Varvara & Emi`.
 - Actualizare: rulează installerul nou peste cel vechi. O versiune mai veche este refuzată.
 - Date: baza de date criptată `Documents\lovely.sqlite` (buildurile de test folosesc separat `Documents\lovely-test.sqlite`); cheia și setările în `%APPDATA%\com.lovely\lovely_app`. Exporturile ZIP sunt în `Documents`.
-- Dezinstalarea **nu** șterge aceste date. Pentru ștergere completă, fă întâi export, apoi șterge manual fișierele de mai sus.
+- Dezinstalarea **nu** șterge aceste date. Pentru ștergere completă, fă întâi export, apoi șterge manual fișierele de mai sus, inclusiv baza de date de test `Documents\lovely-test.sqlite` și orice `Documents\lovely*.sqlite.keylost-*`.
 - Installerul înregistrează schema `com.lovely.lovelyapp` pentru linkurile din emailurile Auth (`docs/DECISIONS.md`, 2026-12-25); dezinstalarea o șterge.
 
 ### 9.4 Checklist pe un Windows curat
