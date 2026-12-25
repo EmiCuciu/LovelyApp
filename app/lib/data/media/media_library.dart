@@ -191,7 +191,8 @@ class MediaLibrary {
 
   Future<void> clearCache() => _db.customUpdate(
     'DELETE FROM media_blobs WHERE variant != ? AND media_id IN '
-    '(SELECT id FROM media_attachments WHERE storage_path IS NOT NULL)',
+    '(SELECT id FROM media_attachments WHERE storage_path IS NOT NULL) '
+    'AND EXISTS (SELECT 1 FROM sync_accounts WHERE couple_id IS NOT NULL)',
     variables: [Variable.withString(MediaVariant.original.name)],
     updates: {_db.mediaBlobs},
   );

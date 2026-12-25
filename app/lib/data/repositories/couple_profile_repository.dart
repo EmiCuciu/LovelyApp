@@ -18,21 +18,46 @@ class CoupleProfileRepository {
 
   Future<String?> timezone() async => (await _row())?.timezone;
 
-  Future<void> saveAnniversaryDate(String? date, {DateTime? now}) async {
+  Future<String?> name() async => (await _row())?.name;
+
+  Future<void> saveAnniversaryDate(String? date, {DateTime? now}) =>
+      _save(CouplesCompanion(anniversaryDate: Value(date)), now);
+
+  Future<void> saveDetails({String? name, String? timezone, DateTime? now}) =>
+      _save(
+        CouplesCompanion(
+          name: Value.absentIfNull(name),
+          timezone: Value.absentIfNull(timezone),
+        ),
+        now,
+      );
+
+  Future<void> forgetDetails() =>
+      (_db.update(_db.couples)..where((t) => t.id.equals(localCoupleId))).write(
+        const CouplesCompanion(
+          name: Value(null),
+          timezone: Value('UTC'),
+          syncState: Value(SyncStates.local),
+        ),
+      );
+
+  Future<void> _save(CouplesCompanion changes, DateTime? now) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       final existing = await _row();
       await _db
           .into(_db.couples)
           .insertOnConflictUpdate(
-            CouplesCompanion.insert(
-              id: localCoupleId,
-              createdAt: existing?.createdAt ?? stamp,
-              updatedAt: stamp,
+            changes.copyWith(
+              id: const Value(localCoupleId),
+              createdAt: Value(existing?.createdAt ?? stamp),
+              updatedAt: Value(stamp),
               revision: Value((existing?.revision ?? 0) + 1),
               syncState: const Value(SyncStates.pending),
-              name: Value(existing?.name),
-              anniversaryDate: Value(date),
+              name: changes.name.present ? changes.name : Value(existing?.name),
+              anniversaryDate: changes.anniversaryDate.present
+                  ? changes.anniversaryDate
+                  : Value(existing?.anniversaryDate),
             ),
           );
       await _sync.enqueue(

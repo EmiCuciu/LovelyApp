@@ -7,6 +7,7 @@ import '../../core/app_error.dart';
 import '../../core/auth_config.dart';
 import '../app_state.dart';
 import '../media/media_providers.dart';
+import '../remote/supabase_couple_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/couple_profile_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -127,6 +128,25 @@ class AuthController extends Notifier<AuthStatus> {
     await _account.claim(SyncSession(userId: user.id, coupleId: coupleId));
     final couple = await _linkOf(coupleId);
     if (ref.mounted) state = state.copyWith(couple: couple);
+  }
+
+  Future<void> leaveCouple() async {
+    final coupleId = await _account.coupleId();
+    if (coupleId == null) throw const AppException(AppErrorCode.notAMember);
+    await ref.read(coupleRepositoryProvider).leaveCouple(coupleId);
+    final appData = ref.read(appDataProvider.notifier);
+    await appData.pendingWrites;
+    final database = ref.read(databaseProvider);
+    await database.transaction(() async {
+      await SyncQueueRepository(
+        database,
+      ).discard(CoupleProfileRepository.entityType);
+      await CoupleProfileRepository(database).forgetDetails();
+      await _account.forgetCouple();
+    });
+    await appData.reload();
+    if (!ref.mounted) return;
+    state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
   }
 
   Future<void> confirmCouple({required bool uploadLocal}) async {

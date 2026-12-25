@@ -51,7 +51,7 @@ class ProfilesRepository {
               revision: Value(revision),
               syncState: const Value(SyncStates.pending),
               displayName: Value(profile.displayName),
-              avatarMediaId: Value(profile.avatarMediaId),
+              avatarMediaId: Value(profile.avatar),
               locale: Value(profile.locale),
             ),
           );
@@ -214,7 +214,7 @@ class ProfilesRepository {
   Profile _toModel(ProfileRow row) => Profile(
     id: row.id,
     displayName: row.displayName,
-    avatarMediaId: row.avatarMediaId,
+    avatar: row.avatarMediaId,
     locale: row.locale,
   );
 }

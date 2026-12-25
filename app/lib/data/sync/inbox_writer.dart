@@ -149,7 +149,8 @@ class InboxWriter {
           if (queued.contains(id)) continue;
           final existing = await _profile(id);
           if (existing?.displayName == profile.displayName &&
-              existing?.locale == profile.locale) {
+              existing?.locale == profile.locale &&
+              existing?.avatarMediaId == profile.avatar) {
             continue;
           }
           final stamp = _clock().toUtc();
@@ -163,6 +164,7 @@ class InboxWriter {
                   syncState: const Value(SyncStates.synced),
                   displayName: Value(profile.displayName),
                   locale: Value(profile.locale),
+                  avatarMediaId: Value(profile.avatar),
                 ),
               );
           changed = true;
