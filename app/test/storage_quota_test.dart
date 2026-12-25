@@ -1,3 +1,6 @@
+import 'package:drift/drift.dart'
+    show QueryExecutor, QueryInterceptor, ApplyInterceptor;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +29,31 @@ Future<void> _addPhotos(AppDatabase db) async {
   }
 }
 
+class _TextNumbers extends QueryInterceptor {
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async => [
+    for (final row in await executor.runSelect(statement, args))
+      {for (final entry in row.entries) entry.key: '${entry.value}'},
+  ];
+}
+
 void main() {
+  test('reads numbers the encrypted database returns as text', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory().interceptWith(_TextNumbers()),
+    );
+    addTearDown(db.close);
+
+    final usage = await StorageUsageRepository(db).read();
+
+    expect(usage.localBytes, greaterThan(0));
+    expect(usage.uploadedBytes, 0);
+  });
+
   test('levels follow the warning and limit thresholds', () {
     const quota = StorageQuota(limitBytes: 100, warningBytes: 80);
 
