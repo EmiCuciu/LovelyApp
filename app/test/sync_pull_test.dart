@@ -487,7 +487,7 @@ void main() {
       );
     });
 
-    test('a partner trash keeps the real title', () async {
+    test('a partner trash or hide leaves no title behind', () async {
       remote.remoteMilestones[_first] = _milestone(_first);
       final engine = engineFor(db);
       await engine.pull();
@@ -497,7 +497,15 @@ void main() {
       await engine.pull();
 
       final row = (await stored())!;
-      expect((row.title, row.deletedAt), ('Renamed', _now));
+      expect((row.title, row.deletedAt), ('', _now));
+      expect(
+        (await db.select(db.textVersions).get()).map((v) => v.title),
+        isNot(contains('Renamed')),
+      );
+
+      remote.remoteMilestones[_first] = _milestone(_first);
+      await engine.pull();
+      expect((await stored())!.title, 'Renamed');
 
       remote.remoteMilestones[_first] = _milestone(
         _first,

@@ -230,7 +230,7 @@ class InboxWriter {
     final deletedAt = remote.deletedAt;
     if (deletedAt != null && (own || existing == null)) return false;
 
-    final title = deletedAt == null ? remote.title : existing!.title;
+    final title = remote.title;
     if (existing != null &&
         existing.title == title &&
         existing.localDate == remote.localDate &&
@@ -239,7 +239,10 @@ class InboxWriter {
             deletedAt?.millisecondsSinceEpoch) {
       return false;
     }
-    if (existing != null && existing.title != title) {
+    if (existing != null &&
+        deletedAt == null &&
+        existing.title.isNotEmpty &&
+        existing.title != title) {
       await _versions.add(
         TextVersionKind.history,
         entityType: EntriesRepository.milestoneEntityType,
