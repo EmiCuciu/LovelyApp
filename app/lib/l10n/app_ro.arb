@@ -293,5 +293,9 @@
   "validationPasswordLength": "Folosește cel puțin {count} caractere.",
   "@validationPasswordLength": {"placeholders": {"count": {"type": "int"}}},
   "validationCode": "Introdu codul de {count} cifre.",
-  "@validationCode": {"placeholders": {"count": {"type": "int"}}}
+  "@validationCode": {"placeholders": {"count": {"type": "int"}}},
+  "previousPhoto": "Fotografia anterioară",
+  "nextPhoto": "Fotografia următoare",
+  "useAsHeader": "Folosește ca imagine principală",
+  "headerPhoto": "Imagine principală"
 }

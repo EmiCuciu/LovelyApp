@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -32,6 +33,7 @@ Future<AppData?> loadAppData(AppDatabase db) async {
     openedCapsules: opened,
     anniversaryDate: await CoupleProfileRepository(db).anniversaryDate(),
     coupleTimezone: await CoupleProfileRepository(db).timezone(),
+    covers: await DayPagesRepository(db).covers(),
   );
   return settings == null ? data : data.withSettings(settings);
 }

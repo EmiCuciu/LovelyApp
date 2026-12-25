@@ -10,6 +10,7 @@ import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
 import 'repositories/couple_profile_repository.dart';
+import 'repositories/day_pages_repository.dart';
 import 'repositories/entries_repository.dart';
 import 'repositories/profiles_repository.dart';
 import 'repositories/settings_repository.dart';
@@ -162,6 +163,30 @@ final dayEntriesProvider = Provider.autoDispose
       (ref, day) =>
           ref.watch(liveEntriesProvider).where((e) => e.day == day).toList(),
     );
+typedef DayPhoto = ({String? data, String? url});
+
+final dayPhotosProvider = Provider.autoDispose.family<List<DayPhoto>, String>((
+  ref,
+  day,
+) {
+  final access = ref.watch(entryAccessProvider);
+  return [
+    for (final entry in ref.watch(dayEntriesProvider(day)))
+      if (access(entry) == MemoryAccess.readable) ...[
+        for (final photo in entry.photos) (data: photo, url: null),
+        for (final url in entry.photoUrls) (data: null, url: url),
+      ],
+  ];
+});
+final dayCoverProvider = Provider.autoDispose.family<DayPhoto?, String>((
+  ref,
+  day,
+) {
+  final photos = ref.watch(dayPhotosProvider(day));
+  final cover = ref.watch(appDataProvider.select((data) => data.covers[day]));
+  return photos.where((p) => (p.data ?? p.url) == cover).firstOrNull ??
+      photos.firstOrNull;
+});
 final dayCapsuleProvider = Provider.autoDispose.family<MemoryEntry?, String>((
   ref,
   day,
@@ -326,6 +351,11 @@ class AppDataNotifier extends Notifier<AppData> {
       () =>
           _entries.purgeTrash(now.subtract(trashRetention), unsyncedOnly: true),
     );
+  }
+
+  void setDayCover(String day, String photo) {
+    _set(state.copyWith(covers: {...state.covers, day: photo}));
+    _schedule(() => DayPagesRepository(_db).setCover(day, photo));
   }
 
   void addEntry(MemoryEntry entry) {

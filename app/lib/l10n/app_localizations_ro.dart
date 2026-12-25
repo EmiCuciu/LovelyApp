@@ -948,4 +948,16 @@ class AppLocalizationsRo extends AppLocalizations {
   String validationCode(int count) {
     return 'Introdu codul de $count cifre.';
   }
+
+  @override
+  String get previousPhoto => 'Fotografia anterioară';
+
+  @override
+  String get nextPhoto => 'Fotografia următoare';
+
+  @override
+  String get useAsHeader => 'Folosește ca imagine principală';
+
+  @override
+  String get headerPhoto => 'Imagine principală';
 }

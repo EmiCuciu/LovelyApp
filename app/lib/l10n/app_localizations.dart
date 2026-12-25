@@ -1765,6 +1765,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the {count}-digit code.'**
   String validationCode(int count);
+
+  /// No description provided for @previousPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get previousPhoto;
+
+  /// No description provided for @nextPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get nextPhoto;
+
+  /// No description provided for @useAsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as header'**
+  String get useAsHeader;
+
+  /// No description provided for @headerPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Header photo'**
+  String get headerPhoto;
 }
 
 class _AppLocalizationsDelegate

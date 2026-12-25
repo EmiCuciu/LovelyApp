@@ -937,4 +937,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String validationCode(int count) {
     return 'Enter the $count-digit code.';
   }
+
+  @override
+  String get previousPhoto => 'Previous photo';
+
+  @override
+  String get nextPhoto => 'Next photo';
+
+  @override
+  String get useAsHeader => 'Use as header';
+
+  @override
+  String get headerPhoto => 'Header photo';
 }
