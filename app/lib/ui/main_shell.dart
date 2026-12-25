@@ -13,6 +13,7 @@ import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
 import 'calendar_screen.dart';
 import 'memories_screen.dart';
+import 'text_versions_screen.dart';
 import 'widgets.dart';
 
 class MainShell extends ConsumerWidget {
@@ -53,6 +54,13 @@ class MainShell extends ConsumerWidget {
     ];
     final data = ref.watch(appDataProvider);
     final reminder = ref.watch(inAppReminderProvider);
+    final needsReview = ref.watch(
+      textVersionsProvider.select(
+        (versions) =>
+            versions.value?.any((version) => version.kind != 'history') ??
+            false,
+      ),
+    );
     final keyLost = ref.watch(keyLossNoticeProvider);
     final syncFailure = ref.watch(syncOverviewProvider).value?.failure;
 
@@ -252,6 +260,22 @@ class MainShell extends ConsumerWidget {
               ],
             ),
           ),
+        if (needsReview && path != '/versions')
+          Positioned(
+            bottom: MediaQuery.paddingOf(context).bottom + 160,
+            left: MediaQuery.paddingOf(context).left + 14,
+            right: MediaQuery.paddingOf(context).right + 14,
+            child: MaterialBanner(
+              backgroundColor: scheme.surfaceContainerHigh,
+              content: Text(l10n.conflictBanner),
+              actions: [
+                TextButton(
+                  onPressed: () => context.go('/versions'),
+                  child: Text(l10n.conflictReview),
+                ),
+              ],
+            ),
+          ),
         if (keyLost)
           Positioned(
             bottom: MediaQuery.paddingOf(context).bottom + 90,
@@ -282,7 +306,8 @@ class MainShell extends ConsumerWidget {
   }
 }
 
-String _parentPath(String path) => path == '/trash' ? '/us' : '/';
+String _parentPath(String path) =>
+    path == '/trash' || path == '/versions' ? '/us' : '/';
 
 /// Makes the system back button mirror the in-app arrows, and leaves the app
 /// only after two consecutive presses on the home page.

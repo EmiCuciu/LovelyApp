@@ -10,6 +10,7 @@ import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
 import '../repositories/sync_remote.dart';
+import '../repositories/text_versions_repository.dart';
 import 'outbox_reader.dart';
 
 class InboxResult {
@@ -26,7 +27,10 @@ class InboxWriter {
   InboxWriter(this._db, {DateTime Function() clock = DateTime.now})
     : _clock = clock,
       _days = DayPagesRepository(_db),
-      _entries = EntriesRepository(_db);
+      _entries = EntriesRepository(_db),
+      _versions = TextVersionsRepository(_db);
+
+  final TextVersionsRepository _versions;
 
   final AppDatabase _db;
   final DateTime Function() _clock;
@@ -208,6 +212,11 @@ class InboxWriter {
       await (_db.delete(_db.milestones)..where((t) => t.id.equals(id))).go();
       return true;
     }
+    await _versions.setRevision(
+      EntriesRepository.milestoneEntityType,
+      id,
+      remote.revision,
+    );
     final entry = await (_db.select(
       _db.memoryEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -223,6 +232,24 @@ class InboxWriter {
         existing.deletedAt?.millisecondsSinceEpoch ==
             deletedAt?.millisecondsSinceEpoch) {
       return false;
+    }
+    if (existing != null && existing.title != title) {
+      await _versions.add(
+        TextVersionKind.history,
+        entityType: EntriesRepository.milestoneEntityType,
+        entityId: id,
+        title: existing.title,
+        now: _clock(),
+      );
+    }
+    if (existing?.deletedAt != null && deletedAt == null) {
+      await _versions.add(
+        TextVersionKind.notice,
+        entityType: EntriesRepository.milestoneEntityType,
+        entityId: id,
+        title: title,
+        now: _clock(),
+      );
     }
     await _db
         .into(_db.milestones)
@@ -400,6 +427,11 @@ class InboxWriter {
       );
       return true;
     }
+    await _versions.setRevision(
+      EntriesRepository.entityType,
+      id,
+      remote.revision,
+    );
     if (existing != null && _isCurrent(existing.updatedAt, remote)) {
       return false;
     }
@@ -410,6 +442,35 @@ class InboxWriter {
     final keepTitle =
         existing != null &&
         (remote.title.isEmpty ? isDemo : remote.title == existing.title);
+    if (existing != null) {
+      final stored = await (_db.select(
+        _db.entryBodies,
+      )..where((t) => t.entryId.equals(id))).getSingleOrNull();
+      final oldBody = stored?.body ?? '';
+      final newBody = keepText ? oldBody : body;
+      final newTitle = keepTitle ? existing.title : remote.title;
+      if (existing.bodyKey == null &&
+          (oldBody != newBody || existing.title != newTitle)) {
+        await _versions.add(
+          TextVersionKind.history,
+          entityType: EntriesRepository.entityType,
+          entityId: id,
+          title: existing.title,
+          body: oldBody,
+          now: _clock(),
+        );
+      }
+      if (existing.deletedAt != null && deletedAt == null) {
+        await _versions.add(
+          TextVersionKind.notice,
+          entityType: EntriesRepository.entityType,
+          entityId: id,
+          title: newTitle,
+          body: newBody,
+          now: _clock(),
+        );
+      }
+    }
     final photos = await (_db.select(
       _db.mediaAttachments,
     )..where((t) => t.entryId.equals(id))).get();
@@ -516,6 +577,11 @@ class InboxWriter {
       await _removePerspective(id);
       return true;
     }
+    await _versions.setRevision(
+      EntriesRepository.perspectiveEntityType,
+      id,
+      remote.revision,
+    );
     if (same != null && _isCurrent(same.updatedAt, remote)) return false;
     final newerLocal = rows.any(
       (row) =>
@@ -526,6 +592,15 @@ class InboxWriter {
     if (newerLocal) return false;
 
     for (final row in rows) {
+      if (row.bodyKey == null && row.body != (remote.body ?? '')) {
+        await _versions.add(
+          TextVersionKind.history,
+          entityType: EntriesRepository.perspectiveEntityType,
+          entityId: id,
+          body: row.body,
+          now: _clock(),
+        );
+      }
       if (row.id != id) await _removePerspective(row.id);
     }
     if (!own) {

@@ -297,5 +297,16 @@
   "previousPhoto": "Fotografia anterioară",
   "nextPhoto": "Fotografia următoare",
   "useAsHeader": "Folosește ca imagine principală",
-  "headerPhoto": "Imagine principală"
+  "headerPhoto": "Imagine principală",
+  "errorRevisionConflict": "Textul a fost modificat pe alt dispozitiv.",
+  "conflictHeading": "Versiunea ta, neaplicată",
+  "restoredNotice": "Un element din coșul tău a fost restaurat pentru că a fost modificat sau restaurat pe alt dispozitiv.",
+  "earlierVersion": "Versiune anterioară",
+  "keepMine": "Păstrează a mea",
+  "keepTheirs": "Păstrează cealaltă",
+  "keepBoth": "Păstrează ambele",
+  "textVersionsTitle": "Versiuni ale textului",
+  "textVersionsEmpty": "Nu există încă alte versiuni.",
+  "conflictBanner": "Unele modificări de pe alt dispozitiv au nevoie de atenția ta.",
+  "conflictReview": "Vezi"
 }

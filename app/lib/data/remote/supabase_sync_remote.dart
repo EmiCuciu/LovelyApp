@@ -10,7 +10,7 @@ import 'supabase_gateway.dart';
 const _entryColumns =
     'id, author_id, kind, visibility, sealed_state, reveal_date, revealed_at, '
     'created_at, updated_at, deleted_at, purged_at, day_pages(local_date), '
-    'entry_bodies(body, title, recurrence, is_milestone)';
+    'entry_bodies(body, title, recurrence, is_milestone, revision)';
 
 /// [SyncRemote] over the push and purge RPCs, the pulled tables and the
 /// realtime channel.
@@ -36,92 +36,113 @@ class SupabaseSyncRemote implements SyncRemote {
   });
 
   @override
-  Future<void> push(PushMutation mutation, SyncSession session) =>
-      guardSupabase(() async {
-        switch (mutation) {
-          case EntryUpsert():
-            await _gateway.rpc(
-              'push_entry',
-              params: {
-                'p_id': mutation.id,
-                'p_couple_id': session.coupleId,
-                'p_local_date': mutation.localDate,
-                'p_kind': const EntryKindConverter().toSql(mutation.kind),
-                'p_visibility': const VisibilityConverter().toSql(
-                  mutation.visibility,
-                ),
-                'p_reveal_date': mutation.revealDate,
-                'p_created_at': mutation.createdAt.toIso8601String(),
-                'p_deleted_at': mutation.deletedAt?.toIso8601String(),
-                'p_body': mutation.body,
-                'p_title': mutation.title,
-                'p_recurrence': mutation.recurrence,
-                'p_is_milestone': mutation.isMilestone,
-              },
-            );
-          case EntryPurge():
-            await _gateway.rpc(
-              mutation.onlyExpired ? 'purge_expired_entry' : 'purge_entry',
-              params: {'p_id': mutation.id},
-            );
-          case PerspectiveUpsert():
-            await _gateway.rpc(
-              'push_perspective',
-              params: {
-                'p_id': mutation.id,
-                'p_couple_id': session.coupleId,
-                'p_local_date': mutation.localDate,
-                'p_created_at': mutation.createdAt.toIso8601String(),
-                'p_body': mutation.body,
-                'p_ready': mutation.ready,
-                'p_reveal_early': mutation.revealedEarly,
-              },
-            );
-          case MilestoneUpsert():
-            await _gateway.rpc(
-              'push_milestone',
-              params: {
-                'p_id': mutation.id,
-                'p_couple_id': session.coupleId,
-                'p_title': mutation.title,
-                'p_local_date': mutation.localDate,
-                'p_recurrence': mutation.recurrence,
-                'p_created_at': mutation.createdAt.toIso8601String(),
-                'p_deleted_at': mutation.deletedAt?.toIso8601String(),
-              },
-            );
-          case MilestonePurge():
-            await _gateway.rpc(
-              mutation.onlyExpired
-                  ? 'purge_expired_milestone'
-                  : 'purge_milestone',
-              params: {'p_id': mutation.id},
-            );
-          case DayCoverUpsert():
-            final dayId = await _gateway.rpc(
-              'ensure_day_page',
-              params: {
-                'p_couple_id': session.coupleId,
-                'p_local_date': mutation.id,
-              },
-            );
-            await _gateway.updateDayCover(dayId! as String, mutation.mediaId);
-          case CoupleUpsert():
-            await _gateway.updateCouple(mutation.id, {
-              'anniversary_date': mutation.anniversaryDate,
-            });
-          case MediaUpsert():
-            await _pushMedia(mutation, session);
-          case MediaDelete():
-            await _deleteMedia(mutation, session);
-          case ProfileUpsert():
-            await _gateway.updateProfile(mutation.id, {
-              if (mutation.displayName.isNotEmpty)
-                'display_name': mutation.displayName,
-              'locale': mutation.locale,
-            });
-        }
-      });
+  Future<PushRevisions> push(
+    PushMutation mutation,
+    SyncSession session,
+  ) => guardSupabase(() async {
+    var revisions = const PushRevisions();
+    switch (mutation) {
+      case EntryUpsert():
+        final result = await _gateway.rpc(
+          'push_entry_checked',
+          params: {
+            'p_base_revision': mutation.baseRevision,
+            'p_base_title_revision': mutation.baseTitleRevision,
+            'p_id': mutation.id,
+            'p_couple_id': session.coupleId,
+            'p_local_date': mutation.localDate,
+            'p_kind': const EntryKindConverter().toSql(mutation.kind),
+            'p_visibility': const VisibilityConverter().toSql(
+              mutation.visibility,
+            ),
+            'p_reveal_date': mutation.revealDate,
+            'p_created_at': mutation.createdAt.toIso8601String(),
+            'p_deleted_at': mutation.deletedAt?.toIso8601String(),
+            'p_body': mutation.body,
+            'p_title': mutation.title,
+            'p_recurrence': mutation.recurrence,
+            'p_is_milestone': mutation.isMilestone,
+          },
+        );
+        final map = result as Map<String, dynamic>?;
+        revisions = PushRevisions(
+          text: map?['text'] as int?,
+          title: map?['title'] as int?,
+        );
+      case EntryPurge():
+        await _gateway.rpc(
+          mutation.onlyExpired ? 'purge_expired_entry' : 'purge_entry_checked',
+          params: {
+            'p_id': mutation.id,
+            if (!mutation.onlyExpired) 'p_base_revision': mutation.baseRevision,
+          },
+        );
+      case PerspectiveUpsert():
+        final revision = await _gateway.rpc(
+          'push_perspective_checked',
+          params: {
+            'p_base_revision': mutation.baseRevision,
+            'p_id': mutation.id,
+            'p_couple_id': session.coupleId,
+            'p_local_date': mutation.localDate,
+            'p_created_at': mutation.createdAt.toIso8601String(),
+            'p_body': mutation.body,
+            'p_ready': mutation.ready,
+            'p_reveal_early': mutation.revealedEarly,
+          },
+        );
+        revisions = PushRevisions(text: revision as int?);
+      case MilestoneUpsert():
+        final revision = await _gateway.rpc(
+          'push_milestone_checked',
+          params: {
+            'p_base_revision': mutation.baseRevision,
+            'p_id': mutation.id,
+            'p_couple_id': session.coupleId,
+            'p_title': mutation.title,
+            'p_local_date': mutation.localDate,
+            'p_recurrence': mutation.recurrence,
+            'p_created_at': mutation.createdAt.toIso8601String(),
+            'p_deleted_at': mutation.deletedAt?.toIso8601String(),
+          },
+        );
+        revisions = PushRevisions(title: revision as int?);
+      case MilestonePurge():
+        await _gateway.rpc(
+          mutation.onlyExpired
+              ? 'purge_expired_milestone'
+              : 'purge_milestone_checked',
+          params: {
+            'p_id': mutation.id,
+            if (!mutation.onlyExpired) 'p_base_revision': mutation.baseRevision,
+          },
+        );
+      case DayCoverUpsert():
+        final dayId = await _gateway.rpc(
+          'ensure_day_page',
+          params: {
+            'p_couple_id': session.coupleId,
+            'p_local_date': mutation.id,
+          },
+        );
+        await _gateway.updateDayCover(dayId! as String, mutation.mediaId);
+      case CoupleUpsert():
+        await _gateway.updateCouple(mutation.id, {
+          'anniversary_date': mutation.anniversaryDate,
+        });
+      case MediaUpsert():
+        await _pushMedia(mutation, session);
+      case MediaDelete():
+        await _deleteMedia(mutation, session);
+      case ProfileUpsert():
+        await _gateway.updateProfile(mutation.id, {
+          if (mutation.displayName.isNotEmpty)
+            'display_name': mutation.displayName,
+          'locale': mutation.locale,
+        });
+    }
+    return revisions;
+  });
 
   Future<void> _pushMedia(MediaUpsert media, SyncSession session) async {
     for (final MapEntry(key: variant, value: bytes)
@@ -302,6 +323,7 @@ class SupabaseSyncRemote implements SyncRemote {
           updatedAt: _instant(row['updated_at'])!,
           deletedAt: _instant(row['deleted_at']),
           purgedAt: _instant(row['purged_at']),
+          revision: row['revision'] as int?,
         ),
     ];
   });
@@ -353,6 +375,7 @@ class SupabaseSyncRemote implements SyncRemote {
       recurrence: body?['recurrence'] as String? ?? 'none',
       isMilestone: body?['is_milestone'] as bool?,
       serverStamp: row['updated_at'] as String,
+      revision: body?['revision'] as int?,
     );
   }
 

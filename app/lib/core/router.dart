@@ -12,6 +12,7 @@ import '../ui/day_screen.dart';
 import '../ui/main_shell.dart';
 import '../ui/memories_screen.dart';
 import '../ui/settings_screen.dart';
+import '../ui/text_versions_screen.dart';
 import '../ui/trash_screen.dart';
 import '../ui/auth/couple_setup_screen.dart';
 import 'auth_redirect.dart';
@@ -94,6 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/us',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: SettingsScreen()),
+          ),
+          GoRoute(
+            path: '/versions',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: TextVersionsScreen()),
           ),
           GoRoute(
             path: '/trash',

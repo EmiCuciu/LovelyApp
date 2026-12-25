@@ -960,4 +960,40 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get headerPhoto => 'Imagine principală';
+
+  @override
+  String get errorRevisionConflict =>
+      'Textul a fost modificat pe alt dispozitiv.';
+
+  @override
+  String get conflictHeading => 'Versiunea ta, neaplicată';
+
+  @override
+  String get restoredNotice =>
+      'Un element din coșul tău a fost restaurat pentru că a fost modificat sau restaurat pe alt dispozitiv.';
+
+  @override
+  String get earlierVersion => 'Versiune anterioară';
+
+  @override
+  String get keepMine => 'Păstrează a mea';
+
+  @override
+  String get keepTheirs => 'Păstrează cealaltă';
+
+  @override
+  String get keepBoth => 'Păstrează ambele';
+
+  @override
+  String get textVersionsTitle => 'Versiuni ale textului';
+
+  @override
+  String get textVersionsEmpty => 'Nu există încă alte versiuni.';
+
+  @override
+  String get conflictBanner =>
+      'Unele modificări de pe alt dispozitiv au nevoie de atenția ta.';
+
+  @override
+  String get conflictReview => 'Vezi';
 }

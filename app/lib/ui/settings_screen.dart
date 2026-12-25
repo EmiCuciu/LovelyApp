@@ -393,6 +393,12 @@ class SettingsScreen extends ConsumerWidget {
                   icon: const Icon(Icons.delete_outline),
                   label: Text(l10n.trashTitle),
                 ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/versions'),
+                  icon: const Icon(Icons.history),
+                  label: Text(l10n.textVersionsTitle),
+                ),
               ],
             ),
           ),

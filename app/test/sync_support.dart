@@ -194,7 +194,7 @@ class FakeRemote implements SyncRemote {
   }
 
   @override
-  Future<void> push(PushMutation mutation, SyncSession session) async {
+  Future<PushRevisions> push(PushMutation mutation, SyncSession session) async {
     attempts.add(mutation);
     active++;
     if (active > maxActive) maxActive = active;
@@ -207,6 +207,7 @@ class FakeRemote implements SyncRemote {
     } finally {
       active--;
     }
+    return const PushRevisions();
   }
 }
 

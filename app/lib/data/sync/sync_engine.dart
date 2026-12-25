@@ -18,6 +18,8 @@ import '../repositories/settings_repository.dart';
 import '../repositories/storage_usage_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
+import '../repositories/text_versions_repository.dart';
+import 'conflict_keeper.dart';
 import 'connectivity_monitor.dart';
 import 'outbox_reader.dart';
 import 'sync_account.dart';
@@ -66,7 +68,12 @@ class SyncEngine {
          config: config,
          clock: clock,
        ),
-       _outbox = SyncQueueRepository(database);
+       _outbox = SyncQueueRepository(database),
+       _versions = TextVersionsRepository(database),
+       _conflicts = ConflictKeeper(database);
+
+  final TextVersionsRepository _versions;
+  final ConflictKeeper _conflicts;
 
   final MediaLibrary _media;
   final StorageQuota _quota;
@@ -284,24 +291,33 @@ class SyncEngine {
     final key = syncKey(latest.entityType, latest.entityId);
     inFlight.value = {...inFlight.value, key};
     try {
+      if (!await _outbox.hasPending(latest.entityType, latest.entityId)) {
+        return true;
+      }
       final task = await _reader.read(latest, session);
       if (task.deferred) return true;
       final mutation = task.mutation;
+      var revisions = const PushRevisions();
       if (mutation != null) {
         final upload = mutation is MediaUpsert && mutation.files != null;
         if (upload) {
           if (await _mustWaitForWifi()) return true;
           await _requireSpace(mutation);
         }
-        await _remote
+        revisions = await _remote
             .push(mutation, session)
             .timeout(upload ? config.uploadTimeout : config.requestTimeout);
         _clearUnreachable();
       }
-      await _acknowledge(operations, task, session);
+      await _acknowledge(operations, task, session, revisions);
     } catch (error) {
       final code = error is AppException ? error.code : AppErrorCode.unknown;
       if (code == AppErrorCode.notAuthenticated) return false;
+      if (code == AppErrorCode.revisionConflict) {
+        await _conflicts.keep(operations, now: _clock());
+        _pullRequested = true;
+        return true;
+      }
       _report(error);
       await _noteFailure(error);
       await _recordFailure(operations, code);
@@ -326,11 +342,22 @@ class SyncEngine {
     List<SyncOperation> operations,
     OutboxTask task,
     SyncSession session,
+    PushRevisions revisions,
   ) => _db.transaction(() async {
     for (final operation in operations) {
       await _outbox.acknowledge(operation.id);
     }
     final latest = operations.last;
+    await _versions.setRevision(
+      latest.entityType,
+      latest.entityId,
+      revisions.text,
+    );
+    await _versions.setRevision(
+      EntriesRepository.milestoneEntityType,
+      latest.entityId,
+      revisions.title,
+    );
     final mutation = task.mutation;
     if (mutation is MediaUpsert && mutation.files != null) {
       await (_db.update(

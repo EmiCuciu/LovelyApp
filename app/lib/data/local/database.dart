@@ -26,13 +26,15 @@ part 'database.g.dart';
     OpenedCapsules,
     SyncCursors,
     SyncAccounts,
+    SyncRevisions,
+    TextVersions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +92,11 @@ class AppDatabase extends _$AppDatabase {
       }
       await m.addColumn(syncOperations, syncOperations.accountId);
       await m.addColumn(syncOperations, syncOperations.coupleId);
+    }
+    if (from < 8) {
+      await m.createTable(syncRevisions);
+      await m.createTable(textVersions);
+      await delete(syncCursors).go();
     }
   }
 

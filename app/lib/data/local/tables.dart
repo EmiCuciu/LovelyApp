@@ -273,6 +273,30 @@ class SyncCursors extends Table {
   Set<Column> get primaryKey => {scope};
 }
 
+@DataClassName('SyncRevisionRow')
+class SyncRevisions extends Table {
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  IntColumn get revision => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entityType, entityId};
+}
+
+@DataClassName('TextVersionRow')
+class TextVersions extends Table {
+  TextColumn get id => text()();
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text()();
+  TextColumn get kind => text()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DataClassName('SyncAccountRow')
 class SyncAccounts extends Table {
   TextColumn get id => text()();
