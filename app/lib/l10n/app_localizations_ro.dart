@@ -537,6 +537,27 @@ class AppLocalizationsRo extends AppLocalizations {
   String get moodCalm => 'Calm';
 
   @override
+  String get moodHappy => 'Bucurie';
+
+  @override
+  String get moodLoved => 'Iubire';
+
+  @override
+  String get moodExcited => 'Entuziasm';
+
+  @override
+  String get moodTired => 'Oboseală';
+
+  @override
+  String get moodSad => 'Tristețe';
+
+  @override
+  String get dayDetails => 'Stare și loc';
+
+  @override
+  String get locationName => 'Loc';
+
+  @override
   String get locationBucharest => 'București';
 
   @override

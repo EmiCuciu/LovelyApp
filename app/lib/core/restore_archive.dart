@@ -57,6 +57,7 @@ class RestoreArchive {
   List<Profile> profiles = const [];
   List<String> openedCapsules = const [];
   Map<String, String> covers = const {};
+  Map<DayField, Map<String, String>> details = const {};
   Map<String, String> descriptions = const {};
 
   static RestoreArchive parse(
@@ -179,6 +180,14 @@ class RestoreArchive {
       for (final item in json['days'] as List)
         if (_object(item)['cover'] case final String cover)
           _day(_object(item)['date']): cover,
+    };
+    details = {
+      for (final field in DayField.values)
+        field: {
+          for (final item in json['days'] as List)
+            if (_object(item)[field.name] case final String value)
+              _day(_object(item)['date']): value,
+        },
     };
     descriptions = Map<String, String>.from(
       json['photoDescriptions'] as Map? ?? const <String, String>{},

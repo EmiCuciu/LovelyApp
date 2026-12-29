@@ -131,6 +131,11 @@ class SyncQueueRepository {
           'day_cover':
               'SELECT local_date AS id FROM day_pages '
               'WHERE cover_media_id IS NOT NULL',
+          'day_mood':
+              'SELECT local_date AS id FROM day_pages WHERE mood IS NOT NULL',
+          'day_location':
+              'SELECT local_date AS id FROM day_pages '
+              'WHERE location_label IS NOT NULL',
         };
         for (final MapEntry(key: type, value: query) in sources.entries) {
           for (final row in await _db.customSelect(query).get()) {

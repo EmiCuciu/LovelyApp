@@ -14,6 +14,8 @@ class DayPagesRepository {
   DayPagesRepository(this._db, {Uuid uuid = const Uuid()}) : _uuid = uuid;
 
   static const coverEntityType = 'day_cover';
+  static const moodEntityType = 'day_mood';
+  static const locationEntityType = 'day_location';
 
   final AppDatabase _db;
   final Uuid _uuid;
@@ -85,6 +87,49 @@ class DayPagesRepository {
           now: stamp,
         );
       });
+
+  Future<void> setDetail(
+    String localDate,
+    DayField field,
+    String? value, {
+    DateTime? now,
+  }) => _db.transaction(() async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    final dayId = await ensureDay(localDate, now: stamp);
+    await writeDetail(dayId, field, value, stamp);
+    await SyncQueueRepository(_db).enqueue(
+      entityType: switch (field) {
+        DayField.mood => moodEntityType,
+        DayField.location => locationEntityType,
+      },
+      entityId: localDateText(localDate),
+      operation: 'upsert',
+      now: stamp,
+    );
+  });
+
+  Future<void> writeDetail(
+    String dayId,
+    DayField field,
+    String? value,
+    DateTime stamp,
+  ) => (_db.update(_db.dayPages)..where((t) => t.id.equals(dayId))).write(
+    DayPagesCompanion(
+      mood: field == DayField.mood ? Value(value) : const Value.absent(),
+      locationLabel: field == DayField.location
+          ? Value(value)
+          : const Value.absent(),
+      updatedAt: Value(stamp),
+    ),
+  );
+
+  Future<Map<String, String>> details(DayField field) async => {
+    for (final row in await _db.select(_db.dayPages).get())
+      row.localDate: ?switch (field) {
+        DayField.mood => row.mood,
+        DayField.location => row.locationLabel,
+      },
+  };
 
   Future<Map<String, String>> covers() async {
     final rows = await _db.select(_db.dayPages).join([

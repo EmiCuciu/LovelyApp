@@ -384,6 +384,12 @@ class SyncOperation {
   final String? coupleId;
 }
 
+enum Mood { happy, calm, loved, excited, tired, sad }
+
+enum DayField { mood, location }
+
+const maxLocationLength = 80;
+
 class AppData {
   final List<MemoryEntry> entries;
   final List<Perspective> perspectives;
@@ -402,6 +408,8 @@ class AppData {
   final String? coupleTimezone;
   final String? coupleName;
   final Map<String, String> covers;
+  final Map<String, String> moods;
+  final Map<String, String> locations;
 
   const AppData({
     this.entries = const [],
@@ -421,6 +429,8 @@ class AppData {
     this.coupleTimezone,
     this.coupleName,
     this.covers = const {},
+    this.moods = const {},
+    this.locations = const {},
   });
 
   MemoryEntry? get anniversaryMilestone {
@@ -535,6 +545,8 @@ class AppData {
     String? coupleTimezone,
     String? coupleName,
     Map<String, String>? covers,
+    Map<String, String>? moods,
+    Map<String, String>? locations,
   }) => AppData(
     entries: entries ?? this.entries,
     perspectives: perspectives ?? this.perspectives,
@@ -555,6 +567,8 @@ class AppData {
     coupleTimezone: coupleTimezone ?? this.coupleTimezone,
     coupleName: coupleName ?? this.coupleName,
     covers: covers ?? this.covers,
+    moods: moods ?? this.moods,
+    locations: locations ?? this.locations,
   );
 
   factory AppData.seed() {

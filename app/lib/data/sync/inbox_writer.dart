@@ -400,6 +400,37 @@ class InboxWriter {
     return changed;
   });
 
+  Future<bool> applyDayDetails(List<RemoteDayDetail> details) =>
+      _db.transaction(() async {
+        final queuedMoods = await _queued(DayPagesRepository.moodEntityType);
+        final queuedLocations = await _queued(
+          DayPagesRepository.locationEntityType,
+        );
+        var changed = false;
+        for (final remote in details) {
+          final dayId = await _days.ensureDay(remote.localDate, now: _clock());
+          final row = await (_db.select(
+            _db.dayPages,
+          )..where((t) => t.id.equals(dayId))).getSingle();
+          Future<void> write(DayField field, String? value) async {
+            await _days.writeDetail(dayId, field, value, _clock().toUtc());
+            changed = true;
+          }
+
+          if (remote.hasMood &&
+              remote.mood != row.mood &&
+              !queuedMoods.contains(remote.localDate)) {
+            await write(DayField.mood, remote.mood);
+          }
+          if (remote.hasLocation &&
+              remote.location != row.locationLabel &&
+              !queuedLocations.contains(remote.localDate)) {
+            await write(DayField.location, remote.location);
+          }
+        }
+        return changed;
+      });
+
   Future<bool> applyCouple(RemoteCouple couple) => _db.transaction(() async {
     final queued = await _queued(CoupleProfileRepository.entityType);
     if (queued.contains(localCoupleId)) return false;

@@ -126,6 +126,17 @@ class SupabaseSyncRemote implements SyncRemote {
           },
         );
         await _gateway.updateDayCover(dayId! as String, mutation.mediaId);
+      case DayDetailUpsert():
+        await _gateway.rpc(
+          'set_day_detail',
+          params: {
+            'p_couple_id': session.coupleId,
+            'p_local_date': mutation.id,
+            'p_field': mutation.field.name,
+            'p_value': mutation.value,
+            'p_edited_at': mutation.editedAt.toUtc().toIso8601String(),
+          },
+        );
       case CoupleUpsert():
         await _gateway.updateCouple(mutation.id, {
           'anniversary_date': mutation.anniversaryDate,
@@ -234,6 +245,33 @@ class SupabaseSyncRemote implements SyncRemote {
           id: row['id'] as String,
           localDate: row['local_date'] as String,
           mediaId: row['cover_media_id'] as String,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<RemoteDayDetail>> dayDetails(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.rpc(
+      'day_details',
+      params: {
+        'p_couple_id': session.coupleId,
+        'p_after': afterId,
+        'p_limit': limit,
+      },
+    );
+    return [
+      for (final row in (rows! as List).cast<Map<String, dynamic>>())
+        RemoteDayDetail(
+          id: row['id'] as String,
+          localDate: row['local_date'] as String,
+          mood: row['mood'] as String?,
+          location: row['location_label'] as String?,
+          hasMood: row['mood_at'] != null,
+          hasLocation: row['location_at'] != null,
         ),
     ];
   });

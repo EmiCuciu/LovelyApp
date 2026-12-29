@@ -24,6 +24,8 @@ String buildExportData(AppData data, {String? exportedBy}) {
     for (final entry in data.entries) entry.day,
     for (final perspective in data.perspectives) perspective.day,
     ...covers.keys,
+    ...data.moods.keys,
+    ...data.locations.keys,
   }.toList()..sort();
   return jsonEncode({
     'schemaVersion': exportSchemaVersion,
@@ -43,6 +45,8 @@ String buildExportData(AppData data, {String? exportedBy}) {
               if (entry.day == day) entry.id,
           ],
           'cover': covers[day],
+          'mood': data.moods[day],
+          'location': data.locations[day],
         },
     ],
     'entries': [for (final entry in data.entries) entry.toJson()],

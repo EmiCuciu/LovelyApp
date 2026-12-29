@@ -40,6 +40,7 @@ class FakeRemote implements SyncRemote {
   final downloads = <String>[];
   final remoteCovers = <String, RemoteDayCover>{};
   final cursors = <RemoteCursor?>[];
+  final remoteDetails = <String, RemoteDayDetail>{};
 
   void _storeCover(PushMutation mutation) {
     if (mutation is! DayCoverUpsert) return;
@@ -168,6 +169,17 @@ class FakeRemote implements SyncRemote {
     int limit,
   ) async =>
       (remoteCovers.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
+
+  @override
+  Future<List<RemoteDayDetail>> dayDetails(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteDetails.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
           .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
           .take(limit)
           .toList();

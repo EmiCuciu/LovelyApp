@@ -354,6 +354,18 @@ class AppDataNotifier extends Notifier<AppData> {
     _schedule(() => DayPagesRepository(_db).setCover(day, photo));
   }
 
+  void setDayDetail(String day, DayField field, String? value) {
+    final values = {...field == DayField.mood ? state.moods : state.locations}
+      ..remove(day);
+    if (value != null) values[day] = value;
+    _set(
+      field == DayField.mood
+          ? state.copyWith(moods: values)
+          : state.copyWith(locations: values),
+    );
+    _schedule(() => DayPagesRepository(_db).setDetail(day, field, value));
+  }
+
   void addEntry(MemoryEntry entry) {
     final entries = [...state.entries.where((e) => e.id != entry.id), entry];
     _set(state.copyWith(entries: entries));

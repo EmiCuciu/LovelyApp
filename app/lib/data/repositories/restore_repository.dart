@@ -86,6 +86,7 @@ class RestoreRepository {
     }
     if (mine) {
       await _restoreUnattached(run);
+      await _restoreDayDetails(run);
       await _restoreCoupleAndProfile(run);
     }
     return (
@@ -347,6 +348,17 @@ class RestoreRepository {
               .getSingleOrNull();
       if (page?.coverMediaId != null) continue;
       await _days.setCover(day, photo.ref, now: run.now);
+    }
+  }
+
+  Future<void> _restoreDayDetails(_Run run) async {
+    for (final MapEntry(key: field, value: values)
+        in run.archive.details.entries) {
+      final present = await _days.details(field);
+      for (final MapEntry(key: day, :value) in values.entries) {
+        if (present.containsKey(localDateText(day))) continue;
+        await _days.setDetail(day, field, value, now: DateTime.parse(day));
+      }
     }
   }
 

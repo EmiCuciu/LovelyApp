@@ -193,6 +193,42 @@ void main() {
     expect(covers.single.mediaId, 'photo-1');
   });
 
+  test('day details are written and read through their functions', () async {
+    gateway.results['day_details'] = [
+      {
+        'id': 'day-1',
+        'local_date': '2026-12-12',
+        'mood': 'calm',
+        'mood_at': '2026-12-12T10:00:00+00:00',
+        'location_label': null,
+        'location_at': null,
+      },
+    ];
+
+    await remote.push(
+      DayDetailUpsert(
+        '2026-12-12',
+        field: DayField.location,
+        value: null,
+        editedAt: DateTime.utc(2026, 12, 12, 9),
+      ),
+      _session,
+    );
+    final details = await remote.dayDetails(_session, null, 10);
+
+    expect(gateway.calls.first.$1, 'set_day_detail');
+    expect(gateway.calls.first.$2, {
+      'p_couple_id': testCoupleId,
+      'p_local_date': '2026-12-12',
+      'p_field': 'location',
+      'p_value': null,
+      'p_edited_at': '2026-12-12T09:00:00.000Z',
+    });
+    expect(details.single.mood, 'calm');
+    expect(details.single.hasMood, isTrue);
+    expect(details.single.hasLocation, isFalse);
+  });
+
   test('a session needs a signed-in user in a couple', () async {
     final session = await remote.session();
     expect(session!.userId, testUserId);

@@ -87,7 +87,9 @@
         "required": [
           "date",
           "entryIds",
-          "cover"
+          "cover",
+          "mood",
+          "location"
         ],
         "properties": {
           "date": {
@@ -100,6 +102,18 @@
             }
           },
           "cover": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mood": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
             "type": [
               "string",
               "null"

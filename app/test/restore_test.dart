@@ -82,6 +82,8 @@ AppData _source() => AppData(
   ],
   openedCapsules: const [_entryId],
   covers: {_day: mediaRef(_photoId)},
+  moods: const {_day: 'calm'},
+  locations: const {_day: 'Sinaia'},
   anniversaryDate: '2024-04-08',
   coupleTimezone: 'Europe/Bucharest',
 );
@@ -177,6 +179,8 @@ void main() {
     final mine = data.entries.firstWhere((e) => e.id == _entryId);
     expect(mine.photos, [mediaRef(_photoId), _inline]);
     expect(data.covers[_day], mediaRef(_photoId));
+    expect(data.moods, {_day: 'calm'});
+    expect(data.locations, {_day: 'Sinaia'});
     expect(data.openedCapsules, [_entryId]);
     expect(data.anniversaryDate, '2024-04-08');
     expect(data.coupleTimezone, 'Europe/Bucharest');

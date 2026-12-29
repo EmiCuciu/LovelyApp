@@ -258,7 +258,7 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Conflict:** the server version wins, the local text is kept on the device as a conflict copy, and *Us > Text versions* offers keep mine, keep theirs or keep both. Other unsent changes to the same item (date, recurrence) are dropped, but a visibility that hides more than the server's is kept and sent again. Changes queued before the upgrade are sent without a revision check.
 - **Edit and deletion:** the edit wins. A refused trash or delete leaves the item restored with a notice; resolving a conflict also restores it.
 - **History:** the last 10 earlier texts per entry, perspective or milestone are kept on each device (not on the server, not in the export). "Delete forever" removes them; content written by the partner loses its history and notices when it is hidden or purged. Your own conflict copies stay.
-- **Per field:** body, entry and milestone titles and perspectives are checked. Visibility, dates, recurrence, deletion state, anniversary, day cover and profile name are last write wins (no free text is lost beyond the short profile name). Photo descriptions are last write wins and are not protected yet. Day mood and location are not synced.
+- **Per field:** body, entry and milestone titles and perspectives are checked. Visibility, dates, recurrence, deletion state, anniversary, day cover and profile name are last write wins (no free text is lost beyond the short profile name). Photo descriptions are last write wins and are not protected yet. Day mood and place are synced per field, last write wins.
 
 ## 2026-12-25 — Us screen (issue #18)
 
@@ -290,7 +290,7 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Rule (owner):** someone who joins a space after anybody has left it, including a returning member, counts as a new account and sees none of the earlier content, their own included. The member who stayed keeps seeing everything. The first pairing is unchanged.
 - **Server boundary:** `0023_hide_history_from_new_members.sql` stores `memberships.history_from` and a server-kept `history_at` on entries, milestones and photos, enforced by RLS, Storage policies and the reveal functions. Editing or uploading an old row later does not expose it. What the stayer wrote while alone is hidden too.
 - **Day pages:** a new member sees a date only once it holds something they can see.
-- **Not hidden:** the space's own name, anniversary and timezone. The unused day `mood` and `location_label` of an old date become readable if the new member adds something to that date.
+- **Not hidden:** the space's own name, anniversary and timezone. Day `mood` and `location_label` carry their own times (`0024_day_details_history.sql`): a new member reads a value only if it was set after they joined, through the `day_details` function; the columns are not selectable. Writing over a hidden value replaces it for both.
 - **Deleted accounts:** the anonymised profile is visible to members who were there when it was deleted, not to people who join later.
 - **Backfill limit:** for spaces that had a departure before `0023`, only an active member who joined after another active member is restricted. A newcomer who is already alone stays unrestricted. Accepted: production is empty, so no hosted space has had a departure.
 - **Device clock:** `history_at` is the earlier of the device's creation time and the server time, so a phone with a slow clock can hide what it writes right after someone joins.
