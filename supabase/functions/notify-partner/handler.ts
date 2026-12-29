@@ -2,10 +2,13 @@ export type Sender = {
   send(token: string): Promise<"sent" | "unregistered">;
 };
 
+export type Claim = { day_id: string; token: string };
+
 export type PartnerNotification = {
   userFor(token: string): Promise<string | null>;
-  connect(): Promise<Sender | null>;
-  claimTokens(userId: string): Promise<string[]>;
+  sender: Sender | null;
+  claim(userId: string): Promise<Claim[]>;
+  release(userId: string, days: string[]): Promise<void>;
   forgetToken(token: string): Promise<void>;
 };
 
@@ -35,18 +38,27 @@ export const createHandler =
     try {
       const userId = token ? await notification.userFor(token) : null;
       if (!userId) return reply(401, "not_authenticated");
-      const sender = await notification.connect();
+      const { sender } = notification;
       if (!sender) return reply(200);
+      const claims = await notification.claim(userId);
+      const devices = [...new Set(claims.map((claim) => claim.token))];
       const results = await Promise.allSettled(
-        (await notification.claimTokens(userId)).map(async (device) => {
+        devices.map(async (device) => {
           if (await sender.send(device) === "unregistered") {
             await notification.forgetToken(device);
           }
         }),
       );
-      return results.some((result) => result.status === "rejected")
-        ? reply(502, "unknown")
-        : reply(200);
+      const failed =
+        results.filter((result) => result.status === "rejected").length;
+      if (!failed) return reply(200);
+      if (failed === devices.length) {
+        await notification.release(
+          userId,
+          [...new Set(claims.map((claim) => claim.day_id))],
+        );
+      }
+      return reply(502, "unknown");
     } catch (error) {
       console.error(
         "notify-partner failed",

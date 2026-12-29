@@ -10,6 +10,7 @@ import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/remote/supabase_gateway.dart';
 import 'package:lovely_app/data/remote/supabase_push_token_repository.dart';
 import 'package:lovely_app/data/repositories/push_token_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_support.dart';
@@ -48,12 +49,16 @@ class _Tokens implements PushTokenRepository {
   _Tokens(this.log);
 
   final List<String> log;
+  Object? failure;
 
   @override
   Future<void> register(String token) async => log.add('register $token');
 
   @override
-  Future<void> remove(String token) async => log.add('remove $token');
+  Future<void> remove(String token) async {
+    if (failure case final error?) throw error;
+    log.add('remove $token');
+  }
 }
 
 class _Supabase extends SupabaseGateway {
@@ -115,14 +120,17 @@ void main() {
 
   late List<String> log;
   late _Gateway gateway;
+  late _Tokens tokens;
   late PushRegistration registration;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     log = [];
     gateway = _Gateway(log);
+    tokens = _Tokens(log);
     registration = PushRegistration(
       gateway,
-      _Tokens(log),
+      tokens,
       timeout: const Duration(milliseconds: 50),
     );
   });
@@ -133,6 +141,38 @@ void main() {
       await registration.apply((notice: null));
 
       expect(log, ['enable', 'register device', 'disable', 'remove device']);
+    });
+
+    test('keeps a token until the server removal succeeds', () async {
+      await registration.apply((notice: _notice));
+      tokens.failure = StateError('offline');
+      await registration.unregister();
+      await registration.unregister();
+      tokens.failure = null;
+      log.clear();
+
+      final restarted = PushRegistration(
+        gateway,
+        tokens,
+        timeout: const Duration(seconds: 1),
+      );
+      await restarted.unregister();
+      await restarted.unregister();
+
+      expect(log, ['disable', 'remove device', 'disable']);
+    });
+
+    test('a pending token that is registered again is kept', () async {
+      await registration.apply((notice: _notice));
+      tokens.failure = StateError('offline');
+      await registration.unregister();
+      tokens.failure = null;
+      log.clear();
+
+      await registration.apply((notice: _notice));
+      await registration.apply((notice: _notice));
+
+      expect(log, ['enable', 'register device', 'enable', 'register device']);
     });
 
     test('does nothing while the membership is unknown', () async {

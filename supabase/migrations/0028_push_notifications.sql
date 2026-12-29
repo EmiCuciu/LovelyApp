@@ -68,8 +68,7 @@ language sql
 security definer
 set search_path = public
 as $$
-  delete from public.push_tokens
-  where token = p_token and user_id = (select auth.uid());
+  delete from public.push_tokens where token = p_token;
 $$;
 
 create or replace function public.drop_push_tokens_of_departed_member()
@@ -91,7 +90,7 @@ create trigger memberships_drop_push_tokens
   for each row execute function public.drop_push_tokens_of_departed_member();
 
 create or replace function public.claim_perspective_push(p_author uuid)
-returns setof text
+returns table (day_id uuid, token text)
 language sql
 security definer
 set search_path = public
@@ -110,12 +109,12 @@ as $$
       and (e.sealed_state in ('ready', 'revealed') or e.revealed_at is not null)
   ),
   claimed as (
-    insert into public.perspective_announcements (day_id, author_id)
-    select day_id, p_author from ready
+    insert into public.perspective_announcements as a (day_id, author_id)
+    select r.day_id, p_author from ready r
     on conflict do nothing
-    returning day_id
+    returning a.day_id
   )
-  select distinct t.token
+  select distinct c.day_id, t.token
   from claimed c
   join ready r on r.day_id = c.day_id
   join public.memberships partner

@@ -67,6 +67,11 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
+    override fun onResume() {
+        super.onResume()
+        PushNotifications.cancelDeferred(applicationContext)
+    }
+
     private fun openSaveDialog(export: PendingExport) {
         pendingExport = export
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)

@@ -1,23 +1,28 @@
 import { deepStrictEqual, rejects, strictEqual } from "node:assert";
 import { generateKeyPairSync, verify } from "node:crypto";
 import { test } from "node:test";
-import { connectFcm, message, scope } from "./fcm.ts";
+import { createFcm, message, scope } from "./fcm.ts";
 import { createHandler, type PartnerNotification } from "./handler.ts";
+
+const claims = (...tokens: string[]) =>
+  ["d1", "d2"].flatMap((day_id) => tokens.map((token) => ({ day_id, token })));
 
 const fake = (overrides: Partial<PartnerNotification> = {}) => {
   const calls: string[] = [];
   const notification: PartnerNotification = {
     userFor: async (token) => token === "good" ? "u1" : null,
-    connect: async () => ({
+    sender: {
       send: async (token) => {
         calls.push(`send ${token}`);
+        if (token === "down") throw new Error("down");
         return token === "gone" ? "unregistered" : "sent";
       },
-    }),
-    claimTokens: async (id) => {
-      calls.push(`claim ${id}`);
-      return ["one", "gone"];
     },
+    claim: async (id) => {
+      calls.push(`claim ${id}`);
+      return claims("one", "gone");
+    },
+    release: async (id, days) => void calls.push(`release ${id} ${days}`),
     forgetToken: async (token) => void calls.push(`forget ${token}`),
     ...overrides,
   };
@@ -41,16 +46,7 @@ test("claims nothing for refused or unconfigured requests", async () => {
     [fake(), request({ method: "GET" }), 405],
     [fake(), request({ token: "" }), 401],
     [fake(), request({ token: "bad" }), 401],
-    [fake({ connect: async () => null }), request(), 200],
-    [
-      fake({
-        connect: async () => {
-          throw new Error("down");
-        },
-      }),
-      request(),
-      500,
-    ],
+    [fake({ sender: null }), request(), 200],
   ];
   for (const [{ calls, handler }, incoming, status] of cases) {
     strictEqual((await handler(incoming)).status, status);
@@ -58,15 +54,18 @@ test("claims nothing for refused or unconfigured requests", async () => {
   }
 });
 
-test("reports a failed send", async () => {
-  const { handler } = fake({
-    connect: async () => ({
-      send: async () => {
-        throw new Error("down");
-      },
-    }),
-  });
-  strictEqual((await handler(request())).status, 502);
+test("releases the claim only when every send fails", async () => {
+  const all = fake({ claim: async () => claims("down") });
+  strictEqual((await all.handler(request())).status, 502);
+  deepStrictEqual(all.calls, ["send down", "release u1 d1,d2"]);
+
+  const some = fake({ claim: async () => claims("down", "one") });
+  strictEqual((await some.handler(request())).status, 502);
+  deepStrictEqual(some.calls, ["send down", "send one"]);
+
+  const none = fake({ claim: async () => [] });
+  strictEqual((await none.handler(request())).status, 200);
+  deepStrictEqual(none.calls, []);
 });
 
 test("answers the browser preflight", async () => {
@@ -92,7 +91,9 @@ const stubFetch = (tokenStatus: number, sendStatus: number) => {
   const fetcher = (async (url: string, init: RequestInit) => {
     requests.push([url, init]);
     return url.includes("oauth")
-      ? Response.json({ access_token: "granted" }, { status: tokenStatus })
+      ? Response.json({ access_token: "granted", expires_in: 3600 }, {
+        status: tokenStatus,
+      })
       : Response.json({}, { status: sendStatus });
   }) as typeof fetch;
   return { requests, fetcher };
@@ -100,7 +101,8 @@ const stubFetch = (tokenStatus: number, sendStatus: number) => {
 
 test("signs the token request and sends a message without content", async () => {
   const { requests, fetcher } = stubFetch(200, 200);
-  const sender = await connectFcm(account, fetcher, () => 1_000_000);
+  const sender = createFcm(account, fetcher, () => 1_000_000);
+  strictEqual(requests.length, 0);
   strictEqual(await sender.send("device"), "sent");
 
   const assertion = (requests[0][1].body as URLSearchParams).get("assertion")!;
@@ -133,10 +135,30 @@ test("signs the token request and sends a message without content", async () => 
   ]);
 });
 
+test("reuses the access token until it is about to expire", async () => {
+  const { requests, fetcher } = stubFetch(200, 200);
+  let now = 0;
+  const sender = createFcm(account, fetcher, () => now);
+  const grants = () => requests.filter(([url]) => url.includes("oauth")).length;
+
+  await sender.send("one");
+  now = 3_539_000;
+  await sender.send("two");
+  strictEqual(grants(), 1);
+  now = 3_540_000;
+  await sender.send("three");
+  strictEqual(grants(), 2);
+});
+
 test("tells dead tokens apart from failures", async () => {
-  const dead = await connectFcm(account, stubFetch(200, 404).fetcher);
-  strictEqual(await dead.send("device"), "unregistered");
-  const down = await connectFcm(account, stubFetch(200, 500).fetcher);
-  await rejects(down.send("device"));
-  await rejects(connectFcm(account, stubFetch(401, 200).fetcher));
+  strictEqual(
+    await createFcm(account, stubFetch(200, 404).fetcher).send("device"),
+    "unregistered",
+  );
+  await rejects(createFcm(account, stubFetch(200, 500).fetcher).send("device"));
+  const refused = stubFetch(401, 200);
+  const sender = createFcm(account, refused.fetcher);
+  await rejects(sender.send("device"));
+  await rejects(sender.send("device"));
+  strictEqual(refused.requests.length, 2);
 });

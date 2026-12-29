@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 select id::uuid, id || '@example.test', 'authenticated', 'authenticated', '{}', '{}', now(), now()
@@ -46,7 +46,8 @@ end;
 $f$;
 
 create function pg_temp.claim(p_user text) returns text language sql as $f$
-  select coalesce(string_agg(t, ',' order by t), '') from public.claim_perspective_push(pg_temp.uid(p_user)) t;
+  select coalesce(string_agg(c.token, ',' order by c.token), '')
+  from public.claim_perspective_push(pg_temp.uid(p_user)) c;
 $f$;
 
 select pg_temp.act_as('a');
@@ -70,14 +71,17 @@ select throws_ok(
 );
 
 select pg_temp.act_as('a');
-select public.remove_push_token('token-b');
+select public.register_push_token('token-old');
+select pg_temp.act_as('b');
+select public.remove_push_token('token-old');
+select pg_temp.act_as('a');
 select pg_temp.perspective('01', '2026-03-01', 'sealed', false);
 select pg_temp.perspective('02', '2026-03-02', 'private', false);
 
 reset role;
 select is(
-  (select count(*)::int from public.push_tokens where token = 'token-b'), 1,
-  'nobody removes another member''s token'
+  (select count(*)::int from public.push_tokens where token = 'token-old'), 0,
+  'whoever holds a device token can remove it'
 );
 set local role service_role;
 select is(pg_temp.claim('a'), '', 'drafts and private perspectives announce nothing');
@@ -89,6 +93,8 @@ reset role;
 set local role service_role;
 select is(pg_temp.claim('a'), 'token-b', 'a ready perspective reaches only the partner');
 select is(pg_temp.claim('a'), '', 'and is announced once');
+delete from public.perspective_announcements where author_id = pg_temp.uid('a');
+select is(pg_temp.claim('a'), 'token-b', 'a released claim is sent again');
 select is(pg_temp.claim('b'), '', 'the partner has nothing to announce');
 
 reset role;

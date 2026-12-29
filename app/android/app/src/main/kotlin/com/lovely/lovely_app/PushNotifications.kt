@@ -33,6 +33,7 @@ object PushNotifications {
     private const val QUIET_START = "quietStart"
     private const val QUIET_END = "quietEnd"
     private const val HIDDEN = "hidden"
+    private const val DEFERRED = "deferred"
     private const val MESSAGE_TYPE = "type"
     private const val PERSPECTIVE_TYPE = "perspective"
     private const val MINUTES_PER_DAY = 24 * 60
@@ -73,14 +74,27 @@ object PushNotifications {
     private fun disable(context: Context): String? {
         val token = preferences(context).getString(TOKEN, null)
         preferences(context).edit().clear().apply()
-        context.getSystemService(AlarmManager::class.java).cancel(deferred(context))
+        cancelDeferred(context)
         if (token != null && configured(context)) FirebaseMessaging.getInstance().deleteToken()
         return token
     }
 
     fun receive(context: Context, data: Map<String, String>) {
+        if (data[MESSAGE_TYPE] == PERSPECTIVE_TYPE) deliver(context)
+    }
+
+    fun rearm(context: Context) {
+        if (preferences(context).getBoolean(DEFERRED, false)) deliver(context)
+    }
+
+    fun cancelDeferred(context: Context) {
+        preferences(context).edit().remove(DEFERRED).apply()
+        context.getSystemService(AlarmManager::class.java).cancel(deferred(context))
+    }
+
+    private fun deliver(context: Context) {
         val preferences = preferences(context)
-        if (data[MESSAGE_TYPE] != PERSPECTIVE_TYPE || !preferences.getBoolean(ENABLED, false)) return
+        if (!preferences.getBoolean(ENABLED, false)) return
         val quietFor = minutesUntilQuietEnds(
             preferences.getInt(QUIET_START, 0),
             preferences.getInt(QUIET_END, 0),
@@ -89,6 +103,7 @@ object PushNotifications {
             show(context)
             return
         }
+        preferences.edit().putBoolean(DEFERRED, true).apply()
         context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             System.currentTimeMillis() + quietFor * 60_000L,
@@ -117,6 +132,7 @@ object PushNotifications {
     fun show(context: Context) {
         val preferences = preferences(context)
         if (!preferences.getBoolean(ENABLED, false)) return
+        preferences.edit().remove(DEFERRED).apply()
         val channelId = preferences.getString(CHANNEL_ID, null) ?: return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -159,6 +175,10 @@ class PushMessagingService : FirebaseMessagingService() {
 
 class DeferredPushReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        PushNotifications.show(context)
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+                PushNotifications.rearm(context)
+            else -> PushNotifications.show(context)
+        }
     }
 }

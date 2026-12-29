@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
@@ -85,6 +86,8 @@ class PlatformPushGateway implements PushGateway {
 class PushRegistration {
   PushRegistration(this._gateway, this._tokens, {required this.timeout});
 
+  static const pendingRemovalKey = 'push_tokens_pending_removal';
+
   final PushGateway _gateway;
   final PushTokenRepository? _tokens;
   final Duration timeout;
@@ -97,16 +100,40 @@ class PushRegistration {
     return _serial(() async {
       final token = await _gateway.enable(notice);
       if (token != null) await _tokens?.register(token);
+      await _removePending(registered: token);
     });
   }
 
   Future<void> unregister() => _serial(() async {
     final token = await _gateway.disable();
-    if (token != null) await _tokens?.remove(token);
+    if (token != null) await _keepForRemoval(token);
+    await _removePending();
   });
+
+  Future<void> _keepForRemoval(String token) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(pendingRemovalKey, [
+      ...?preferences.getStringList(pendingRemovalKey),
+      token,
+    ]);
+  }
+
+  Future<void> _removePending({String? registered}) async {
+    final preferences = await SharedPreferences.getInstance();
+    final pending = {...?preferences.getStringList(pendingRemovalKey)};
+    for (final token in pending.toList()) {
+      if (token != registered) {
+        if (_tokens == null) continue;
+        await _tokens.remove(token);
+      }
+      pending.remove(token);
+      await preferences.setStringList(pendingRemovalKey, pending.toList());
+    }
+  }
 
   Future<void> _serial(Future<void> Function() action) =>
       _queue = _queue.then((_) async {
+        if (!_gateway.isSupportedPlatform) return;
         try {
           await action().timeout(timeout);
         } catch (error) {

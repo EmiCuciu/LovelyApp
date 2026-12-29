@@ -57,33 +57,52 @@ const assertion = async (account: ServiceAccount, now: number) => {
   return `${unsigned}.${base64Url(new Uint8Array(signature))}`;
 };
 
-export const connectFcm = async (
+const expiryMarginMs = 60_000;
+
+export const createFcm = (
   encodedAccount: string,
   fetcher: typeof fetch = fetch,
   now: () => number = Date.now,
-): Promise<Sender> => {
-  const account: ServiceAccount = JSON.parse(atob(encodedAccount.trim()));
-  const granted = await fetcher(account.token_uri, {
-    method: "POST",
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: await assertion(account, now()),
-    }),
-  });
-  if (!granted.ok) throw new Error(`token request failed: ${granted.status}`);
-  const { access_token: accessToken } = await granted.json();
-  const endpoint =
-    `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`;
+): Sender => {
+  let cached: Promise<{ value: string; expiresAt: number }> | null = null;
+
+  const grant = async (account: ServiceAccount) => {
+    const requestedAt = now();
+    const response = await fetcher(account.token_uri, {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: await assertion(account, requestedAt),
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`token request failed: ${response.status}`);
+    }
+    const { access_token: value, expires_in: seconds } = await response.json();
+    return { value, expiresAt: requestedAt + seconds * 1000 - expiryMarginMs };
+  };
+
+  const accessToken = async (account: ServiceAccount) => {
+    const current = await cached?.catch(() => null);
+    if (current && now() < current.expiresAt) return current.value;
+    cached = grant(account);
+    return (await cached).value;
+  };
+
   return {
     async send(token) {
-      const response = await fetcher(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
+      const account: ServiceAccount = JSON.parse(atob(encodedAccount.trim()));
+      const response = await fetcher(
+        `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${await accessToken(account)}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(message(token)),
         },
-        body: JSON.stringify(message(token)),
-      });
+      );
       if (response.ok) return "sent";
       if (response.status === 404) return "unregistered";
       throw new Error(`send failed: ${response.status}`);
