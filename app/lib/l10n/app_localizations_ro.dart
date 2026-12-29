@@ -1145,4 +1145,22 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get restoreFailed => 'Exportul nu a putut fi restaurat.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Versiunea $version este disponibilă.';
+  }
+
+  @override
+  String updateRequired(String version) {
+    return 'Actualizează la versiunea $version ca să folosești în continuare Varvara & Emi cu spațiul vostru comun.';
+  }
+
+  @override
+  String get updateDownload => 'Descarcă';
+
+  @override
+  String updateOpenFailed(String url) {
+    return 'Nu am putut deschide browserul. Descarcă de la $url';
+  }
 }

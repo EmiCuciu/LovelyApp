@@ -1134,4 +1134,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreFailed => 'Could not restore the export.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version is available.';
+  }
+
+  @override
+  String updateRequired(String version) {
+    return 'Update to version $version to keep using Varvara & Emi with your shared space.';
+  }
+
+  @override
+  String get updateDownload => 'Download';
+
+  @override
+  String updateOpenFailed(String url) {
+    return 'Could not open the browser. Download it from $url';
+  }
 }
