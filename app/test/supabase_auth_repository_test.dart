@@ -242,6 +242,45 @@ void main() {
     expect(events.last.user, isNull);
   });
 
+  test('account deletion sends the password to the function', () async {
+    await repository.deleteAccount('secret-password');
+
+    expect(server.requests.single.url.path, '/functions/v1/delete-account');
+    expect(server.body(0), {'password': 'secret-password'});
+  });
+
+  test('a refused account deletion becomes a typed error', () async {
+    server.answers['delete-account'] = (403, {'code': 'invalid_credentials'});
+
+    await expectLater(
+      repository.deleteAccount('nope'),
+      throwsA(
+        isA<AppException>().having(
+          (error) => error.code,
+          'code',
+          AppErrorCode.invalidCredentials,
+        ),
+      ),
+    );
+  });
+
+  test('a deleted account no longer exists', () async {
+    server.answers['token'] = (200, _session);
+    await repository.signIn(email: 'emi@example.com', password: 'password');
+
+    server.answers['user'] = (200, _session['user'] as Object);
+    expect(await repository.accountExists(), isTrue);
+
+    server.answers['user'] = (
+      403,
+      {'code': 'user_not_found', 'msg': 'User does not exist'},
+    );
+    expect(await repository.accountExists(), isFalse);
+
+    server.answers['user'] = (500, {'msg': 'down'});
+    await expectLater(repository.accountExists(), throwsA(isA<AppException>()));
+  });
+
   test('a failed link reaches the stream as linkInvalid', () async {
     final errors = await _streamErrors([
       const AuthException(

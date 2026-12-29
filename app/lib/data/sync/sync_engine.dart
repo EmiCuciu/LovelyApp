@@ -161,6 +161,12 @@ class SyncEngine {
     });
   }
 
+  Future<void> settled() async {
+    while (_running != null) {
+      await _running;
+    }
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -177,6 +183,7 @@ class SyncEngine {
     do {
       _again = false;
       try {
+        if (await _account.pendingDeletion() != null) return;
         await _pass();
         await _pullIfRequested();
         _passFailures = 0;

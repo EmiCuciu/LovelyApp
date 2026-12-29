@@ -415,7 +415,8 @@ void main() {
   });
 
   test('profiles and the couple are mapped', () async {
-    expect((await remote.profiles()).single.displayName, 'Emi');
+    final profile = (await remote.profiles()).single;
+    expect((profile.displayName, profile.former), ('Emi', false));
     expect(await remote.couple(_session), isNull);
 
     gateway.couple = {

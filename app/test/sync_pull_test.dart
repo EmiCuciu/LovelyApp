@@ -921,4 +921,25 @@ void main() {
     ).all()).singleWhere((profile) => profile.id == _partnerId);
     expect((partner.displayName, partner.former), ('Vee', true));
   });
+
+  test('a deleted partner loses name and photo on this device', () async {
+    final db = await openMemoryDatabase();
+    await SyncAccount(db).confirm(remote.currentSession!);
+    Future<Profile> partner() async => (await ProfilesRepository(
+      db,
+    ).all()).singleWhere((profile) => profile.id == _partnerId);
+
+    remote.remoteProfiles = const [
+      Profile(id: _partnerId, displayName: 'Vee', avatar: 'photo'),
+    ];
+    await engineFor(db).pull();
+    remote.remoteProfiles = const [Profile(id: _partnerId, former: true)];
+    await engineFor(db).pull();
+
+    final deleted = await partner();
+    expect(
+      (deleted.displayName, deleted.avatar, deleted.former),
+      ('', null, true),
+    );
+  });
 }

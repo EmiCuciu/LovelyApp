@@ -51,6 +51,16 @@ supabase link --project-ref <PROD_PROJECT_REF>
    ```
 7. **Record it.** Note the migration/version in the issue or `docs/DECISIONS.md` when it affects a production decision.
 
+## Edge Functions
+
+`supabase db push` does not deploy functions. After the migrations of a project are pushed, deploy to the same linked project:
+
+```powershell
+supabase functions deploy delete-account
+```
+
+The function needs no secrets of its own: Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Rules
 
 - No manual SQL in dashboard for schema changes (except the documented first-time bootstrap on an empty TEST project during #6; after that use migrations).

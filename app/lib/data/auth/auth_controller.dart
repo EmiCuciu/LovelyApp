@@ -65,10 +65,17 @@ class AuthStatus {
   );
 }
 
+const _deletionRefusals = {
+  AppErrorCode.invalidCredentials,
+  AppErrorCode.invalidData,
+  AppErrorCode.rateLimited,
+};
+
 /// Follows the account session, keeps the local database bound to the first
 /// account that signed in on it and clears that account's caches on sign-out.
 class AuthController extends Notifier<AuthStatus> {
   Future<void> _events = Future<void>.value();
+  String? _deletedUserId;
 
   SyncAccount get _account => SyncAccount(ref.read(databaseProvider));
 
@@ -84,7 +91,9 @@ class AuthController extends Notifier<AuthStatus> {
     );
     ref.onDispose(subscription.cancel);
     final user = repository.currentUser;
-    if (user != null) unawaited(_enqueue(AuthEvent(user)));
+    unawaited(
+      user == null ? _serial(_forgetLostAccount) : _enqueue(AuthEvent(user)),
+    );
     return AuthStatus(user: user, coupleSkipped: user != null);
   }
 
@@ -135,6 +144,88 @@ class AuthController extends Notifier<AuthStatus> {
     final coupleId = await _account.coupleId();
     if (coupleId == null) throw const AppException(AppErrorCode.notAMember);
     await ref.read(coupleRepositoryProvider).leaveCouple(coupleId);
+    await _forgetSpace(state.user?.id);
+    if (!ref.mounted) return;
+    state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
+  }
+
+  Future<void> deleteAccount(String password) => _serial(() async {
+    final userId = state.user?.id;
+    if (userId == null) {
+      throw const AppException(AppErrorCode.notAuthenticated);
+    }
+    await _account.startDeletion(userId);
+    try {
+      await ref.read(syncEngineProvider)?.settled();
+      await ref.read(authRepositoryProvider)!.deleteAccount(password);
+    } on AppException catch (error) {
+      if (_deletionRefusals.contains(error.code)) {
+        await _abortDeletion();
+        rethrow;
+      }
+      if (!await _resolveDeletion(userId)) rethrow;
+      return;
+    }
+    await _finishDeletion(userId);
+  });
+
+  Future<void> forgetPreviousAccount() => _serial(() async {
+    if (state.notice != AppErrorCode.otherAccount) return;
+    await _forgetAccount();
+    if (ref.mounted) state = state.withNotice(null);
+  });
+
+  Future<bool> _resolveDeletion(String userId) async {
+    final repository = ref.read(authRepositoryProvider)!;
+    final timeout = ref.read(authConfigProvider).requestTimeout;
+    try {
+      if (!await repository.accountExists().timeout(timeout)) {
+        await _finishDeletion(userId);
+        return true;
+      }
+      final boundCouple = (await _account.pendingDeletion())?.coupleId;
+      if (boundCouple != null &&
+          await repository.activeCoupleId(userId).timeout(timeout) == null) {
+        await _forgetSpace(userId);
+        if (ref.mounted) {
+          state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
+        }
+      }
+      await _abortDeletion();
+    } catch (error) {
+      debugPrint('Lovely: deletion check failed: ${error.runtimeType}');
+    }
+    return false;
+  }
+
+  Future<void> _abortDeletion() async {
+    await _account.endDeletion();
+    unawaited(ref.read(syncEngineProvider)?.pull());
+  }
+
+  Future<void> _finishDeletion(String userId) async {
+    _deletedUserId = userId;
+    try {
+      await ref.read(authRepositoryProvider)!.signOut();
+    } on AppException catch (error) {
+      debugPrint('Lovely: sign-out failed: ${error.code.backendCode}');
+    }
+    await _applySignedOut();
+  }
+
+  Future<void> _forgetLostAccount() async {
+    if (await _account.pendingDeletion() != null) await _forgetAccount();
+  }
+
+  Future<void> _forgetAccount() async {
+    await _forgetSpace(null, alsoDiscard: ProfilesRepository.entityType);
+    await _account.unbind();
+  }
+
+  Future<void> _forgetSpace(
+    String? keptProfileId, {
+    String? alsoDiscard,
+  }) async {
     final appData = ref.read(appDataProvider.notifier);
     await appData.pendingWrites;
     final database = ref.read(databaseProvider);
@@ -142,13 +233,12 @@ class AuthController extends Notifier<AuthStatus> {
       final queue = SyncQueueRepository(database);
       await queue.detachContent(contentEntityTypes);
       await queue.discard(CoupleProfileRepository.entityType);
-      await ProfilesRepository(database).retirePartners(state.user?.id);
+      if (alsoDiscard != null) await queue.discard(alsoDiscard);
+      await ProfilesRepository(database).retirePartners(keptProfileId);
       await CoupleProfileRepository(database).forgetDetails();
       await _account.forgetCouple();
     });
     await appData.reload();
-    if (!ref.mounted) return;
-    state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
   }
 
   Future<void> confirmCouple({required bool uploadLocal}) async {
@@ -188,15 +278,24 @@ class AuthController extends Notifier<AuthStatus> {
     if (state.notice != null) state = state.withNotice(null);
   }
 
-  Future<void> _enqueue(AuthEvent event) =>
-      _events = _events.then((_) => _apply(event)).catchError((Object error) {
-        debugPrint('Lovely: account update failed: ${error.runtimeType}');
-      });
+  Future<void> _enqueue(AuthEvent event) {
+    unawaited(_serial(() => _apply(event)).catchError((Object _) {}));
+    return _events;
+  }
+
+  Future<void> _serial(Future<void> Function() action) {
+    final result = _events.then((_) => action());
+    _events = result.catchError((Object error) {
+      debugPrint('Lovely: account update failed: ${error.runtimeType}');
+    });
+    return result;
+  }
 
   Future<void> _apply(AuthEvent event) async {
     if (!ref.mounted) return;
     final user = event.user;
     if (user == null) return _applySignedOut();
+    if (user.id == _deletedUserId) return;
     if (!await _account.claimUser(user.id)) {
       await ref.read(authRepositoryProvider)!.signOut();
       if (ref.mounted) {
@@ -204,6 +303,11 @@ class AuthController extends Notifier<AuthStatus> {
       }
       return;
     }
+    if ((await _account.pendingDeletion())?.userId == user.id &&
+        await _resolveDeletion(user.id)) {
+      return;
+    }
+    if (!ref.mounted) return;
     if (event.recovery) await _account.startRecovery(user.id);
     final interrupted = await _account.isRecovering(user.id);
     if (!ref.mounted) return;
@@ -223,7 +327,8 @@ class AuthController extends Notifier<AuthStatus> {
   Future<void> _applySignedOut() async {
     await _account.endRecovery();
     if (!ref.mounted) return;
-    if (!state.signedIn) return;
+    await _forgetLostAccount();
+    if (!ref.mounted || !state.signedIn) return;
     state = AuthStatus(notice: state.notice);
     await ref.read(mediaLibraryProvider).clearCache();
     if (ref.mounted) ref.invalidate(mediaImageProvider);

@@ -54,6 +54,11 @@ AppException mapSupabaseError(Object error) {
       cause: error,
     );
   }
+  if (error is FunctionException) {
+    final details = error.details;
+    final code = details is Map ? details['code'] as String? : null;
+    return AppException(AppErrorCode.fromBackendCode(code), cause: error);
+  }
   if (error is AuthException) {
     final code = _authCodes[error.code];
     if (code != null) return AppException(code, cause: error);
@@ -69,6 +74,7 @@ bool _isUnreachable(Object error) => switch (error) {
   StorageException(:final statusCode) => _unreachableCodes.hasMatch(
     statusCode ?? '',
   ),
+  FunctionException(:final status) => _unreachableCodes.hasMatch('$status'),
   AuthRetryableFetchException() ||
   ClientException() ||
   SocketException() ||

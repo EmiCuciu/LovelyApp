@@ -4,10 +4,12 @@ import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_error.dart';
 import '../core/app_error_messages.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
+import 'auth/forget_account.dart';
 import '../data/models.dart';
 import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
@@ -252,6 +254,8 @@ class MainShell extends ConsumerWidget {
               backgroundColor: scheme.errorContainer,
               content: Text(appErrorMessage(notice, l10n)),
               actions: [
+                if (notice == AppErrorCode.otherAccount)
+                  const ForgetAccountButton(),
                 TextButton(
                   onPressed: () =>
                       ref.read(authControllerProvider.notifier).clearNotice(),
