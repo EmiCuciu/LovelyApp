@@ -265,3 +265,15 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Avatar:** the 320 px thumbnail from the photo pipeline is stored as base64 in `profiles.avatar_path` (locally `profiles.avatar_media_id`). The partner can read it through the existing profile policy, so it needs no storage path, policy or migration.
 - **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
 - **Leaving:** `leave_couple`, then the device forgets the space's name, timezone and anniversary. All content on the device is marked `kept_on_device`: it is never sent and pulls leave it alone, also after rejoining the same space. The former partner's profile is kept, soft-deleted, only for author names. A queued profile change follows the user to the next space.
+
+## 2026-12-29 — History is hidden from new and returning members
+
+- **Rule (owner):** someone who joins a space after anybody has left it, including a returning member, counts as a new account and sees none of the earlier content, their own included. The member who stayed keeps seeing everything. The first pairing is unchanged.
+- **Server boundary:** `0023_hide_history_from_new_members.sql` stores `memberships.history_from` and a server-kept `history_at` on entries, milestones and photos, enforced by RLS, Storage policies and the reveal functions. Editing or uploading an old row later does not expose it. What the stayer wrote while alone is hidden too.
+- **Day pages:** a new member sees a date only once it holds something they can see.
+- **Not hidden:** the space's own name, anniversary and timezone. The unused day `mood` and `location_label` of an old date become readable if the new member adds something to that date.
+- **Device clock:** `history_at` is the earlier of the device's creation time and the server time, so a phone with a slow clock can hide what it writes right after someone joins.
+
+## 2026-12-29 — Capsule reveal follows the couple timezone
+
+- **Accepted (owner):** a secret capsule opens by the calendar date of the couple timezone, which either partner may change. Between two partners this opens it at most about a day early. No change.
