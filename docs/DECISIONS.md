@@ -291,6 +291,8 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Server boundary:** `0023_hide_history_from_new_members.sql` stores `memberships.history_from` and a server-kept `history_at` on entries, milestones and photos, enforced by RLS, Storage policies and the reveal functions. Editing or uploading an old row later does not expose it. What the stayer wrote while alone is hidden too.
 - **Day pages:** a new member sees a date only once it holds something they can see.
 - **Not hidden:** the space's own name, anniversary and timezone. The unused day `mood` and `location_label` of an old date become readable if the new member adds something to that date.
+- **Deleted accounts:** the anonymised profile is visible to members who were there when it was deleted, not to people who join later.
+- **Backfill limit:** for spaces that had a departure before `0023`, only an active member who joined after another active member is restricted. A newcomer who is already alone stays unrestricted. Accepted: production is empty, so no hosted space has had a departure.
 - **Device clock:** `history_at` is the earlier of the device's creation time and the server time, so a phone with a slow clock can hide what it writes right after someone joins.
 
 ## 2026-12-29 — Capsule reveal follows the couple timezone

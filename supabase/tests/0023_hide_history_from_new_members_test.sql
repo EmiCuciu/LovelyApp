@@ -2,14 +2,15 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(39);
+select plan(42);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 select id::uuid, id || '@example.test', 'authenticated', 'authenticated', '{}', '{}', now(), now()
 from (values
   ('a0000000-0000-4000-8000-000000000023'),
   ('b0000000-0000-4000-8000-000000000023'),
-  ('c0000000-0000-4000-8000-000000000023')
+  ('c0000000-0000-4000-8000-000000000023'),
+  ('d0000000-0000-4000-8000-000000000023')
 ) as t(id);
 
 create function pg_temp.act_as(p_user text) returns void language sql as $f$
@@ -225,6 +226,35 @@ select is(pg_temp.seen('storage.objects'), '', 'rejoin: no earlier photo files, 
 select throws_ok(
   $$ select public.reveal_my_perspective('e0000000-0000-4000-8000-000000000004') $$,
   'P0002', 'entry_not_found', 'rejoin: cannot act on an earlier perspective'
+);
+
+reset role;
+update public.memberships set history_from = now() - interval '1 hour'
+where user_id = 'b0000000-0000-4000-8000-000000000023';
+set local role service_role;
+select public.delete_account_data('a0000000-0000-4000-8000-000000000023');
+reset role;
+select pg_temp.act_as('b');
+set local role authenticated;
+
+select is(
+  (select count(*)::int from public.profiles where id = 'a0000000-0000-4000-8000-000000000023'),
+  1, 'a later stayer keeps the deleted partner profile'
+);
+select is(
+  (select count(*)::int from public.memberships),
+  1, 'a later stayer still has no departed membership rows'
+);
+
+select set_config('test.code', public.create_invite(pg_temp.couple()), true);
+reset role;
+select pg_temp.act_as('d');
+set local role authenticated;
+select public.accept_invite(current_setting('test.code'));
+
+select is(
+  (select count(*)::int from public.profiles where id = 'a0000000-0000-4000-8000-000000000023'),
+  0, 'a newcomer does not see a profile deleted before they joined'
 );
 
 select * from finish();

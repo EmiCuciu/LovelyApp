@@ -164,7 +164,14 @@ as $$
         and (
           (
             e.visibility = 'sealed'
-            and e.revealed_at is not null
+            and (
+              e.revealed_at is not null
+              or (
+                e.kind = 'capsule'
+                and e.reveal_date is not null
+                and e.reveal_date <= public.couple_today(e.couple_id)
+              )
+            )
           )
           or (
             e.visibility = 'secret_capsule'
@@ -376,6 +383,39 @@ create policy memberships_select on public.memberships
     user_id = (select auth.uid())
     or (status = 'active' and public.is_couple_member(couple_id))
     or public.in_member_history(couple_id, null)
+  );
+
+create or replace function public.can_see_deleted_profile(
+  p_profile uuid,
+  p_deleted_at timestamptz
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.memberships mine
+    join public.memberships theirs on theirs.couple_id = mine.couple_id
+    where mine.user_id = (select auth.uid())
+      and mine.status = 'active'
+      and theirs.user_id = p_profile
+      and (mine.history_from is null or p_deleted_at >= mine.history_from)
+  );
+$$;
+
+revoke all on function public.can_see_deleted_profile(uuid, timestamptz) from anon, public;
+grant execute on function public.can_see_deleted_profile(uuid, timestamptz) to authenticated;
+
+drop policy profiles_select_deleted on public.profiles;
+
+create policy profiles_select_deleted on public.profiles
+  for select to authenticated
+  using (
+    deleted_at is not null
+    and public.can_see_deleted_profile(id, deleted_at)
   );
 
 drop policy memories_read on storage.objects;
