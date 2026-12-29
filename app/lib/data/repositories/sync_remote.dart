@@ -131,6 +131,19 @@ class DayCoverUpsert extends PushMutation {
   final String mediaId;
 }
 
+class DayDetailUpsert extends PushMutation {
+  const DayDetailUpsert(
+    super.id, {
+    required this.field,
+    required this.value,
+    required this.editedAt,
+  });
+
+  final DayField field;
+  final String? value;
+  final DateTime editedAt;
+}
+
 class CoupleUpsert extends PushMutation {
   const CoupleUpsert(
     super.id, {
@@ -338,6 +351,24 @@ class RemoteDayCover {
   final String mediaId;
 }
 
+class RemoteDayDetail {
+  const RemoteDayDetail({
+    required this.id,
+    required this.localDate,
+    this.mood,
+    this.location,
+    this.hasMood = false,
+    this.hasLocation = false,
+  });
+
+  final String id;
+  final String localDate;
+  final String? mood;
+  final String? location;
+  final bool hasMood;
+  final bool hasLocation;
+}
+
 class RemoteCouple {
   const RemoteCouple({this.name, this.anniversaryDate, required this.timezone});
 
@@ -384,6 +415,12 @@ abstract class SyncRemote {
   );
 
   Future<List<RemoteDayCover>> dayCovers(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<RemoteDayDetail>> dayDetails(
     SyncSession session,
     String? afterId,
     int limit,

@@ -82,7 +82,9 @@ void main() {
         tester.widget<MemoryPhoto>(find.byType(MemoryPhoto).first);
     expect(header().data, first);
 
-    final tile = find.byType(InkWell).first;
+    final tile = find
+        .ancestor(of: find.byType(MemoryPhoto), matching: find.byType(InkWell))
+        .first;
     await tester.ensureVisible(tile);
     await tester.tap(tile);
     await tester.pumpAndSettle();

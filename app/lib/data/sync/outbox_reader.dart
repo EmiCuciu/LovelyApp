@@ -28,6 +28,8 @@ const pushedEntityTypes = {
   EntriesRepository.milestoneEntityType,
   CoupleProfileRepository.entityType,
   DayPagesRepository.coverEntityType,
+  DayPagesRepository.moodEntityType,
+  DayPagesRepository.locationEntityType,
 };
 
 const contentEntityTypes = {
@@ -36,6 +38,8 @@ const contentEntityTypes = {
   EntriesRepository.perspectiveEntityType,
   EntriesRepository.milestoneEntityType,
   DayPagesRepository.coverEntityType,
+  DayPagesRepository.moodEntityType,
+  DayPagesRepository.locationEntityType,
 };
 
 String serverEntityId(String localId, SyncSession session) =>
@@ -98,6 +102,14 @@ class OutboxReader {
             DayPagesRepository.coverEntityType => _dayCover(
               operation.entityId,
               session,
+            ),
+            DayPagesRepository.moodEntityType => _dayDetail(
+              operation,
+              DayField.mood,
+            ),
+            DayPagesRepository.locationEntityType => _dayDetail(
+              operation,
+              DayField.location,
             ),
             _ => _profile(operation.entityId, session),
           },
@@ -299,6 +311,9 @@ class OutboxReader {
       _db.mediaAttachments,
     )..where((t) => t.id.equals(mediaId))).getSingleOrNull();
     if (photo == null || photo.entryId == null) return const OutboxTask();
+    if (await _queue.isKept(EntriesRepository.mediaEntityType, mediaId)) {
+      return const OutboxTask();
+    }
     if (photo.storagePath == null) {
       return await _queue.hasPending(EntriesRepository.mediaEntityType, mediaId)
           ? const OutboxTask.deferred()
@@ -308,6 +323,24 @@ class OutboxReader {
       mutation: DayCoverUpsert(
         localDate,
         mediaId: serverEntityId(mediaId, session),
+      ),
+    );
+  }
+
+  Future<OutboxTask> _dayDetail(SyncOperation operation, DayField field) async {
+    final day = await (_db.select(
+      _db.dayPages,
+    )..where((t) => t.localDate.equals(operation.entityId))).getSingleOrNull();
+    if (day == null) return const OutboxTask();
+    return OutboxTask(
+      mutation: DayDetailUpsert(
+        operation.entityId,
+        field: field,
+        value: switch (field) {
+          DayField.mood => day.mood,
+          DayField.location => day.locationLabel,
+        },
+        editedAt: operation.createdAt,
       ),
     );
   }

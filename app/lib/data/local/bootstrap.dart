@@ -35,6 +35,8 @@ Future<AppData?> loadAppData(AppDatabase db) async {
     coupleTimezone: await CoupleProfileRepository(db).timezone(),
     coupleName: await CoupleProfileRepository(db).name(),
     covers: await DayPagesRepository(db).covers(),
+    moods: await DayPagesRepository(db).details(DayField.mood),
+    locations: await DayPagesRepository(db).details(DayField.location),
   );
   return settings == null ? data : data.withSettings(settings);
 }

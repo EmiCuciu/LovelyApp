@@ -105,13 +105,9 @@ class AuthController extends Notifier<AuthStatus> {
   Future<bool> hasUnsynced() async {
     await ref.read(appDataProvider.notifier).pendingWrites;
     final queue = SyncQueueRepository(ref.read(databaseProvider));
-    final operations = await queue.pending();
-    final keptOnDevice = keptOnDeviceIds(operations);
-    return operations.any(
-      (operation) =>
-          pushedEntityTypes.contains(operation.entityType) &&
-          !keptOnDevice.contains(operation.entityId),
-    );
+    return sendableOperations(
+      await queue.pending(),
+    ).any((operation) => pushedEntityTypes.contains(operation.entityType));
   }
 
   Future<bool> hasLocalContent() async {

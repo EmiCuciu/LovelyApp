@@ -31,6 +31,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0020_account_deletion_test.sql` — account deletion: what is removed and what stays for the partner, anonymised profile, emptied spaces, `service_role`-only functions. The Edge Function has its own tests: `node --test "supabase/functions/**/*.test.ts"` (Node 22.18 or newer).
 - `supabase/tests/0022_sealed_capsule_reveal_test.sql` — a sealed time capsule opens to the partner on its reveal date; sealed perspectives, undated and trashed capsules stay closed.
 - `supabase/tests/0023_hide_history_from_new_members_test.sql` — first pairing keeps earlier content visible; someone joining or rejoining after a departure sees and changes none of it, also after the stayer edits or uploads old rows.
+- `supabase/tests/0024_day_details_history_test.sql` — day mood and place are set per field; values set before a newcomer joined stay hidden from them.
 
 ## Manual checks (TEST project only, optional)
 

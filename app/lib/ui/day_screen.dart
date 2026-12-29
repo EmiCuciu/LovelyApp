@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Visibility;
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -156,6 +156,7 @@ class DayDetail extends ConsumerWidget {
                 SyncStateLabel.entry(entry.id),
           ],
         ),
+        _DayDetailsRow(day: day),
         const SizedBox(height: 20),
         SoftCard(
           child: Column(
@@ -293,6 +294,139 @@ class DayDetail extends ConsumerWidget {
             icon: const Icon(Icons.add),
             label: Text(l10n.addMemory),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+String _moodLabel(Mood mood, AppLocalizations l10n) => switch (mood) {
+  Mood.happy => l10n.moodHappy,
+  Mood.calm => l10n.moodCalm,
+  Mood.loved => l10n.moodLoved,
+  Mood.excited => l10n.moodExcited,
+  Mood.tired => l10n.moodTired,
+  Mood.sad => l10n.moodSad,
+};
+
+class _DayDetailsRow extends ConsumerWidget {
+  final String day;
+
+  const _DayDetailsRow({required this.day});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final mood =
+        Mood.values.asNameMap()[ref.watch(
+          appDataProvider.select((data) => data.moods[day]),
+        )];
+    final location = ref.watch(
+      appDataProvider.select((data) => data.locations[day]),
+    );
+
+    Future<void> edit() async {
+      final notifier = ref.read(appDataProvider.notifier);
+      final result = await showDialog<(Mood?, String)>(
+        context: context,
+        builder: (context) => _DayDetailsDialog(mood, location ?? ''),
+      );
+      if (result == null) return;
+      final (newMood, newLocation) = result;
+      if (newMood != mood) {
+        notifier.setDayDetail(day, DayField.mood, newMood?.name);
+      }
+      if (newLocation != (location ?? '')) {
+        notifier.setDayDetail(
+          day,
+          DayField.location,
+          newLocation.isEmpty ? null : newLocation,
+        );
+      }
+    }
+
+    return Wrap(
+      spacing: 8,
+      children: [
+        ActionChip(
+          avatar: const Icon(Icons.mood),
+          label: Text(mood == null ? l10n.noMood : _moodLabel(mood, l10n)),
+          onPressed: edit,
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.place_outlined),
+          label: Text(location ?? l10n.addPlace),
+          onPressed: edit,
+        ),
+      ],
+    );
+  }
+}
+
+class _DayDetailsDialog extends StatefulWidget {
+  final Mood? mood;
+  final String location;
+
+  const _DayDetailsDialog(this.mood, this.location);
+
+  @override
+  State<_DayDetailsDialog> createState() => _DayDetailsDialogState();
+}
+
+class _DayDetailsDialogState extends State<_DayDetailsDialog> {
+  late Mood? _mood = widget.mood;
+  late final _location = TextEditingController(text: widget.location);
+
+  @override
+  void dispose() {
+    _location.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.dayDetails),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final mood in Mood.values)
+                ChoiceChip(
+                  label: Text(_moodLabel(mood, l10n)),
+                  selected: _mood == mood,
+                  onSelected: (selected) =>
+                      setState(() => _mood = selected ? mood : null),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _location,
+            maxLength: maxLocationLength,
+            decoration: InputDecoration(labelText: l10n.locationName),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            visibilityLabel(Visibility.shared, l10n),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, (_mood, _location.text.trim())),
+          child: Text(l10n.save),
         ),
       ],
     );

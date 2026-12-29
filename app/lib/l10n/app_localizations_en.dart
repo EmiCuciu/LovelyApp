@@ -532,6 +532,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moodCalm => 'Calm';
 
   @override
+  String get moodHappy => 'Happy';
+
+  @override
+  String get moodLoved => 'Loved';
+
+  @override
+  String get moodExcited => 'Excited';
+
+  @override
+  String get moodTired => 'Tired';
+
+  @override
+  String get moodSad => 'Sad';
+
+  @override
+  String get dayDetails => 'Mood and place';
+
+  @override
+  String get locationName => 'Place';
+
+  @override
   String get locationBucharest => 'Bucharest';
 
   @override

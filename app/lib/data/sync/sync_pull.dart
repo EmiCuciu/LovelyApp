@@ -129,6 +129,16 @@ class SyncPull {
       afterCover = page.last.id;
     }
 
+    String? afterDetail;
+    while (true) {
+      final page = await _bounded(
+        _remote.dayDetails(session, afterDetail, config.pullPageSize),
+      );
+      if (page.isEmpty) break;
+      changed = await _inbox.applyDayDetails(page) || changed;
+      afterDetail = page.last.id;
+    }
+
     final next = _earlier(newest, heldBack)?.stamp;
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;

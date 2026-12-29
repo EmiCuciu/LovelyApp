@@ -1022,6 +1022,48 @@ abstract class AppLocalizations {
   /// **'Calm'**
   String get moodCalm;
 
+  /// No description provided for @moodHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy'**
+  String get moodHappy;
+
+  /// No description provided for @moodLoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Loved'**
+  String get moodLoved;
+
+  /// No description provided for @moodExcited.
+  ///
+  /// In en, this message translates to:
+  /// **'Excited'**
+  String get moodExcited;
+
+  /// No description provided for @moodTired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tired'**
+  String get moodTired;
+
+  /// No description provided for @moodSad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sad'**
+  String get moodSad;
+
+  /// No description provided for @dayDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood and place'**
+  String get dayDetails;
+
+  /// No description provided for @locationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get locationName;
+
   /// No description provided for @locationBucharest.
   ///
   /// In en, this message translates to:

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../local/database.dart';
 import '../models.dart';
 import '../sync/sync_account.dart';
+import 'day_pages_repository.dart';
 
 const keptOnDeviceFailure = 'kept_on_device';
 
@@ -11,6 +12,17 @@ Set<String> keptOnDeviceIds(Iterable<SyncOperation> operations) => {
   for (final operation in operations)
     if (operation.failure == keptOnDeviceFailure) operation.entityId,
 };
+
+List<SyncOperation> sendableOperations(List<SyncOperation> operations) {
+  final keptOnDevice = keptOnDeviceIds(operations);
+  return [
+    for (final operation in operations)
+      if (DayPagesRepository.entityTypes.contains(operation.entityType)
+          ? operation.failure != keptOnDeviceFailure
+          : !keptOnDevice.contains(operation.entityId))
+        operation,
+  ];
+}
 
 /// Reads and writes the offline mutation queue (APP_DESIGN.md §12).
 ///
@@ -117,6 +129,23 @@ class SyncQueueRepository {
     );
   }
 
+  Future<void> discardKept(String entityType, String entityId) =>
+      (_db.delete(_db.syncOperations)..where(
+            (t) =>
+                t.entityType.equals(entityType) &
+                t.entityId.equals(entityId) &
+                t.failure.equals(keptOnDeviceFailure),
+          ))
+          .go();
+
+  Future<bool> isKept(String entityType, String entityId) async =>
+      (await pending()).any(
+        (operation) =>
+            operation.entityType == entityType &&
+            operation.entityId == entityId &&
+            operation.failure == keptOnDeviceFailure,
+      );
+
   Future<void> discard(String entityType) => (_db.delete(
     _db.syncOperations,
   )..where((t) => t.entityType.equals(entityType))).go();
@@ -131,6 +160,11 @@ class SyncQueueRepository {
           'day_cover':
               'SELECT local_date AS id FROM day_pages '
               'WHERE cover_media_id IS NOT NULL',
+          'day_mood':
+              'SELECT local_date AS id FROM day_pages WHERE mood IS NOT NULL',
+          'day_location':
+              'SELECT local_date AS id FROM day_pages '
+              'WHERE location_label IS NOT NULL',
         };
         for (final MapEntry(key: type, value: query) in sources.entries) {
           for (final row in await _db.customSelect(query).get()) {

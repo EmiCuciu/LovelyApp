@@ -27,7 +27,7 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done.
 - [ ] Couple space create/join by single-use invite.
 - [x] Local Drift schema + repositories — schema v1, repositories, legacy import and in-memory tests in place.
 - [x] Calendar month view (covers, markers, today).
-- [~] Day page — notes/photos done; mood/location/cover editing pending.
+- [x] Day page — notes, photos, mood, place and cover.
 - [~] Photo picker + local save — done; upload queue pending; compress before Supabase Storage upload.
 - [ ] Sync engine (push/pull, retries, conflict copy).
 - [~] Export — native/web ZIP with `data.json`, journal and local photos; cloud originals pending.
