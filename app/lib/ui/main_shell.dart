@@ -33,7 +33,7 @@ class MainShell extends ConsumerWidget {
     final path = route.uri.path;
     var index = _paths.indexOf(path);
     if (path.startsWith('/day/')) index = 0;
-    if (path == '/trash') index = 3;
+    if (path == '/trash' || path == '/journal') index = 3;
     if (index < 0) index = 0;
 
     final labels = [
@@ -94,6 +94,7 @@ class MainShell extends ConsumerWidget {
         context,
         targetDay ?? memoryDay ?? dayKey(ref.read(todayProvider)),
         kind: EntryKind.note,
+        journal: path == '/journal',
       );
     }
 
@@ -121,7 +122,7 @@ class MainShell extends ConsumerWidget {
         const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
             changeMonth(ref, 1),
       },
-      if (path.startsWith('/day/') || path == '/trash')
+      if (path.startsWith('/day/') || path == '/trash' || path == '/journal')
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             context.go(_parentPath(path)),
     };
@@ -326,7 +327,7 @@ class MainShell extends ConsumerWidget {
 }
 
 String _parentPath(String path) =>
-    path == '/trash' || path == '/versions' ? '/us' : '/';
+    const {'/trash', '/versions', '/journal'}.contains(path) ? '/us' : '/';
 
 /// Makes the system back button mirror the in-app arrows, and leaves the app
 /// only after two consecutive presses on the home page.

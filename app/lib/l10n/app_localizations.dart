@@ -2467,6 +2467,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the browser. Download it from {url}'**
   String updateOpenFailed(String url);
+
+  /// No description provided for @journalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Private journal'**
+  String get journalTitle;
+
+  /// No description provided for @journalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can read these entries until you share one.'**
+  String get journalSubtitle;
+
+  /// No description provided for @journalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get journalEmpty;
+
+  /// No description provided for @journalWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write today'**
+  String get journalWrite;
+
+  /// No description provided for @editEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editEntry;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @shareWithPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with partner'**
+  String get shareWithPartner;
+
+  /// No description provided for @shareConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with your partner?'**
+  String get shareConfirmTitle;
+
+  /// No description provided for @shareConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your partner will be able to read this entry and see its photos. Making it private again cannot undo what they have already seen.'**
+  String get shareConfirmBody;
+
+  /// No description provided for @surpriseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise: your partner cannot see that it exists until the reveal date.'**
+  String get surpriseHint;
+
+  /// No description provided for @entryChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry changed in the meantime, so nothing was saved. Open it again.'**
+  String get entryChangedElsewhere;
+
+  /// No description provided for @surpriseNeedsFutureDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.'**
+  String get surpriseNeedsFutureDate;
 }
 
 class _AppLocalizationsDelegate

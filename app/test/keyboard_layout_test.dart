@@ -191,6 +191,18 @@ void main() {
       await container.read(appDataProvider.notifier).pendingWrites;
     });
 
+    testWidgets('Ctrl+N on the journal opens the private editor', (
+      tester,
+    ) async {
+      final container = await _pumpApp(tester);
+      container.read(routerProvider).go('/journal');
+      await tester.pumpAndSettle();
+
+      await _control(tester, LogicalKeyboardKey.keyN);
+
+      expect(tester.widget<AddSheet>(find.byType(AddSheet)).journal, isTrue);
+    });
+
     testWidgets('Ctrl+N opens one editor only and Esc closes it', (
       tester,
     ) async {

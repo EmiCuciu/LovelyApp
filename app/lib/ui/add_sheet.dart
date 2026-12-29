@@ -16,17 +16,26 @@ import '../data/media/media_providers.dart';
 import '../data/models.dart';
 import 'widgets.dart';
 
-Future<void> showAddSheet(BuildContext context, String day, {EntryKind? kind}) {
+Future<void> showAddSheet(
+  BuildContext context,
+  String day, {
+  EntryKind? kind,
+  bool journal = false,
+  String? entryId,
+}) {
+  final sheet = AddSheet(
+    day: day,
+    kind: kind,
+    journal: journal,
+    entryId: entryId,
+  );
   if (isWideLayout(context)) {
     return showDialog<void>(
       context: context,
       builder: (context) => Dialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: AddSheet(day: day, kind: kind),
-          ),
+          child: Padding(padding: const EdgeInsets.only(top: 16), child: sheet),
         ),
       ),
     );
@@ -40,7 +49,7 @@ Future<void> showAddSheet(BuildContext context, String day, {EntryKind? kind}) {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: AddSheet(day: day, kind: kind),
+      child: sheet,
     ),
   );
 }
@@ -49,7 +58,16 @@ class AddSheet extends ConsumerStatefulWidget {
   final String day;
   final EntryKind? kind;
 
-  const AddSheet({super.key, required this.day, this.kind});
+  final bool journal;
+  final String? entryId;
+
+  const AddSheet({
+    super.key,
+    required this.day,
+    this.kind,
+    this.journal = false,
+    this.entryId,
+  });
 
   @override
   ConsumerState<AddSheet> createState() => _AddSheetState();
@@ -61,15 +79,16 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     for (final kind in EntryKind.values) kind: TextEditingController(),
   };
   final _title = TextEditingController();
-  final _visibilities = {
-    for (final kind in EntryKind.values) kind: Visibility.shared,
+  late final _visibilities = {
+    for (final kind in EntryKind.values)
+      kind: widget.journal ? Visibility.private : Visibility.shared,
   };
   final _photos = {for (final kind in EntryKind.values) kind: <String>[]};
   final _loadedPhotos = {for (final kind in EntryKind.values) kind: <String>{}};
   final _descriptions = <String, String>{};
   late String _revealDate;
   String _recurrence = 'none';
-  String? _milestoneId;
+  final _loadedEntries = <EntryKind, MemoryEntry>{};
   bool _visibleToPartner = true;
   EntryKind? _pickingKind;
 
@@ -94,6 +113,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
 
   void _load(MemoryEntry entry) {
     final kind = entry.kind;
+    _loadedEntries[kind] = entry;
     _bodies[kind]!.text = entry.body;
     _visibilities[kind] = entry.visibility == Visibility.secretCapsule
         ? Visibility.shared
@@ -109,7 +129,6 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       _visibleToPartner = entry.capsuleVisibleToPartner;
     }
     if (kind == EntryKind.milestone) {
-      _milestoneId = entry.id;
       _title.text = entry.title;
       _recurrence = entry.recurrence;
     }
@@ -168,12 +187,32 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     }
   }
 
+  DateTime get _tomorrow {
+    final device = ref.read(todayProvider);
+    final couple = ref.read(coupleTodayProvider);
+    final today = couple.isAfter(device) ? couple : device;
+    return DateTime(today.year, today.month, today.day + 1);
+  }
+
+  bool get _revealsTooSoon => parseDay(_revealDate).isBefore(_tomorrow);
+
+  void _setVisibleToPartner(bool visible) => setState(() {
+    _visibleToPartner = visible;
+    if (!visible && _revealsTooSoon) {
+      _revealDate = dayKey(_tomorrow);
+    }
+  });
+
   Future<void> _pickRevealDate() async {
-    final initialDate = parseDay(_revealDate);
+    var initialDate = parseDay(_revealDate);
+    final earliest = _visibleToPartner
+        ? DateTime(initialDate.year - 100)
+        : _tomorrow;
+    if (initialDate.isBefore(earliest)) initialDate = earliest;
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: DateTime(initialDate.year - 100),
+      firstDate: earliest,
       lastDate: DateTime(initialDate.year + 100, 12, 31),
     );
     if (picked != null && mounted) {
@@ -181,10 +220,15 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_pickingKind != null) return;
     final l10n = AppLocalizations.of(context);
-    final existing = _existingEntryFor(_kind);
+    final loaded = _loadedEntries[_kind];
+    var existing = _currentEntry(loaded);
+    if (loaded != null && existing?.visibility != loaded.visibility) {
+      await _explain(l10n.entryChangedElsewhere);
+      return;
+    }
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -215,6 +259,23 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         : _visibleToPartner
         ? Visibility.sealed
         : Visibility.secretCapsule;
+    if (visibility == Visibility.secretCapsule &&
+        existing?.visibility != Visibility.secretCapsule &&
+        _revealsTooSoon) {
+      setState(() => _revealDate = dayKey(_tomorrow));
+      await _explain(l10n.surpriseNeedsFutureDate);
+      return;
+    }
+    if (existing?.visibility == Visibility.private &&
+        visibility != Visibility.private) {
+      if (!await confirmShare(context) || !mounted) return;
+      final confirmed = _currentEntry(existing);
+      if (confirmed == null || !sameEntry(confirmed, existing!)) {
+        await _explain(l10n.entryChangedElsewhere);
+        return;
+      }
+      existing = confirmed;
+    }
     final body = _body.text.trim();
     final title = _title.text.trim();
     final entry =
@@ -259,8 +320,20 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final currentUserId = ref.read(currentUserIdProvider);
     final entries = ref.read(dayEntriesProvider(widget.day));
     bool own(MemoryEntry entry) => isOwnMemory(entry.authorId, currentUserId);
+    bool journalNote(MemoryEntry entry) =>
+        entry.kind == EntryKind.note && entry.visibility == Visibility.private;
+    if (widget.journal) {
+      return entries
+          .where(
+            (entry) =>
+                own(entry) &&
+                entry.visibility == Visibility.private &&
+                (widget.entryId == null || entry.id == widget.entryId),
+          )
+          .toList();
+    }
     return [
-      ...entries.where(own),
+      ...entries.where((entry) => own(entry) && !journalNote(entry)),
       ...entries.where(
         (entry) =>
             !own(entry) &&
@@ -270,13 +343,23 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     ];
   }
 
-  MemoryEntry? _existingEntryFor(EntryKind kind) {
-    final existing = _editableEntries()
-        .where((entry) => entry.kind == kind)
-        .toList();
-    return existing.where((entry) => entry.id == _milestoneId).firstOrNull ??
-        existing.firstOrNull;
-  }
+  MemoryEntry? _currentEntry(MemoryEntry? loaded) => ref
+      .read(dayEntriesProvider(widget.day))
+      .where((entry) => entry.id == loaded?.id)
+      .firstOrNull;
+
+  Future<void> _explain(String message) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -291,7 +374,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         }.contains(defaultTargetPlatform);
 
     final currentUserId = ref.watch(currentUserIdProvider);
-    final existing = _existingEntryFor(_kind);
+    final existing = _loadedEntries[_kind];
     final milestones = _editableEntries()
         .where((entry) => entry.kind == EntryKind.milestone)
         .toList();
@@ -318,21 +401,22 @@ class _AddSheetState extends ConsumerState<AddSheet> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              children: EntryKind.values.map((kind) {
-                final label = switch (kind) {
-                  EntryKind.note => l10n.addNote,
-                  EntryKind.capsule => l10n.addTimeCapsule,
-                  EntryKind.milestone => l10n.addMilestone,
-                };
-                return ChoiceChip(
-                  label: Text(label),
-                  selected: _kind == kind,
-                  onSelected: (_) => setState(() => _kind = kind),
-                );
-              }).toList(),
-            ),
+            if (!widget.journal)
+              Wrap(
+                spacing: 8,
+                children: EntryKind.values.map((kind) {
+                  final label = switch (kind) {
+                    EntryKind.note => l10n.addNote,
+                    EntryKind.capsule => l10n.addTimeCapsule,
+                    EntryKind.milestone => l10n.addMilestone,
+                  };
+                  return ChoiceChip(
+                    label: Text(label),
+                    selected: _kind == kind,
+                    onSelected: (_) => setState(() => _kind = kind),
+                  );
+                }).toList(),
+              ),
             const SizedBox(height: 16),
             if (_kind == EntryKind.milestone) ...[
               if (milestones.length > 1) ...[
@@ -402,15 +486,20 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 if (_visibility != Visibility.private)
                   CheckboxListTile(
                     value: _visibleToPartner,
-                    onChanged: (value) =>
-                        setState(() => _visibleToPartner = value ?? true),
+                    onChanged: (value) => _setVisibleToPartner(value ?? true),
                     title: Text(l10n.visibleToPartner),
+                    subtitle: _visibleToPartner
+                        ? null
+                        : Text(l10n.surpriseHint),
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: EdgeInsets.zero,
                   ),
               ],
               const SizedBox(height: 12),
-              if (_kind != EntryKind.capsule) ...[
+              if (widget.journal) ...[
+                Text(visibilityLabel(Visibility.private, l10n)),
+                const SizedBox(height: 14),
+              ] else if (_kind != EntryKind.capsule) ...[
                 Wrap(
                   spacing: 8,
                   children: Visibility.values

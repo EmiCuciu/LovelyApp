@@ -1340,4 +1340,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateOpenFailed(String url) {
     return 'Could not open the browser. Download it from $url';
   }
+
+  @override
+  String get journalTitle => 'Private journal';
+
+  @override
+  String get journalSubtitle =>
+      'Only you can read these entries until you share one.';
+
+  @override
+  String get journalEmpty => 'Nothing here yet.';
+
+  @override
+  String get journalWrite => 'Write today';
+
+  @override
+  String get editEntry => 'Edit';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get shareWithPartner => 'Share with partner';
+
+  @override
+  String get shareConfirmTitle => 'Share with your partner?';
+
+  @override
+  String get shareConfirmBody =>
+      'Your partner will be able to read this entry and see its photos. Making it private again cannot undo what they have already seen.';
+
+  @override
+  String get surpriseHint =>
+      'Surprise: your partner cannot see that it exists until the reveal date.';
+
+  @override
+  String get entryChangedElsewhere =>
+      'This entry changed in the meantime, so nothing was saved. Open it again.';
+
+  @override
+  String get surpriseNeedsFutureDate =>
+      'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.';
 }

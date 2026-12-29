@@ -1353,4 +1353,45 @@ class AppLocalizationsRo extends AppLocalizations {
   String updateOpenFailed(String url) {
     return 'Nu am putut deschide browserul. Descarcă de la $url';
   }
+
+  @override
+  String get journalTitle => 'Jurnal privat';
+
+  @override
+  String get journalSubtitle =>
+      'Doar tu poți citi aceste însemnări până când partajezi una.';
+
+  @override
+  String get journalEmpty => 'Nimic aici deocamdată.';
+
+  @override
+  String get journalWrite => 'Scrie azi';
+
+  @override
+  String get editEntry => 'Editează';
+
+  @override
+  String get share => 'Partajează';
+
+  @override
+  String get shareWithPartner => 'Partajează cu partenerul';
+
+  @override
+  String get shareConfirmTitle => 'Partajezi cu partenerul?';
+
+  @override
+  String get shareConfirmBody =>
+      'Partenerul va putea citi această însemnare și va vedea fotografiile ei. Dacă o faci din nou privată, nu poți anula ce a văzut deja.';
+
+  @override
+  String get surpriseHint =>
+      'Surpriză: partenerul nu vede că există până la data dezvăluirii.';
+
+  @override
+  String get entryChangedElsewhere =>
+      'Însemnarea s-a schimbat între timp, așa că nu s-a salvat nimic. Deschide-o din nou.';
+
+  @override
+  String get surpriseNeedsFutureDate =>
+      'Data dezvăluirii a fost mutată pe mâine, ca să rămână surpriză. Salvează din nou pentru a continua.';
 }
