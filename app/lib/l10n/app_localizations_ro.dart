@@ -80,9 +80,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'Creează una pentru a ascunde o notă sau o fotografie până într-o dată viitoare.';
 
   @override
-  String get createCapsule => 'Creează (demo)';
-
-  @override
   String get openCapsule => 'Deschide capsula';
 
   @override
@@ -434,11 +431,35 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
-  String get capsuleRevealed => 'Capsulă deschisă (demo).';
+  String get writing => 'Se scrie';
 
   @override
-  String get capsuleRevealedPhoto =>
-      'Capsulă deschisă (demo). Fotografie dezvăluită.';
+  String get revealed => 'Dezvăluit';
+
+  @override
+  String get waiting => 'În așteptare';
+
+  @override
+  String get writePerspective => 'Scrie';
+
+  @override
+  String get revealEarly => 'Dezvăluie acum ce am scris';
+
+  @override
+  String partnerReady(String name) {
+    return '$name a terminat. Se deschide când sunteți gata amândoi.';
+  }
+
+  @override
+  String get arrivesWithSync => 'Ajunge la următoarea sincronizare.';
+
+  @override
+  String capsuleFromDay(String date) {
+    return 'Deschide capsula timpului din $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsula a fost deschisă.';
 
   @override
   String get wifiOnlyUploads => 'Încarcă fotografiile doar pe Wi-Fi';
