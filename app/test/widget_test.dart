@@ -15,6 +15,7 @@ import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
+import 'package:lovely_app/ui/add_sheet.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'test_support.dart';
@@ -73,6 +74,68 @@ void main() {
       final title = tester.getTopLeft(find.text('December 2026'));
       expect(title.dy, greaterThanOrEqualTo(48));
       expect(title.dx, greaterThanOrEqualTo(30));
+    });
+  }
+
+  for (final (size, path) in const [
+    (Size(1400, 900), '/'),
+    (Size(1400, 900), '/day/2026-12-12'),
+    (Size(1400, 900), '/memories'),
+    (Size(400, 800), '/'),
+    (Size(400, 800), '/day/2026-12-12'),
+  ]) {
+    testWidgets('$path offers one add memory button at $size', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final data = AppData.seed().copyWith(welcomeSeen: true);
+      final db = await openMemoryDatabase(seed: data);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            initialAppDataProvider.overrideWithValue(data),
+          ],
+          child: const LovelyApp(),
+        ),
+      );
+      ProviderScope.containerOf(
+        tester.element(find.byType(LovelyApp)),
+      ).read(routerProvider).go(path);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add memory', skipOffstage: false), findsOneWidget);
+    });
+  }
+
+  for (final size in const [Size(1400, 900), Size(400, 800)]) {
+    testWidgets('the add button adds to the selected day at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final data = AppData.seed().copyWith(welcomeSeen: true);
+      final db = await openMemoryDatabase(seed: data);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            initialAppDataProvider.overrideWithValue(data),
+          ],
+          child: const LovelyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(of: find.byType(GridView), matching: find.text('15')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add memory'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AddSheet>(find.byType(AddSheet)).day, '2026-12-15');
     });
   }
 

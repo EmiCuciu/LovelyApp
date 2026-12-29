@@ -285,7 +285,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
             Expanded(
               child: selected == null
                   ? const SizedBox.shrink()
-                  : DayPane(day: selected),
+                  : DayPane(day: selected, withAddButton: true),
             ),
           ],
         );
