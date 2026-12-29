@@ -97,6 +97,31 @@ void main() {
         c.acceptInvite('$leftover$run'),
         _fails(AppErrorCode.coupleFull),
       );
+
+      await b.leaveCouple(coupleId);
+      expect(await a.partnerName(coupleId), isNull);
+      expect(await b.acceptInvite(await a.createInvite(coupleId)), coupleId);
+
+      expect(await a.replacement(coupleId), isNull);
+      await a.requestReplacement(coupleId);
+      expect((await b.replacement(coupleId))!.requestedBy, created.first);
+      await expectLater(
+        a.confirmReplacement(coupleId),
+        _fails(AppErrorCode.replacementNotReady),
+      );
+      await b.cancelReplacement(coupleId);
+      expect(await a.replacement(coupleId), isNull);
+
+      await a.requestReplacement(coupleId);
+      final past = DateTime.now().subtract(const Duration(hours: 1));
+      await admin
+          .from('partner_replacements')
+          .update({'ready_at': past.toUtc().toIso8601String()})
+          .eq('couple_id', coupleId);
+      await a.confirmReplacement(coupleId);
+      expect(await a.partnerName(coupleId), isNull);
+      expect(await c.acceptInvite(await a.createInvite(coupleId)), coupleId);
+      expect(await a.partnerName(coupleId), 'C');
     },
     skip: local ? false : 'needs the local Supabase stack, see app/README.md',
   );

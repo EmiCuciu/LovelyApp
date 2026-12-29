@@ -15,6 +15,7 @@ import '../data/sync/sync_providers.dart';
 import 'add_sheet.dart';
 import 'calendar_screen.dart';
 import 'memories_screen.dart';
+import 'partner_recovery.dart';
 import 'text_versions_screen.dart';
 import 'widgets.dart';
 
@@ -273,6 +274,12 @@ class MainShell extends ConsumerWidget {
               ],
             ),
           ),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 10,
+          left: MediaQuery.paddingOf(context).left + 14,
+          right: MediaQuery.paddingOf(context).right + 14,
+          child: const PartnerRemovalNotice(),
+        ),
         if (needsReview && path != '/versions')
           Positioned(
             bottom: MediaQuery.paddingOf(context).bottom + 160,

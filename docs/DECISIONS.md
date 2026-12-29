@@ -298,3 +298,22 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 ## 2026-12-29 — Capsule reveal follows the couple timezone
 
 - **Accepted (owner):** a secret capsule opens by the calendar date of the couple timezone, which either partner may change. Between two partners this opens it at most about a day early. No change.
+
+## 2026-12-29 — Partner recovery (issue #53)
+
+Defaults picked without the owner, the most secure option each time. Change the three intervals with a new migration.
+
+- **Replacing a partner** (`0025_partner_replacement.sql`): the remaining partner enters their password and starts a request, waits **14 days**, then enters the password again and confirms within **7 days**, after which the request expires. The server refuses both steps unless the password was used in the last **10 minutes**.
+- **Veto:** either partner can cancel at any time before confirmation, without a password. The other partner sees a warning on every main screen. There is no email or push notice, so someone who does not open the app for 14 days can be removed.
+- **Request ends** when either partner leaves or deletes their account. An open request cannot be restarted to hide its date.
+- **After removal or leaving:** the remaining partner chooses **Invite a new partner** under *Us*, gets a new code and confirms the new name before anything syncs again.
+
+What happens to content:
+
+| Case | Member who stays | Member who goes | Whoever joins next, or returns |
+|---|---|---|---|
+| Leaves | Keeps everything already readable | No server access; device copies stay, marked kept on device | Sees nothing from before joining, their own included |
+| Is replaced | Same as above | Same as above, applied when their app next checks the space | Same as above |
+| Deletes the account | See *Account deletion* | Removed from the server | Sees nothing from before joining |
+
+The private memories of a replaced partner are never shown to anyone else and stay on the server under their account, which is not deleted. What they had shared, including a perspective they marked ready and time capsules with a reveal date, follows the same rules as after leaving.

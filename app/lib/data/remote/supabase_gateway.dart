@@ -90,6 +90,12 @@ class SupabaseGateway {
     return profile?['display_name'] as String? ?? '';
   }
 
+  Future<Map<String, dynamic>?> replacementRow(String coupleId) => _client
+      .from('partner_replacements')
+      .select('requested_by, ready_at, expires_at')
+      .eq('couple_id', coupleId)
+      .maybeSingle();
+
   Future<void> updateProfile(String userId, Map<String, dynamic> values) =>
       _client.from('profiles').update(values).eq('id', userId);
 

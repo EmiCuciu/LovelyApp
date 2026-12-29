@@ -145,6 +145,40 @@ class AuthController extends Notifier<AuthStatus> {
     state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
   }
 
+  Future<void> reauthenticate(String password) async {
+    final email = state.user?.email;
+    if (email == null) {
+      throw const AppException(AppErrorCode.notAuthenticated);
+    }
+    await ref
+        .read(authRepositoryProvider)!
+        .signIn(email: email, password: password);
+  }
+
+  Future<void> reopenInvite() => _serial(() async {
+    final userId = state.user?.id;
+    if (userId == null || await _account.coupleId() == null) {
+      throw const AppException(AppErrorCode.notAMember);
+    }
+    await ref.read(appDataProvider.notifier).pendingWrites;
+    final database = ref.read(databaseProvider);
+    await database.transaction(() async {
+      await ProfilesRepository(database).retirePartners(userId);
+      await _account.unconfirm();
+    });
+    await ref.read(appDataProvider.notifier).reload();
+    if (ref.mounted) state = state.copyWith(couple: CoupleLink.pending);
+  });
+
+  Future<void> refreshCouple() async {
+    final userId = state.user?.id;
+    if (userId == null) return;
+    if (state.couple == CoupleLink.member ||
+        state.couple == CoupleLink.pending) {
+      await _lookUpCouple(userId);
+    }
+  }
+
   Future<void> deleteAccount(String password) => _serial(() async {
     final userId = state.user?.id;
     if (userId == null) {
@@ -339,7 +373,7 @@ class AuthController extends Notifier<AuthStatus> {
           .timeout(ref.read(authConfigProvider).requestTimeout);
       if (!ref.mounted || state.user?.id != userId) return;
       if (coupleId == null) {
-        await _account.forgetCouple();
+        if (await _account.coupleId() != null) await _forgetSpace(userId);
       } else {
         await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
       }

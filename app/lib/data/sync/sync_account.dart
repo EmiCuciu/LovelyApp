@@ -106,6 +106,10 @@ class SyncAccount {
         ),
       );
 
+  Future<void> unconfirm() => (_db.delete(
+    _db.syncAccounts,
+  )..where((t) => t.id.equals(_confirmedId))).go();
+
   Future<SyncAccountRow?> _binding() => (_db.select(
     _db.syncAccounts,
   )..where((t) => t.id.equals(accountBindingId))).getSingleOrNull();

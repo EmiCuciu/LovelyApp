@@ -72,6 +72,24 @@ void main() {
       expect(gateway.calls, ['leave_couple']);
     });
 
+    test('replacement actions call their RPCs', () async {
+      final gateway = _FakeGateway((name, params) {
+        expect(params, {'p_couple_id': 'couple-1'});
+        return null;
+      });
+      final repository = SupabaseCoupleRepository(gateway);
+
+      await repository.requestReplacement('couple-1');
+      await repository.cancelReplacement('couple-1');
+      await repository.confirmReplacement('couple-1');
+
+      expect(gateway.calls, [
+        'request_partner_replacement',
+        'cancel_partner_replacement',
+        'confirm_partner_replacement',
+      ]);
+    });
+
     test('RPC failures surface as typed app errors', () async {
       final gateway = _FakeGateway(
         (name, params) =>

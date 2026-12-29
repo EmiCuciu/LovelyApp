@@ -2030,6 +2030,96 @@ abstract class AppLocalizations {
   /// **'Use a timezone such as Europe/Bucharest.'**
   String get timezoneInvalid;
 
+  /// No description provided for @errorReauthenticationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password again and retry.'**
+  String get errorReauthenticationRequired;
+
+  /// No description provided for @errorNoPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no partner to remove.'**
+  String get errorNoPartner;
+
+  /// No description provided for @errorReplacementPending.
+  ///
+  /// In en, this message translates to:
+  /// **'A removal request is already open.'**
+  String get errorReplacementPending;
+
+  /// No description provided for @errorReplacementNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The waiting period has not ended yet.'**
+  String get errorReplacementNotReady;
+
+  /// No description provided for @errorReplacementNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no open removal request.'**
+  String get errorReplacementNotFound;
+
+  /// No description provided for @partnerInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a new partner'**
+  String get partnerInvite;
+
+  /// No description provided for @partnerLost.
+  ///
+  /// In en, this message translates to:
+  /// **'My partner lost access'**
+  String get partnerLost;
+
+  /// No description provided for @partnerLostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If your partner can no longer sign in, you can remove them after a waiting period. They are told in the app and can stop it until you confirm. You never see their private memories, and whoever joins next sees nothing from before joining.'**
+  String get partnerLostBody;
+
+  /// No description provided for @partnerLostStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the waiting period'**
+  String get partnerLostStart;
+
+  /// No description provided for @partnerRemovalPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Removal requested. You can confirm from {ready} until {expires}.'**
+  String partnerRemovalPending(String ready, String expires);
+
+  /// No description provided for @partnerRemovalCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the request'**
+  String get partnerRemovalCancel;
+
+  /// No description provided for @partnerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove partner'**
+  String get partnerRemove;
+
+  /// No description provided for @partnerRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your partner will be removed from the space now. They can come back only with a new invite and will not see earlier memories.'**
+  String get partnerRemoveBody;
+
+  /// No description provided for @partnerRemovalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your partner asked to remove you from this space. Unless you stop it, they can do so from {ready}.'**
+  String partnerRemovalWarning(String ready);
+
+  /// No description provided for @partnerRemovalKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep me in this space'**
+  String get partnerRemovalKeep;
+
   /// No description provided for @leaveSpace.
   ///
   /// In en, this message translates to:

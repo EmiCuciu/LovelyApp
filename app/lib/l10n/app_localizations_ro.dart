@@ -1104,6 +1104,60 @@ class AppLocalizationsRo extends AppLocalizations {
       'Folosește un fus orar precum Europe/Bucharest.';
 
   @override
+  String get errorReauthenticationRequired =>
+      'Introdu din nou parola și reîncearcă.';
+
+  @override
+  String get errorNoPartner => 'Nu există un partener de eliminat.';
+
+  @override
+  String get errorReplacementPending => 'Există deja o cerere de eliminare.';
+
+  @override
+  String get errorReplacementNotReady =>
+      'Perioada de așteptare nu s-a încheiat încă.';
+
+  @override
+  String get errorReplacementNotFound =>
+      'Nu există nicio cerere de eliminare deschisă.';
+
+  @override
+  String get partnerInvite => 'Invită un partener nou';
+
+  @override
+  String get partnerLost => 'Partenerul meu nu mai are acces';
+
+  @override
+  String get partnerLostBody =>
+      'Dacă partenerul tău nu se mai poate conecta, îl poți elimina după o perioadă de așteptare. Este anunțat în aplicație și poate opri eliminarea până confirmi. Nu vei vedea niciodată amintirile lui private, iar cine se alătură apoi nu vede nimic de dinainte.';
+
+  @override
+  String get partnerLostStart => 'Începe perioada de așteptare';
+
+  @override
+  String partnerRemovalPending(String ready, String expires) {
+    return 'Eliminare cerută. Poți confirma de la $ready până la $expires.';
+  }
+
+  @override
+  String get partnerRemovalCancel => 'Anulează cererea';
+
+  @override
+  String get partnerRemove => 'Elimină partenerul';
+
+  @override
+  String get partnerRemoveBody =>
+      'Partenerul va fi eliminat acum din spațiu. Poate reveni doar cu o invitație nouă și nu va vedea amintirile anterioare.';
+
+  @override
+  String partnerRemovalWarning(String ready) {
+    return 'Partenerul a cerut să te elimine din acest spațiu. Dacă nu oprești cererea, o poate face de la $ready.';
+  }
+
+  @override
+  String get partnerRemovalKeep => 'Rămân în spațiu';
+
+  @override
   String get leaveSpace => 'Părăsește spațiul';
 
   @override

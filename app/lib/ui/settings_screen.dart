@@ -21,6 +21,7 @@ import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
 import 'auth/account_card.dart';
+import 'partner_recovery.dart';
 import 'restore_button.dart';
 import 'us_cards.dart';
 import 'widgets.dart';
@@ -434,6 +435,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const PartnerRecovery(),
                 LeaveSpaceButton(onExport: exportArchive),
               ],
             ),

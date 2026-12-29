@@ -1092,6 +1092,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timezoneInvalid => 'Use a timezone such as Europe/Bucharest.';
 
   @override
+  String get errorReauthenticationRequired =>
+      'Enter your password again and retry.';
+
+  @override
+  String get errorNoPartner => 'There is no partner to remove.';
+
+  @override
+  String get errorReplacementPending => 'A removal request is already open.';
+
+  @override
+  String get errorReplacementNotReady =>
+      'The waiting period has not ended yet.';
+
+  @override
+  String get errorReplacementNotFound => 'There is no open removal request.';
+
+  @override
+  String get partnerInvite => 'Invite a new partner';
+
+  @override
+  String get partnerLost => 'My partner lost access';
+
+  @override
+  String get partnerLostBody =>
+      'If your partner can no longer sign in, you can remove them after a waiting period. They are told in the app and can stop it until you confirm. You never see their private memories, and whoever joins next sees nothing from before joining.';
+
+  @override
+  String get partnerLostStart => 'Start the waiting period';
+
+  @override
+  String partnerRemovalPending(String ready, String expires) {
+    return 'Removal requested. You can confirm from $ready until $expires.';
+  }
+
+  @override
+  String get partnerRemovalCancel => 'Cancel the request';
+
+  @override
+  String get partnerRemove => 'Remove partner';
+
+  @override
+  String get partnerRemoveBody =>
+      'Your partner will be removed from the space now. They can come back only with a new invite and will not see earlier memories.';
+
+  @override
+  String partnerRemovalWarning(String ready) {
+    return 'Your partner asked to remove you from this space. Unless you stop it, they can do so from $ready.';
+  }
+
+  @override
+  String get partnerRemovalKeep => 'Keep me in this space';
+
+  @override
   String get leaveSpace => 'Leave space';
 
   @override

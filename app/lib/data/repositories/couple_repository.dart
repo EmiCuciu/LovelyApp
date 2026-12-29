@@ -1,3 +1,15 @@
+class PartnerReplacement {
+  const PartnerReplacement({
+    required this.requestedBy,
+    required this.readyAt,
+    required this.expiresAt,
+  });
+
+  final String requestedBy;
+  final DateTime readyAt;
+  final DateTime expiresAt;
+}
+
 /// Couple-space operations backed by the Supabase RPCs.
 ///
 /// Every method throws an `AppException` with a typed error code on failure.
@@ -17,4 +29,16 @@ abstract class CoupleRepository {
 
   /// Leaves the couple [coupleId].
   Future<void> leaveCouple(String coupleId);
+
+  /// The replacement request of [coupleId] that has not expired, if any.
+  Future<PartnerReplacement?> replacement(String coupleId);
+
+  /// Starts the cooling-off period before the partner can be removed.
+  Future<void> requestReplacement(String coupleId);
+
+  /// Drops the open request. Either partner may call it.
+  Future<void> cancelReplacement(String coupleId);
+
+  /// Removes the partner once the cooling-off period has ended.
+  Future<void> confirmReplacement(String coupleId);
 }
