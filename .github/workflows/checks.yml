@@ -55,6 +55,9 @@ jobs:
       - name: Test the release scripts
         shell: pwsh
         run: ../ops/release/tests.ps1
+      - name: Test the maintenance scripts
+        shell: pwsh
+        run: ../ops/maintenance/tests.ps1
       - run: flutter build web --release --no-wasm-dry-run
       - run: flutter build apk --debug
       - run: flutter build apk --release

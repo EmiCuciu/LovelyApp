@@ -64,8 +64,10 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Reset the 60-day inactivity timer of this schedule
+      - name: Reset the 60-day inactivity timer of the schedules
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow enable supabase-keepalive.yml
+        run: |
+          gh workflow enable supabase-keepalive.yml
+          gh workflow enable maintenance.yml
