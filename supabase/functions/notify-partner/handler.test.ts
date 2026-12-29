@@ -1,0 +1,142 @@
+import { deepStrictEqual, rejects, strictEqual } from "node:assert";
+import { generateKeyPairSync, verify } from "node:crypto";
+import { test } from "node:test";
+import { connectFcm, message, scope } from "./fcm.ts";
+import { createHandler, type PartnerNotification } from "./handler.ts";
+
+const fake = (overrides: Partial<PartnerNotification> = {}) => {
+  const calls: string[] = [];
+  const notification: PartnerNotification = {
+    userFor: async (token) => token === "good" ? "u1" : null,
+    connect: async () => ({
+      send: async (token) => {
+        calls.push(`send ${token}`);
+        return token === "gone" ? "unregistered" : "sent";
+      },
+    }),
+    claimTokens: async (id) => {
+      calls.push(`claim ${id}`);
+      return ["one", "gone"];
+    },
+    forgetToken: async (token) => void calls.push(`forget ${token}`),
+    ...overrides,
+  };
+  return { calls, handler: createHandler(notification) };
+};
+
+const request = ({ method = "POST", token = "good" } = {}) =>
+  new Request("http://localhost/notify-partner", {
+    method,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+test("sends to the partner's devices and forgets dead ones", async () => {
+  const { calls, handler } = fake();
+  strictEqual((await handler(request())).status, 200);
+  deepStrictEqual(calls, ["claim u1", "send one", "send gone", "forget gone"]);
+});
+
+test("claims nothing for refused or unconfigured requests", async () => {
+  const cases: [ReturnType<typeof fake>, Request, number][] = [
+    [fake(), request({ method: "GET" }), 405],
+    [fake(), request({ token: "" }), 401],
+    [fake(), request({ token: "bad" }), 401],
+    [fake({ connect: async () => null }), request(), 200],
+    [
+      fake({
+        connect: async () => {
+          throw new Error("down");
+        },
+      }),
+      request(),
+      500,
+    ],
+  ];
+  for (const [{ calls, handler }, incoming, status] of cases) {
+    strictEqual((await handler(incoming)).status, status);
+    deepStrictEqual(calls, []);
+  }
+});
+
+test("reports a failed send", async () => {
+  const { handler } = fake({
+    connect: async () => ({
+      send: async () => {
+        throw new Error("down");
+      },
+    }),
+  });
+  strictEqual((await handler(request())).status, 502);
+});
+
+test("answers the browser preflight", async () => {
+  const response = await fake().handler(request({ method: "OPTIONS" }));
+  strictEqual(response.status, 204);
+});
+
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+});
+
+const account = btoa(JSON.stringify({
+  project_id: "demo",
+  client_email: "sender@demo.test",
+  private_key: privateKey,
+  token_uri: "https://oauth.test/token",
+}));
+
+const stubFetch = (tokenStatus: number, sendStatus: number) => {
+  const requests: [string, RequestInit][] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    requests.push([url, init]);
+    return url.includes("oauth")
+      ? Response.json({ access_token: "granted" }, { status: tokenStatus })
+      : Response.json({}, { status: sendStatus });
+  }) as typeof fetch;
+  return { requests, fetcher };
+};
+
+test("signs the token request and sends a message without content", async () => {
+  const { requests, fetcher } = stubFetch(200, 200);
+  const sender = await connectFcm(account, fetcher, () => 1_000_000);
+  strictEqual(await sender.send("device"), "sent");
+
+  const assertion = (requests[0][1].body as URLSearchParams).get("assertion")!;
+  const [header, claims, signature] = assertion.split(".");
+  strictEqual(
+    verify(
+      "RSA-SHA256",
+      Buffer.from(`${header}.${claims}`),
+      publicKey,
+      Buffer.from(signature, "base64url"),
+    ),
+    true,
+  );
+  deepStrictEqual(JSON.parse(Buffer.from(claims, "base64url").toString()), {
+    iss: "sender@demo.test",
+    scope,
+    aud: "https://oauth.test/token",
+    iat: 1000,
+    exp: 4600,
+  });
+  strictEqual(
+    requests[1][0],
+    "https://fcm.googleapis.com/v1/projects/demo/messages:send",
+  );
+  deepStrictEqual(JSON.parse(requests[1][1].body as string), message("device"));
+  deepStrictEqual(Object.keys(message("device").message), [
+    "token",
+    "data",
+    "android",
+  ]);
+});
+
+test("tells dead tokens apart from failures", async () => {
+  const dead = await connectFcm(account, stubFetch(200, 404).fetcher);
+  strictEqual(await dead.send("device"), "unregistered");
+  const down = await connectFcm(account, stubFetch(200, 500).fetcher);
+  await rejects(down.send("device"));
+  await rejects(connectFcm(account, stubFetch(401, 200).fetcher));
+});
