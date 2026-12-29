@@ -446,9 +446,9 @@ class OutboxReader {
     final reacted = rows.any(
       (row) => isOwnMemory(row.authorId, session.userId),
     );
-    if (await _responses.neverUploads(entryId)) return const OutboxTask();
-    if (reacted && !await _canRespond(entryId)) {
-      return const OutboxTask.deferred();
+    if (reacted) {
+      if (await _responses.neverUploads(entryId)) return const OutboxTask();
+      if (!await _canRespond(entryId)) return const OutboxTask.deferred();
     }
     return OutboxTask(
       syncState: SyncStates.synced,

@@ -152,7 +152,10 @@ class SupabaseSyncRemote implements SyncRemote {
           'timezone': ?mutation.timezone,
         });
       case CommentUpsert(isEdit: true):
-        await _gateway.updateComment(mutation.id, mutation.body);
+        await _gateway.rpc(
+          'edit_comment',
+          params: {'p_id': mutation.id, 'p_body': mutation.body},
+        );
       case CommentUpsert():
         await _gateway.rpc(
           'push_comment',

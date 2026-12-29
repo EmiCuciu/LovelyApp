@@ -47,6 +47,31 @@ begin
 end;
 $$;
 
+create or replace function public.edit_comment(p_id uuid, p_body text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.comments c
+  set body = p_body
+  from public.memory_entries e
+  where c.id = p_id
+    and c.author_id = (select auth.uid())
+    and e.id = c.entry_id
+    and e.deleted_at is null
+    and public.can_read_entry_body(e);
+
+  if not found and exists (
+    select 1 from public.comments
+    where id = p_id and author_id = (select auth.uid())
+  ) then
+    raise exception 'entry_not_found' using errcode = '42501';
+  end if;
+end;
+$$;
+
 create or replace function public.delete_comment(p_id uuid)
 returns void
 language sql
@@ -108,6 +133,8 @@ $$;
 revoke all on function public.push_comment(uuid, uuid, text, timestamptz) from anon, public;
 revoke all on function public.set_reaction(uuid, boolean) from anon, public;
 revoke all on function public.delete_comment(uuid) from anon, public;
+revoke all on function public.edit_comment(uuid, text) from anon, public;
+grant execute on function public.edit_comment(uuid, text) to authenticated;
 revoke all on function public.remove_reaction(uuid) from anon, public;
 grant execute on function public.delete_comment(uuid) to authenticated;
 grant execute on function public.remove_reaction(uuid) to authenticated;

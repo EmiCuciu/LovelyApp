@@ -392,6 +392,7 @@ class InboxWriter {
       final entryId = aliases[remote.entryId] ?? remote.entryId;
       if (!entries.contains(entryId) ||
           queued.contains(id) ||
+          existing?.syncState == SyncStates.local ||
           existing?.body == remote.body) {
         continue;
       }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/app.dart';
+import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
@@ -15,6 +16,7 @@ import 'package:lovely_app/data/repositories/responses_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
+import 'package:lovely_app/data/sync/sync_overview.dart';
 
 import 'sync_support.dart';
 import 'test_support.dart';
@@ -296,6 +298,66 @@ void main() {
       expect((remote.attempts.last as CommentUpsert).isEdit, isTrue);
       expect(remote.remoteComments, isEmpty);
       expect(await responses.comments(), isEmpty);
+    });
+
+    test(
+      'a sent comment and heart can be removed from a kept memory',
+      () async {
+        await responses.saveComment(_comment());
+        await responses.setReaction(_entryId, testUserId, reacted: true);
+        await engine.pull();
+        final queue = SyncQueueRepository(db);
+        await queue.detachContent({
+          EntriesRepository.entityType,
+          ResponsesRepository.commentEntityType,
+          ResponsesRepository.reactionEntityType,
+        });
+
+        await queue.enqueue(
+          entityType: ResponsesRepository.commentEntityType,
+          entityId: _commentId,
+          operation: 'upsert',
+        );
+        await queue.keepOnDevice({
+          EntriesRepository.entityType,
+          ResponsesRepository.commentEntityType,
+          ResponsesRepository.reactionEntityType,
+        });
+        await responses.deleteComment(_commentId);
+        await responses.setReaction(_entryId, testUserId, reacted: false);
+        await engine.pull();
+        await engine.pull();
+
+        expect(remote.remoteComments, isEmpty);
+        expect(remote.remoteReactions, isEmpty);
+        expect(await responses.comments(), isEmpty);
+        expect(await responses.reactions(), isEmpty);
+      },
+    );
+
+    test('an edit on a kept memory stays on this device', () async {
+      await responses.saveComment(_comment());
+      await engine.pull();
+      await keepEntry(_entryId);
+
+      await responses.saveComment(_comment(body: 'only here'));
+      await engine.pull();
+
+      expect((await responses.comments()).single.body, 'only here');
+      expect(remote.remoteComments[_commentId]!.body, 'lovely');
+    });
+
+    test('a refused edit needs attention', () async {
+      await responses.saveComment(_comment());
+      await engine.pull();
+      remote.before = (_) async =>
+          throw const AppException(AppErrorCode.permissionDenied);
+
+      await responses.saveComment(_comment(body: 'too late'));
+      await engine.push();
+
+      final overview = await loadSyncOverview(db, const {});
+      expect(overview.entries[_entryId], SyncItemState.needsAttention);
     });
 
     test('comments made before pairing are kept on this device', () async {

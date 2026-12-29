@@ -269,9 +269,6 @@ class SupabaseGateway {
     return await query.order('id', ascending: true).limit(limit);
   }
 
-  Future<void> updateComment(String id, String body) =>
-      _client.from('comments').update({'body': body}).eq('id', id);
-
   static const mediaBucket = 'memories';
 
   Future<List<Map<String, dynamic>>> profileRows() => _client

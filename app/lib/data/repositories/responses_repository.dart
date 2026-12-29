@@ -87,7 +87,8 @@ class ResponsesRepository {
       )..where((t) => t.id.equals(id))).getSingleOrNull();
       if (row == null) return;
       await (_db.delete(_db.comments)..where((t) => t.id.equals(id))).go();
-      if (!await neverUploads(row.entryId)) {
+      if (row.wasPushed || !await neverUploads(row.entryId)) {
+        await _sync.discardKept(commentEntityType, id);
         await _enqueue(commentEntityType, id, 'delete', stamp);
       }
     });
@@ -102,7 +103,9 @@ class ResponsesRepository {
   }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
-      final send = queue && !await neverUploads(entryId);
+      final send =
+          queue &&
+          (!await neverUploads(entryId) || !reacted && await _wasSent(entryId));
       if (reacted) {
         await _db
             .into(_db.reactions)
@@ -125,6 +128,13 @@ class ResponsesRepository {
         await _enqueue(reactionEntityType, entryId, 'upsert', stamp);
       }
     });
+  }
+
+  Future<bool> _wasSent(String entryId) async {
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entryId))).getSingleOrNull();
+    return entry?.wasPushed ?? false;
   }
 
   /// Whether the memory stays on this device: kept there, or never sent and

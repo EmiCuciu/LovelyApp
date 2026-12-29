@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(41);
+select plan(46);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 select id::uuid, id || '@example.test', 'authenticated', 'authenticated', '{}', '{}', now(), now()
@@ -186,6 +186,10 @@ select throws_ok(
 );
 update public.comments set body = 'changed on trash';
 select is(pg_temp.comments(), 'mine', 'trashed shared memory: no edit');
+select throws_ok(
+  $$ select public.edit_comment(pg_temp.id('26'), 'changed on trash') $$,
+  '42501', null, 'trashed shared memory: the edit is refused'
+);
 
 reset role;
 select pg_temp.act_as('a');
@@ -195,6 +199,10 @@ select pg_temp.entry('03', 'private');
 reset role;
 select pg_temp.act_as('c');
 set local role authenticated;
+select throws_ok(
+  $$ select public.edit_comment(pg_temp.id('26'), 'changed while hidden') $$,
+  '42501', null, 'an edit on a hidden memory is refused'
+);
 select lives_ok($$ select public.delete_comment(pg_temp.id('26')) $$, 'an author deletes from a hidden memory');
 select lives_ok($$ select public.set_reaction(pg_temp.id('03'), false) $$, 'and removes a heart there');
 reset role;
@@ -209,6 +217,18 @@ select pg_temp.act_as('c');
 set local role authenticated;
 select public.push_comment(pg_temp.id('28'), pg_temp.id('03'), 'before leaving', now());
 select public.set_reaction(pg_temp.id('03'), true);
+select lives_ok(
+  $$ select public.edit_comment(pg_temp.id('28'), 'edited before leaving') $$,
+  'an author edits through edit_comment'
+);
+select lives_ok(
+  $$ select public.edit_comment(pg_temp.id('26'), 'too late') $$,
+  'editing a deleted comment is quiet'
+);
+select is(
+  (select count(*)::int from public.comments where id = pg_temp.id('26')),
+  0, 'and does not bring it back'
+);
 reset role;
 select pg_temp.act_as('a');
 set local role authenticated;
