@@ -236,12 +236,6 @@ abstract class AppLocalizations {
   /// **'Create one to hide a note or photo until a future date.'**
   String get noCapsuleSub;
 
-  /// No description provided for @createCapsule.
-  ///
-  /// In en, this message translates to:
-  /// **'Create (demo)'**
-  String get createCapsule;
-
   /// No description provided for @openCapsule.
   ///
   /// In en, this message translates to:
@@ -860,17 +854,59 @@ abstract class AppLocalizations {
   /// **'A note is waiting for {date}'**
   String capsuleWaiting(String date);
 
+  /// No description provided for @writing.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get writing;
+
+  /// No description provided for @revealed.
+  ///
+  /// In en, this message translates to:
+  /// **'Revealed'**
+  String get revealed;
+
+  /// No description provided for @waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get waiting;
+
+  /// No description provided for @writePerspective.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get writePerspective;
+
+  /// No description provided for @revealEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal mine now'**
+  String get revealEarly;
+
+  /// No description provided for @partnerReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready. It opens when you both are.'**
+  String partnerReady(String name);
+
+  /// No description provided for @arrivesWithSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with the next sync.'**
+  String get arrivesWithSync;
+
+  /// No description provided for @capsuleFromDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the time capsule from {date}'**
+  String capsuleFromDay(String date);
+
   /// No description provided for @capsuleRevealed.
   ///
   /// In en, this message translates to:
-  /// **'Capsule opened (demo).'**
+  /// **'Capsule opened.'**
   String get capsuleRevealed;
-
-  /// No description provided for @capsuleRevealedPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Capsule opened (demo). Photo revealed.'**
-  String get capsuleRevealedPhoto;
 
   /// No description provided for @wifiOnlyUploads.
   ///
@@ -1957,6 +1993,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version}'**
   String aboutVersion(String version);
+
+  /// No description provided for @restoreImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from export'**
+  String get restoreImport;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose export is this?'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing you already have is changed or deleted. Your partner\'s memories stay on this device only and are never uploaded as yours.'**
+  String get restoreBody;
+
+  /// No description provided for @restoreMine.
+  ///
+  /// In en, this message translates to:
+  /// **'I made it'**
+  String get restoreMine;
+
+  /// No description provided for @restoreOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else did'**
+  String get restoreOther;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored: {added}. Already here or left out: {skipped}. Missing photos: {photos}.'**
+  String restoreDone(int added, int skipped, int photos);
+
+  /// No description provided for @restoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid Lovely export.'**
+  String get restoreInvalid;
+
+  /// No description provided for @restoreTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to restore.'**
+  String get restoreTooLarge;
+
+  /// No description provided for @restoreNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This export was made by a newer version of Lovely. Update the app first.'**
+  String get restoreNewer;
+
+  /// No description provided for @restoreNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.'**
+  String get restoreNotSynced;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore the export.'**
+  String get restoreFailed;
 }
 
 class _AppLocalizationsDelegate

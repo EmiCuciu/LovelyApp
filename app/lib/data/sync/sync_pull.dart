@@ -75,7 +75,10 @@ class SyncPull {
       if (page.isEmpty) break;
       visible.addAll(page);
     }
-    final missing = await _inbox.missing(visible, session);
+    final missing = [
+      ...await _inbox.missing(visible, session),
+      ...await _inbox.unreadSealedCapsules(session),
+    ];
     for (var i = 0; i < missing.length; i += config.pullPageSize) {
       await apply(
         await _bounded(

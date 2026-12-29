@@ -28,6 +28,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0016_media_uploads_test.sql` — the `<couple_id>/<owner_id>/<media_id>/` photo folders: own-folder uploads only, partner reads follow entry visibility, no access through look-alike paths, purge drops media rows, media changes signal the couple.
 - `supabase/tests/0014_shared_milestones_test.sql` — either partner edits, trashes and purges a shared milestone, outsiders cannot, a private or purged milestone cannot be republished.
 - `supabase/tests/0019_trash_purge_job_test.sql` — the scheduled 30-day trash purge and the orphan photo cleanup: only expired trash is removed, referenced, avatar and fresh objects stay, members cannot run either job.
+- `supabase/tests/0022_sealed_capsule_reveal_test.sql` — a sealed time capsule opens to the partner on its reveal date; sealed perspectives, undated and trashed capsules stay closed.
 - `supabase/tests/0023_hide_history_from_new_members_test.sql` — first pairing keeps earlier content visible; someone joining or rejoining after a departure sees and changes none of it, also after the stayer edits or uploads old rows.
 
 ## Manual checks (TEST project only, optional)

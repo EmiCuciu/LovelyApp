@@ -42,6 +42,7 @@ abstract class LocalNotificationGateway {
     List<ScheduledNotification> notifications,
     AppLocalizations l10n,
   );
+  Future<void> show(ScheduledNotification notification, AppLocalizations l10n);
   Future<String?> currentTimezone();
 }
 
@@ -138,7 +139,7 @@ class PlatformNotificationGateway implements LocalNotificationGateway {
         importance: Importance.defaultImportance,
       ),
     );
-    await _plugin.cancelAll();
+    await _plugin.cancelAllPendingNotifications();
     final mode = _exactAlarmsGranted
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
@@ -154,8 +155,29 @@ class PlatformNotificationGateway implements LocalNotificationGateway {
           notificationDetails: NotificationDetails(android: _details(l10n)),
         );
       } catch (error) {
-        debugPrint('Lovely: could not schedule notification: $error');
+        debugPrint(
+          'Lovely: could not schedule notification: ${error.runtimeType}',
+        );
       }
+    }
+  }
+
+  @override
+  Future<void> show(
+    ScheduledNotification notification,
+    AppLocalizations l10n,
+  ) async {
+    if (!_isAndroid || !_initialized) return;
+    try {
+      await _plugin.show(
+        id: notification.id,
+        title: notification.title,
+        body: notification.body,
+        payload: notification.payload,
+        notificationDetails: NotificationDetails(android: _details(l10n)),
+      );
+    } catch (error) {
+      debugPrint('Lovely: could not show notification: $error');
     }
   }
 

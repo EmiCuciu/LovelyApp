@@ -80,9 +80,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create one to hide a note or photo until a future date.';
 
   @override
-  String get createCapsule => 'Create (demo)';
-
-  @override
   String get openCapsule => 'Open capsule';
 
   @override
@@ -431,10 +428,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get capsuleRevealed => 'Capsule opened (demo).';
+  String get writing => 'Writing';
 
   @override
-  String get capsuleRevealedPhoto => 'Capsule opened (demo). Photo revealed.';
+  String get revealed => 'Revealed';
+
+  @override
+  String get waiting => 'Waiting';
+
+  @override
+  String get writePerspective => 'Write';
+
+  @override
+  String get revealEarly => 'Reveal mine now';
+
+  @override
+  String partnerReady(String name) {
+    return '$name is ready. It opens when you both are.';
+  }
+
+  @override
+  String get arrivesWithSync => 'Arrives with the next sync.';
+
+  @override
+  String capsuleFromDay(String date) {
+    return 'Open the time capsule from $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsule opened.';
 
   @override
   String get wifiOnlyUploads => 'Upload photos on Wi-Fi only';
@@ -1043,4 +1065,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutVersion(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get restoreImport => 'Restore from export';
+
+  @override
+  String get restoreTitle => 'Whose export is this?';
+
+  @override
+  String get restoreBody =>
+      'Nothing you already have is changed or deleted. Your partner\'s memories stay on this device only and are never uploaded as yours.';
+
+  @override
+  String get restoreMine => 'I made it';
+
+  @override
+  String get restoreOther => 'Someone else did';
+
+  @override
+  String restoreDone(int added, int skipped, int photos) {
+    return 'Restored: $added. Already here or left out: $skipped. Missing photos: $photos.';
+  }
+
+  @override
+  String get restoreInvalid => 'This file is not a valid Lovely export.';
+
+  @override
+  String get restoreTooLarge => 'This file is too large to restore.';
+
+  @override
+  String get restoreNewer =>
+      'This export was made by a newer version of Lovely. Update the app first.';
+
+  @override
+  String get restoreNotSynced =>
+      'Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.';
+
+  @override
+  String get restoreFailed => 'Could not restore the export.';
 }

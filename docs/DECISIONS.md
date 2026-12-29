@@ -266,6 +266,17 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
 - **Leaving:** `leave_couple`, then the device forgets the space's name, timezone and anniversary. All content on the device is marked `kept_on_device`: it is never sent and pulls leave it alone, also after rejoining the same space. The former partner's profile is kept, soft-deleted, only for author names. A queued profile change follows the user to the next space.
 
+## 2026-12-29 — Restore from an export (issue #32)
+
+- **Add only:** restore never changes or deletes an existing entry, perspective, cover, anniversary, timezone or name. A demo entry or perspective that still matches the seed exactly is the one exception. Ids are kept, so a second import adds nothing.
+- **Whose content:** the person importing says whether they made the export. If so, the exporter's content (`exportedBy` in `data.json`, or the local profile) becomes theirs and is queued for sync. Content carrying the signed-in user's own id is theirs either way.
+- **Partner content:** kept on this device only, under the partner placeholder id. It is read-only, never queued, and pulls do not remove it. The server does not let one member write as the other.
+- **Older exports** have no `exportedBy`: content the exporter wrote under an account id that differs from the importer's is restored as the partner's.
+- **Untrusted input:** the ZIP is read in memory only, with limits on archive, file and total unpacked size, checked paths, stored or deflate entries with CRC, strict JSON fields, image signatures, and no foreign photo links. A newer `schemaVersion` is refused.
+- **Signed in:** once an account has used the device, restore needs a confirmed pull and stops otherwise, so rows the server has are skipped. In the same space (a current member appears in the export) partner entries and ownerless milestones are left to the server. A device that never signed in restores without a pull; connecting it to a space later uploads under the normal first-connect choice.
+- **Who is me:** the account bound to the device; own content is stored under the local profile id, like pulled rows.
+- **Dependency:** `file_selector` (flutter.dev) to pick the ZIP on web and Windows. Android copies it to the cache through the app's own channel, size-capped, because the plugin loads the whole file into the Java heap.
+
 ## 2026-12-29 — History is hidden from new and returning members
 
 - **Rule (owner):** someone who joins a space after anybody has left it, including a returning member, counts as a new account and sees none of the earlier content, their own included. The member who stayed keeps seeing everything. The first pairing is unchanged.

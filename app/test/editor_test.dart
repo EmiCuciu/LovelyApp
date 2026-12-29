@@ -161,8 +161,56 @@ void main() {
 
     final saved = container.read(appDataProvider).entries.single;
     expect(saved.capsuleVisibleToPartner, isTrue);
-    expect(saved.visibility, Visibility.shared);
+    expect(saved.visibility, Visibility.sealed);
   });
+
+  for (final (existing, toggle, expected) in [
+    (null, false, Visibility.sealed),
+    (null, true, Visibility.secretCapsule),
+    (Visibility.private, false, Visibility.private),
+  ]) {
+    testWidgets('a capsule is saved as ${expected.name}', (tester) async {
+      final container = await _pumpEditor(
+        tester,
+        AppData(
+          entries: [
+            if (existing != null)
+              MemoryEntry(
+                id: 'capsule',
+                day: _day,
+                kind: EntryKind.capsule,
+                visibility: existing,
+                body: 'Hidden note',
+                createdAt: DateTime.utc(2026, 1, 1),
+              ),
+          ],
+        ),
+      );
+      if (existing == null) {
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Time capsule'));
+        await tester.pump();
+        await tester.enterText(find.byType(TextField).first, 'Hidden note');
+      }
+
+      expect(find.widgetWithText(ChoiceChip, 'Sealed'), findsNothing);
+      expect(
+        find.byType(CheckboxListTile),
+        existing == Visibility.private ? findsNothing : findsOneWidget,
+      );
+      if (toggle) {
+        await tester.ensureVisible(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.pump();
+      }
+      await tester.ensureVisible(find.byType(FilledButton));
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      await _flushWrites(container);
+
+      final saved = container.read(appDataProvider).entries.single;
+      expect(saved.visibility, expected);
+    });
+  }
 
   testWidgets('remote-only photo note is not deleted on save', (tester) async {
     final container = await _pumpEditor(

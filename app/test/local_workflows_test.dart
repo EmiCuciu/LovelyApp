@@ -149,7 +149,10 @@ void main() {
 
     expect(find.text('MY DRAFT'), findsOneWidget);
     expect(find.text('PARTNER SECRET'), findsNothing);
-    expect(find.text('Waiting for Ioana to mark ready...'), findsWidgets);
+    expect(
+      find.text('Ioana is ready. It opens when you both are.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Local demo falls back to You and Partner labels', (

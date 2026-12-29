@@ -66,6 +66,8 @@ class SyncAccount {
 
   Future<String?> coupleId() async => (await _binding())?.coupleId;
 
+  Future<String?> userId() async => (await _binding())?.userId;
+
   Future<bool> isConfirmed(String coupleId) async {
     final row = await (_db.select(
       _db.syncAccounts,

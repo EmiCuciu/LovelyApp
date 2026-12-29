@@ -80,9 +80,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'Creează una pentru a ascunde o notă sau o fotografie până într-o dată viitoare.';
 
   @override
-  String get createCapsule => 'Creează (demo)';
-
-  @override
   String get openCapsule => 'Deschide capsula';
 
   @override
@@ -434,11 +431,35 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
-  String get capsuleRevealed => 'Capsulă deschisă (demo).';
+  String get writing => 'Se scrie';
 
   @override
-  String get capsuleRevealedPhoto =>
-      'Capsulă deschisă (demo). Fotografie dezvăluită.';
+  String get revealed => 'Dezvăluit';
+
+  @override
+  String get waiting => 'În așteptare';
+
+  @override
+  String get writePerspective => 'Scrie';
+
+  @override
+  String get revealEarly => 'Dezvăluie acum ce am scris';
+
+  @override
+  String partnerReady(String name) {
+    return '$name a terminat. Se deschide când sunteți gata amândoi.';
+  }
+
+  @override
+  String get arrivesWithSync => 'Ajunge la următoarea sincronizare.';
+
+  @override
+  String capsuleFromDay(String date) {
+    return 'Deschide capsula timpului din $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsula a fost deschisă.';
 
   @override
   String get wifiOnlyUploads => 'Încarcă fotografiile doar pe Wi-Fi';
@@ -1055,4 +1076,42 @@ class AppLocalizationsRo extends AppLocalizations {
   String aboutVersion(String version) {
     return 'Versiunea $version';
   }
+
+  @override
+  String get restoreImport => 'Restaurează din export';
+
+  @override
+  String get restoreTitle => 'Al cui este exportul?';
+
+  @override
+  String get restoreBody =>
+      'Nimic din ce ai deja nu se modifică și nu se șterge. Amintirile partenerului rămân doar pe acest dispozitiv și nu sunt încărcate niciodată ca ale tale.';
+
+  @override
+  String get restoreMine => 'Eu l-am făcut';
+
+  @override
+  String get restoreOther => 'Altcineva';
+
+  @override
+  String restoreDone(int added, int skipped, int photos) {
+    return 'Restaurate: $added. Existente deja sau omise: $skipped. Fotografii lipsă: $photos.';
+  }
+
+  @override
+  String get restoreInvalid => 'Fișierul nu este un export Lovely valid.';
+
+  @override
+  String get restoreTooLarge => 'Fișierul este prea mare pentru restaurare.';
+
+  @override
+  String get restoreNewer =>
+      'Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.';
+
+  @override
+  String get restoreNotSynced =>
+      'Sincronizarea cu spațiul vostru nu a reușit, așa că nu s-a restaurat nimic. Autentifică-te, conectează-te la internet și încearcă din nou.';
+
+  @override
+  String get restoreFailed => 'Exportul nu a putut fi restaurat.';
 }
