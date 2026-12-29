@@ -467,6 +467,11 @@ class InboxWriter {
       id,
       remote.revision,
     );
+    final withheld =
+        remote.authorId != session.userId &&
+        remote.visibility == Visibility.sealed &&
+        remote.body == null;
+    if (withheld) await _versions.removeHistory(id);
     final body = remote.body ?? '';
     final stored = await (_db.select(
       _db.entryBodies,
@@ -482,7 +487,7 @@ class InboxWriter {
     final keepTitle =
         existing != null &&
         (remote.title.isEmpty ? isDemo : remote.title == existing.title);
-    if (existing != null) {
+    if (existing != null && !withheld) {
       final oldBody = stored?.body ?? '';
       final newBody = keepText ? oldBody : body;
       final newTitle = keepTitle ? existing.title : remote.title;

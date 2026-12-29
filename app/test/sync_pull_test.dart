@@ -186,6 +186,34 @@ void main() {
     },
   );
 
+  test('a capsule that becomes sealed leaves no earlier text behind', () async {
+    final engine = engineFor(db);
+    for (final (day, body) in [(20, 'first words'), (21, 'second words')]) {
+      remote.rows[_first] = _row(
+        _first,
+        kind: 'capsule',
+        title: 'Surprise',
+        body: body,
+        updatedAt: DateTime.utc(2026, 12, day),
+      );
+      await engine.resume();
+    }
+    expect(await db.select(db.textVersions).get(), isNotEmpty);
+
+    remote.rows[_first] = _row(
+      _first,
+      kind: 'capsule',
+      visibility: Visibility.sealed,
+      body: null,
+      updatedAt: DateTime.utc(2026, 12, 22),
+    );
+    await engine.resume();
+
+    expect(await db.select(db.textVersions).get(), isEmpty);
+    final sealed = (await entry(_first))!;
+    expect((sealed.title, sealed.body), ('', ''));
+  });
+
   test('a fresh install restores everything across pages', () async {
     remote.rows.addAll({
       _first: _row(
