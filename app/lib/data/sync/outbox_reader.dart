@@ -311,6 +311,9 @@ class OutboxReader {
       _db.mediaAttachments,
     )..where((t) => t.id.equals(mediaId))).getSingleOrNull();
     if (photo == null || photo.entryId == null) return const OutboxTask();
+    if (await _queue.isKept(EntriesRepository.mediaEntityType, mediaId)) {
+      return const OutboxTask();
+    }
     if (photo.storagePath == null) {
       return await _queue.hasPending(EntriesRepository.mediaEntityType, mediaId)
           ? const OutboxTask.deferred()

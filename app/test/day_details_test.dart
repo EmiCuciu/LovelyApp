@@ -11,6 +11,8 @@ import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/outbox_reader.dart';
 import 'package:lovely_app/data/sync/sync_config.dart';
+import 'package:lovely_app/data/sync/sync_engine.dart';
+import 'package:lovely_app/data/sync/sync_overview.dart';
 import 'package:lovely_app/data/sync/sync_pull.dart';
 import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
@@ -79,6 +81,36 @@ void main() {
           if (operation.failure == keptOnDeviceFailure) operation.entityType,
       },
       {'day_mood', 'day_location'},
+    );
+  });
+
+  test('an edit after leaving is sent and replaces the kept one', () async {
+    await confirmPairing(db);
+    await days.setDetail(_day, DayField.mood, 'calm');
+    await days.setDetail(_day, DayField.location, 'Sinaia');
+    final queue = SyncQueueRepository(db);
+    await queue.detachContent(contentEntityTypes);
+    await days.setDetail(_day, DayField.mood, 'happy');
+    final remote = FakeRemote();
+    final engine = SyncEngine(
+      database: db,
+      media: MediaLibrary(db, remote: remote),
+      remote: remote,
+      connectivity: FakeConnectivity(),
+    );
+    addTearDown(engine.dispose);
+    expect((await loadSyncOverview(db, const {})).failure, isNull);
+
+    await engine.push();
+
+    final sent = remote.attempts.single as DayDetailUpsert;
+    expect((sent.field, sent.value), (DayField.mood, 'happy'));
+    expect(
+      {
+        for (final operation in await queue.pending())
+          (operation.entityType, operation.failure),
+      },
+      {('day_location', keptOnDeviceFailure)},
     );
   });
 
