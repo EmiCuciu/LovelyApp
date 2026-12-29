@@ -64,7 +64,7 @@ After B leaves the space: B reads no bodies, and `PATCH` and `DELETE` with broad
 | Local encryption | Random 256-bit key, Keystore on Android and DPAPI on Windows, plaintext databases migrated and removed, the app refuses to run without SQLCipher. Android never resets the key store on error. The web build is unencrypted and is not released. |
 | Photos | Uploaded copies are re-encoded from pixels, so location metadata does not leave the device. Originals stay in the encrypted database. |
 | Logs and analytics | No analytics or crash reporting dependency. Apart from finding 2, log lines carry error types or fixed text. |
-| Notifications | Fixed generic text; the payload is a category and an ID. |
+| Notifications | Fixed generic text; a local payload is a category and an ID. A remote (FCM) message carries only its type, and its device tokens are removed on sign-out, leaving, partner replacement and account deletion. |
 | Screen privacy | Discreet mode blocks the Android recents preview and screenshots, and blurs the desktop window when unfocused. It is off by default. |
 | Android manifest | Internet, notifications, exact alarm and boot permissions, plus vibrate and network state from plugins. Only the launcher activity and the boot receiver's system actions are reachable; the receivers are not exported. |
 | Windows | Per-user install without elevation, unsigned (SmartScreen warns). The URL scheme is registered for the current user. |

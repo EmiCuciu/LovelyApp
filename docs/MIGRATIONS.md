@@ -57,9 +57,10 @@ supabase link --project-ref <PROD_PROJECT_REF>
 
 ```powershell
 supabase functions deploy delete-account
+supabase functions deploy notify-partner
 ```
 
-The function needs no secrets of its own: Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
+Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. `notify-partner` also needs the `FCM_SERVICE_ACCOUNT_B64` secret (`docs/OWNER_SETUP.md` section 7); without it, it sends nothing.
 
 ## Rules
 

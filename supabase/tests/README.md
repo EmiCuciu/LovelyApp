@@ -34,6 +34,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0024_day_details_history_test.sql` — day mood and place are set per field; values set before a newcomer joined stay hidden from them.
 - `supabase/tests/0025_partner_replacement_test.sql` — replacing a partner: fresh password, 14-day wait, veto, expiry, private text stays with its author, the newcomer and a returning partner see no history, space name or anniversary.
 - `supabase/tests/0027_date_ideas_test.sql` — date ideas: shared editing, code-point limits, a newcomer or returning partner sees none, account deletion.
+- `supabase/tests/0028_push_notifications_test.sql` — push tokens and announcements: no member access, one announcement per perspective, only to the current partner and within their history, tokens dropped on leaving, replacement and account deletion.
 - `supabase/tests/0028_journal_surprises_test.sql` — the partner reaches no row, text or photo of a journal entry or unopened surprise.
 - `supabase/tests/0026_comments_reactions_test.sql` — comments and hearts: author-only edit and removal, they follow the memory into private, a newcomer sees none, "delete forever" removes them.
 

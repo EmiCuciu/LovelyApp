@@ -105,7 +105,7 @@ flutter test --run-skipped --tags benchmark
 ## Not wired yet
 
 - Drift/SQLite; the local demo uses JSON persistence behind `AppDataNotifier`.
-- Uploading originals (only derivatives are uploaded), push notifications, and E2EE.
+- Uploading originals (only derivatives are uploaded) and E2EE.
 - Real partner privacy enforcement: current visibility filtering is local demo behavior, not a server security boundary.
 
 See `../docs/BACKLOG.md` for remaining V1 work and `../docs/OWNER_SETUP.md` for owner-only configuration.
