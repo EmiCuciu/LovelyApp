@@ -11,10 +11,13 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     private var pendingExport: PendingExport? = null
+    private var pendingImport: PendingImport? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -38,6 +41,8 @@ class MainActivity : FlutterActivity() {
                         .putExtra(Intent.EXTRA_TEXT, text)
                     startActivity(Intent.createChooser(intent, null))
                     result.success(null)
+                } else if (call.method == OPEN_DOCUMENT_METHOD) {
+                    openPickDialog(call.argument<Number>("maxBytes")?.toLong() ?: 0L, result)
                 } else if (call.method != SAVE_DOCUMENT_METHOD || path == null || name == null) {
                     result.notImplemented()
                 } else if (pendingExport != null) {
@@ -62,7 +67,66 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun openPickDialog(maxBytes: Long, result: MethodChannel.Result) {
+        if (pendingImport != null) {
+            result.error(IMPORT_ERROR, "Another import is in progress", null)
+            return
+        }
+        pendingImport = PendingImport(maxBytes, result)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/zip")
+        try {
+            startActivityForResult(intent, OPEN_DOCUMENT_REQUEST)
+        } catch (error: Exception) {
+            pendingImport = null
+            result.error(IMPORT_ERROR, error.message, null)
+        }
+    }
+
+    private fun copyImport(pending: PendingImport, source: Uri) {
+        val target = File(cacheDir, IMPORT_FILE)
+        try {
+            val complete = (documentSize(source) ?: 0L) <= pending.maxBytes &&
+                checkNotNull(contentResolver.openInputStream(source)).use { input ->
+                    target.outputStream().use { output -> copyAtMost(input, output, pending.maxBytes) }
+                }
+            if (complete) {
+                runOnUiThread { pending.result.success(target.path) }
+            } else {
+                target.delete()
+                runOnUiThread { pending.result.error(IMPORT_TOO_LARGE, null, null) }
+            }
+        } catch (error: Exception) {
+            target.delete()
+            runOnUiThread { pending.result.error(IMPORT_ERROR, error.message, null) }
+        }
+    }
+
+    private fun copyAtMost(input: InputStream, output: OutputStream, maxBytes: Long): Boolean {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return true
+            total += read
+            if (total > maxBytes) return false
+            output.write(buffer, 0, read)
+        }
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == OPEN_DOCUMENT_REQUEST) {
+            val pending = pendingImport ?: return
+            pendingImport = null
+            val source = data?.data
+            if (resultCode != Activity.RESULT_OK || source == null) {
+                pending.result.success(null)
+            } else {
+                thread { copyImport(pending, source) }
+            }
+            return
+        }
         if (requestCode != SAVE_DOCUMENT_REQUEST) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -117,7 +181,17 @@ class MainActivity : FlutterActivity() {
         val result: MethodChannel.Result,
     )
 
+    private class PendingImport(
+        val maxBytes: Long,
+        val result: MethodChannel.Result,
+    )
+
     private companion object {
+        const val OPEN_DOCUMENT_METHOD = "openDocument"
+        const val OPEN_DOCUMENT_REQUEST = 4102
+        const val IMPORT_FILE = "restore.zip"
+        const val IMPORT_ERROR = "import_failed"
+        const val IMPORT_TOO_LARGE = "too_large"
         const val EXPORT_CHANNEL = "com.lovely.lovely_app/export"
         const val SAVE_DOCUMENT_METHOD = "saveDocument"
         const val SHARE_TEXT_METHOD = "shareText"
