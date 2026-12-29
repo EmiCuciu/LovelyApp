@@ -23,6 +23,7 @@ class DayScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),
         ),
@@ -208,14 +209,20 @@ class DayDetail extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     for (final (index, photo) in photos.indexed)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => showPhotoViewer(context, day, index),
-                        child: MemoryPhoto(
-                          data: photo.data,
-                          url: photo.url,
-                          width: 90,
-                          height: 90,
+                      MergeSemantics(
+                        child: Semantics(
+                          button: true,
+                          label: l10n.photoPosition(index + 1, photos.length),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => showPhotoViewer(context, day, index),
+                            child: MemoryPhoto(
+                              data: photo.data,
+                              url: photo.url,
+                              width: 90,
+                              height: 90,
+                            ),
+                          ),
                         ),
                       ),
                   ],

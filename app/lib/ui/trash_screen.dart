@@ -16,6 +16,8 @@ class TrashScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final trash = ref.watch(trashEntriesProvider);
 
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
     Future<void> confirmPermanentDelete([MemoryEntry? entry]) async {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -49,6 +51,7 @@ class TrashScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/us'),
         ),
@@ -79,6 +82,11 @@ class TrashScreen extends ConsumerWidget {
                               entry.bodyKey,
                               l10n,
                             ));
+                final restore = TextButton(
+                  onPressed: () =>
+                      ref.read(appDataProvider.notifier).restoreEntry(entry.id),
+                  child: Text(l10n.restore),
+                );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: SoftCard(
@@ -102,15 +110,11 @@ class TrashScreen extends ConsumerWidget {
                                 formatDay(entry.day, l10n.localeName),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                              if (largeText) restore,
                             ],
                           ),
                         ),
-                        TextButton(
-                          onPressed: () => ref
-                              .read(appDataProvider.notifier)
-                              .restoreEntry(entry.id),
-                          child: Text(l10n.restore),
-                        ),
+                        if (!largeText) restore,
                         IconButton(
                           tooltip: l10n.deleteForever,
                           onPressed: () => confirmPermanentDelete(entry),

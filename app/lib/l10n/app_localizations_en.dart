@@ -58,6 +58,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextMonth => 'Next month';
 
   @override
+  String memoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memories',
+      one: '1 memory',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarAnniversary => 'anniversary';
+
+  @override
+  String get calendarMilestone => 'milestone';
+
+  @override
+  String get calendarPhotos => 'has photos';
+
+  @override
+  String photoPosition(int index, int total) {
+    return 'Photo $index of $total';
+  }
+
+  @override
   String get sharedNote => 'Shared note';
 
   @override

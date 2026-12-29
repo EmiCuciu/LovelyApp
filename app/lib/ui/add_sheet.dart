@@ -493,20 +493,26 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                             height: 82,
                           ),
                         Positioned(
-                          right: 2,
-                          top: 2,
+                          right: 0,
+                          top: 0,
                           child: FocusableTap(
                             label: l10n.removePhoto,
                             borderRadius: BorderRadius.circular(12),
                             onTap: () =>
                                 setState(() => _kindPhotos.removeAt(index)),
-                            child: CircleAvatar(
-                              radius: 12,
-                              backgroundColor: scheme.error,
-                              child: const Icon(
-                                Icons.close,
-                                size: 14,
-                                color: Colors.white,
+                            child: Container(
+                              width: kMinInteractiveDimension,
+                              height: kMinInteractiveDimension,
+                              padding: const EdgeInsets.all(2),
+                              alignment: Alignment.topRight,
+                              child: CircleAvatar(
+                                radius: 12,
+                                backgroundColor: scheme.error,
+                                child: Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: scheme.onError,
+                                ),
                               ),
                             ),
                           ),
@@ -518,14 +524,16 @@ class _AddSheetState extends ConsumerState<AddSheet> {
               ),
             ],
             const SizedBox(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              overflowSpacing: 8,
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(l10n.cancel),
                 ),
-                const SizedBox(width: 8),
                 FilledButton(
                   onPressed: _pickingKind == null ? _save : null,
                   child: Text(l10n.save),

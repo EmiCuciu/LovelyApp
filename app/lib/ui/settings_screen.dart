@@ -250,6 +250,7 @@ class SettingsScreen extends ConsumerWidget {
                   l10n.discreetPreviewHint,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                const SizedBox(height: 8),
                 SwitchListTile(
                   value: ref.watch(wifiOnlyUploadsProvider).value ?? false,
                   onChanged: (value) => unawaited(

@@ -143,7 +143,10 @@ class MainShell extends ConsumerWidget {
     final pausedBanner = cloudPaused && syncFailure == null && !keyLost
         ? MaterialBanner(
             backgroundColor: scheme.surfaceContainerHigh,
-            content: Text(l10n.cloudPausedBanner),
+            content: Semantics(
+              liveRegion: true,
+              child: Text(l10n.cloudPausedBanner),
+            ),
             actions: [
               TextButton(
                 onPressed: () =>
@@ -168,15 +171,15 @@ class MainShell extends ConsumerWidget {
                           labelType: NavigationRailLabelType.all,
                           leading: Padding(
                             padding: const EdgeInsets.only(top: 18, bottom: 24),
-                            child: CircleAvatar(
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                              child: const Text(
-                                'L',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                            child: ExcludeSemantics(
+                              child: CircleAvatar(
+                                backgroundColor: scheme.primary,
+                                child: Text(
+                                  'L',
+                                  style: TextStyle(
+                                    color: scheme.onPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
@@ -216,7 +219,7 @@ class MainShell extends ConsumerWidget {
             right: MediaQuery.paddingOf(context).right + 14,
             child: MaterialBanner(
               backgroundColor: scheme.surfaceContainerHigh,
-              content: Text(reminder.body),
+              content: Semantics(liveRegion: true, child: Text(reminder.body)),
               actions: [
                 TextButton(
                   onPressed: () => ref
@@ -234,8 +237,11 @@ class MainShell extends ConsumerWidget {
             right: MediaQuery.paddingOf(context).right + 14,
             child: MaterialBanner(
               backgroundColor: scheme.errorContainer,
-              content: Text(
-                l10n.syncFailedBanner(appErrorMessage(syncFailure, l10n)),
+              content: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.syncFailedBanner(appErrorMessage(syncFailure, l10n)),
+                ),
               ),
               actions: [
                 TextButton(
@@ -252,7 +258,10 @@ class MainShell extends ConsumerWidget {
             right: MediaQuery.paddingOf(context).right + 14,
             child: MaterialBanner(
               backgroundColor: scheme.errorContainer,
-              content: Text(appErrorMessage(notice, l10n)),
+              content: Semantics(
+                liveRegion: true,
+                child: Text(appErrorMessage(notice, l10n)),
+              ),
               actions: [
                 if (notice == AppErrorCode.otherAccount)
                   const ForgetAccountButton(),
@@ -271,7 +280,10 @@ class MainShell extends ConsumerWidget {
             right: MediaQuery.paddingOf(context).right + 14,
             child: MaterialBanner(
               backgroundColor: scheme.surfaceContainerHigh,
-              content: Text(l10n.conflictBanner),
+              content: Semantics(
+                liveRegion: true,
+                child: Text(l10n.conflictBanner),
+              ),
               actions: [
                 TextButton(
                   onPressed: () => context.go('/versions'),
@@ -287,7 +299,10 @@ class MainShell extends ConsumerWidget {
             right: MediaQuery.paddingOf(context).right + 14,
             child: MaterialBanner(
               backgroundColor: scheme.errorContainer,
-              content: Text(l10n.keyLossWarning),
+              content: Semantics(
+                liveRegion: true,
+                child: Text(l10n.keyLossWarning),
+              ),
               actions: [
                 TextButton(
                   onPressed: () =>

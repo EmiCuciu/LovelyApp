@@ -168,10 +168,13 @@ class _UpdateNoticeState extends ConsumerState<UpdateNotice>
           SafeArea(
             bottom: false,
             child: MaterialBanner(
-              content: Text(
-                update.required
-                    ? l10n.updateRequired(update.version)
-                    : l10n.updateAvailable(update.version),
+              content: Semantics(
+                liveRegion: true,
+                child: Text(
+                  update.required
+                      ? l10n.updateRequired(update.version)
+                      : l10n.updateAvailable(update.version),
+                ),
               ),
               actions: [
                 TextButton(onPressed: _open, child: Text(l10n.updateDownload)),

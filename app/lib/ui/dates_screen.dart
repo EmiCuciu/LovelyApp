@@ -29,6 +29,8 @@ class DatesScreen extends ConsumerWidget {
                 : b.days.compareTo(a.days);
           });
 
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
       child: Column(
@@ -49,6 +51,12 @@ class DatesScreen extends ConsumerWidget {
           else
             ...sorted.map((item) {
               final m = item.entry;
+              final countdown = item.days >= 0 && item.days <= 120
+                  ? Chip(
+                      label: Text(l10n.countdownDays(item.days)),
+                      backgroundColor: scheme.primaryContainer,
+                    )
+                  : null;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: FocusableTap(
@@ -86,14 +94,11 @@ class DatesScreen extends ConsumerWidget {
                                     : ''}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                              if (largeText) ?countdown,
                             ],
                           ),
                         ),
-                        if (item.days >= 0 && item.days <= 120)
-                          Chip(
-                            label: Text(l10n.countdownDays(item.days)),
-                            backgroundColor: scheme.primaryContainer,
-                          ),
+                        if (!largeText) ?countdown,
                       ],
                     ),
                   ),
