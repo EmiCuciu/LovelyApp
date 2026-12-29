@@ -222,7 +222,8 @@ void main() {
 
         expect(
           schedule.map((item) => item.category).toSet(),
-          NotificationCategory.values.toSet(),
+          NotificationCategory.values.toSet()
+            ..remove(NotificationCategory.perspectivesReady),
         );
         for (final item in schedule) {
           expect(item.scheduledAt.isAfter(now), isTrue);
@@ -328,8 +329,8 @@ void main() {
           settings: settings.copyWith(onThisDayMinute: 7 * 60),
           horizonDays: 0,
           reminderHour: 7,
-        ),
-        isEmpty,
+        ).map((item) => item.category).toSet(),
+        {NotificationCategory.capsuleReady},
       );
       final schedule = buildScheduledNotifications(
         _sampleData(),
@@ -340,8 +341,9 @@ void main() {
         reminderHour: 9,
       );
       expect(schedule.map((item) => item.category), [
-        NotificationCategory.perspectivesReady,
         NotificationCategory.onThisDay,
+        NotificationCategory.capsuleReady,
+        NotificationCategory.capsuleReady,
       ]);
     });
 
@@ -362,7 +364,6 @@ void main() {
         ),
       );
       expect(due.map((item) => item.category), [
-        NotificationCategory.perspectivesReady,
         NotificationCategory.onThisDay,
       ]);
     });
@@ -397,9 +398,157 @@ void main() {
         );
 
     expect(schedule(Visibility.private), isEmpty);
+    expect(schedule(Visibility.sealed).map((item) => item.category), [
+      NotificationCategory.capsuleReady,
+    ]);
     expect(schedule(Visibility.shared).map((item) => item.category).toSet(), {
       NotificationCategory.capsuleReady,
       NotificationCategory.milestoneUpcoming,
+    });
+  });
+
+  group('capsule reveal', () {
+    MemoryEntry capsule(
+      String reveal, {
+      String id = 'capsule',
+      String authorId = localPartnerProfileId,
+      DateTime? deletedAt,
+    }) => MemoryEntry(
+      id: id,
+      day: '2026-01-05',
+      authorId: authorId,
+      kind: EntryKind.capsule,
+      visibility: Visibility.sealed,
+      revealDate: reveal,
+      createdAt: DateTime(2026, 1, 5),
+      deletedAt: deletedAt,
+    );
+
+    List<ScheduledNotification> schedule(
+      MemoryEntry entry, {
+      List<String> opened = const [],
+    }) => buildScheduledNotifications(
+      AppData(entries: [entry], openedCapsules: opened),
+      now: DateTime(2026, 3, 10, 8),
+      l10n: en,
+    );
+
+    test('is scheduled on its date however far ahead it is', () {
+      expect(
+        schedule(capsule('2027-02-01')).single.scheduledAt,
+        DateTime(2027, 2, 1, 9),
+      );
+    });
+
+    test('is not scheduled when past, opened or deleted', () {
+      expect(schedule(capsule('2026-03-09')), isEmpty);
+      expect(schedule(capsule('2027-02-01'), opened: ['capsule']), isEmpty);
+      expect(
+        schedule(capsule('2027-02-01', deletedAt: DateTime(2026))),
+        isEmpty,
+      );
+    });
+  });
+
+  group('learned from sync', () {
+    Perspective mine({bool ready = true}) =>
+        Perspective(day: '2026-03-01', authorId: localProfileId, ready: ready);
+    Perspective theirs({bool ready = true}) => Perspective(
+      day: '2026-03-01',
+      authorId: localPartnerProfileId,
+      ready: ready,
+    );
+    MemoryEntry capsule({
+      String authorId = localPartnerProfileId,
+      String reveal = '2026-03-10',
+      DateTime? deletedAt,
+    }) => MemoryEntry(
+      id: 'capsule',
+      day: '2026-01-05',
+      authorId: authorId,
+      kind: EntryKind.capsule,
+      visibility: Visibility.secretCapsule,
+      revealDate: reveal,
+      createdAt: DateTime(2026, 1, 5),
+      deletedAt: deletedAt,
+    );
+
+    List<ScheduledNotification> learned(
+      AppData previous,
+      AppData next, {
+      DateTime? at,
+    }) => learnedNotifications(
+      previous,
+      next,
+      now: at ?? DateTime(2026, 3, 10, 12),
+      l10n: en,
+    );
+
+    test('announces the second perspective of a day once', () {
+      final waiting = AppData(perspectives: [mine(), theirs(ready: false)]);
+      final both = AppData(perspectives: [mine(), theirs()]);
+
+      final item = learned(waiting, both).single;
+      expect(item.category, NotificationCategory.perspectivesReady);
+      expect(item.body, 'Both perspectives are ready');
+      expect(learned(both, both), isEmpty);
+    });
+
+    test('stays quiet when this device completed the pair', () {
+      expect(
+        learned(
+          AppData(perspectives: [mine(ready: false), theirs()]),
+          AppData(perspectives: [mine(), theirs()]),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('announces a capsule that arrives on its date', () {
+      final item = learned(
+        const AppData(),
+        AppData(entries: [capsule()]),
+      ).single;
+
+      expect(item.category, NotificationCategory.capsuleReady);
+      expect(item.body, 'Something is waiting for you in Lovely');
+    });
+
+    test('leaves other capsules to the schedule', () {
+      final arrived = AppData(entries: [capsule()]);
+
+      expect(learned(arrived, arrived), isEmpty);
+      expect(
+        learned(const AppData(), arrived, at: DateTime(2026, 3, 10, 8)),
+        isEmpty,
+      );
+      for (final other in [
+        capsule(authorId: localProfileId),
+        capsule(reveal: '2026-03-11'),
+        capsule(deletedAt: DateTime(2026)),
+      ]) {
+        expect(learned(const AppData(), AppData(entries: [other])), isEmpty);
+      }
+    });
+
+    test('respects the category switches', () {
+      const off = NotificationSettings(
+        categories: {
+          NotificationCategory.capsuleReady: false,
+          NotificationCategory.perspectivesReady: false,
+        },
+      );
+
+      expect(
+        learned(
+          AppData(perspectives: [mine()]),
+          AppData(
+            entries: [capsule()],
+            perspectives: [mine(), theirs()],
+          ).withSettings(const AppData().settings.copyWith(notifications: off)),
+        ),
+        isEmpty,
+      );
     });
   });
 

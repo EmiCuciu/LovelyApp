@@ -357,15 +357,13 @@ class _OwnPerspective extends ConsumerWidget {
           TextButton(onPressed: write, child: Text(l10n.writePerspective)),
         if (!ready && text.isNotEmpty)
           TextButton(
-            onPressed: () =>
-                notifier.markPerspectiveReady(day, mine!.authorId),
+            onPressed: () => notifier.markPerspectiveReady(day, mine!.authorId),
             child: Text(l10n.markReady),
           ),
         if (ready && !revealed)
           TextButton(
-            onPressed: () => notifier.upsertPerspective(
-              mine!.copyWith(revealedEarly: true),
-            ),
+            onPressed: () =>
+                notifier.upsertPerspective(mine!.copyWith(revealedEarly: true)),
             child: Text(l10n.revealEarly),
           ),
       ],
@@ -567,10 +565,7 @@ class _CapsuleCard extends ConsumerWidget {
               style: textTheme.bodyMedium,
             ),
             if (revealDate != null)
-              Text(
-                l10n.capsuleWaiting(revealDate),
-                style: textTheme.bodySmall,
-              )
+              Text(l10n.capsuleWaiting(revealDate), style: textTheme.bodySmall)
             else ...[
               const SizedBox(height: 10),
               OutlinedButton.icon(

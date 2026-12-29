@@ -159,6 +159,33 @@ void main() {
     expect(await SyncQueueRepository(other).pending(), isEmpty);
   });
 
+  test(
+    'a sealed capsule gets its text after the reveal date without a new change',
+    () async {
+      remote.rows[_first] = _row(
+        _first,
+        kind: 'capsule',
+        visibility: Visibility.sealed,
+        body: null,
+      );
+      final engine = engineFor(db);
+      await engine.resume();
+      expect((await entry(_first))!.body, isEmpty);
+      await engine.resume();
+
+      remote.rows[_first] = _row(
+        _first,
+        kind: 'capsule',
+        visibility: Visibility.sealed,
+        body: 'open now',
+      );
+      await engine.resume();
+
+      expect((await entry(_first))!.body, 'open now');
+      expect(await db.select(db.textVersions).get(), isEmpty);
+    },
+  );
+
   test('a fresh install restores everything across pages', () async {
     remote.rows.addAll({
       _first: _row(
