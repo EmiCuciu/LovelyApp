@@ -9,6 +9,7 @@ import '../ui/auth/auth_screens.dart';
 import '../ui/calendar_screen.dart';
 import '../ui/dates_screen.dart';
 import '../ui/day_screen.dart';
+import '../ui/journal_screen.dart';
 import '../ui/main_shell.dart';
 import '../ui/partner_recovery.dart';
 import '../ui/memories_screen.dart';
@@ -97,6 +98,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/us',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: SettingsScreen()),
+          ),
+          GoRoute(
+            path: '/journal',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: JournalScreen()),
           ),
           GoRoute(
             path: '/versions',

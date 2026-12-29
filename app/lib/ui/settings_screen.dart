@@ -482,6 +482,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
+                  onPressed: () => context.go('/journal'),
+                  icon: const Icon(Icons.lock_outline),
+                  label: Text(l10n.journalTitle),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
                   onPressed: () => context.go('/trash'),
                   icon: const Icon(Icons.delete_outline),
                   label: Text(l10n.trashTitle),

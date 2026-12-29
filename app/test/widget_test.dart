@@ -122,6 +122,7 @@ void main() {
       ('/day/2026-12-22', '/'),
       ('/memories', '/'),
       ('/trash', '/us'),
+      ('/journal', '/us'),
     ]) {
       router.go(from);
       await tester.pumpAndSettle();

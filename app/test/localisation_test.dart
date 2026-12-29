@@ -176,6 +176,7 @@ void main() {
       '/dates',
       '/us',
       '/trash',
+      '/journal',
     ];
 
     for (final route in routes) {

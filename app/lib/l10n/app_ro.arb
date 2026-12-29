@@ -426,5 +426,15 @@
   "@updateRequired": {"placeholders": {"version": {"type": "String"}}},
   "updateDownload": "Descarcă",
   "updateOpenFailed": "Nu am putut deschide browserul. Descarcă de la {url}",
-  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}}
+  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}},
+  "journalTitle": "Jurnal privat",
+  "journalSubtitle": "Doar tu poți citi aceste însemnări până când partajezi una.",
+  "journalEmpty": "Nimic aici deocamdată.",
+  "journalWrite": "Scrie azi",
+  "editEntry": "Editează",
+  "share": "Partajează",
+  "shareWithPartner": "Partajează cu partenerul",
+  "shareConfirmTitle": "Partajezi cu partenerul?",
+  "shareConfirmBody": "Partenerul va putea citi această însemnare și va vedea fotografiile ei. Dacă o faci din nou privată, nu poți anula ce a văzut deja.",
+  "surpriseHint": "Surpriză: partenerul nu vede că există până la data dezvăluirii."
 }

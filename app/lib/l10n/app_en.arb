@@ -426,5 +426,15 @@
   "@updateRequired": {"placeholders": {"version": {"type": "String"}}},
   "updateDownload": "Download",
   "updateOpenFailed": "Could not open the browser. Download it from {url}",
-  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}}
+  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}},
+  "journalTitle": "Private journal",
+  "journalSubtitle": "Only you can read these entries until you share one.",
+  "journalEmpty": "Nothing here yet.",
+  "journalWrite": "Write today",
+  "editEntry": "Edit",
+  "share": "Share",
+  "shareWithPartner": "Share with partner",
+  "shareConfirmTitle": "Share with your partner?",
+  "shareConfirmBody": "Your partner will be able to read this entry and see its photos. Making it private again cannot undo what they have already seen.",
+  "surpriseHint": "Surprise: your partner cannot see that it exists until the reveal date."
 }

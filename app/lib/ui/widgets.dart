@@ -40,6 +40,28 @@ String visibilityLabel(Visibility value, AppLocalizations l10n) =>
       Visibility.secretCapsule => l10n.visibilitySecret,
     };
 
+Future<bool> confirmShare(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.shareConfirmTitle),
+      content: Text(l10n.shareConfirmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.share),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 String localizedEntryText(String text, String? key, AppLocalizations l10n) {
   if (key == null) return text;
   return switch (key) {

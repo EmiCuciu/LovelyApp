@@ -339,3 +339,11 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Deleting:** permanent, without trash. An edit of an already sent idea only updates it, so a deletion wins over an older edit. Concurrent edits are last write wins for the whole idea.
 - **Restore:** into the same live space, ideas are left to the server, so one that exists only in the backup is skipped, as authorless milestones are.
 - **Ideas that never upload** (kept on device, restored for this device only) stay there; deleting one the server already holds is still sent.
+
+## 2026-12-29 — Private journal and secret surprises (issue #56)
+
+- **Journal:** *Us > Private journal* lists the member's own private entries. No new entry kind, table or migration: a journal entry is a `private` entry, already author-only under RLS.
+- **Day editor:** it no longer loads a private note, so writing the day's note cannot overwrite or share a journal entry. Journal entries are edited from the journal.
+- **Sharing later:** always asks for confirmation, both from the journal and when the editor changes a private item. A shared entry keeps its original date; someone who joined after a departure still does not see entries created before that.
+- **Surprises:** a time capsule with "Partner can see that a capsule exists" unchecked (`secret_capsule`). Unchecking moves a reveal date of today or earlier to tomorrow, and the picker then offers only later dates.
+- **Known limit:** the partner's account can list the dates that have a day page through the API, including a day that only holds a private or secret entry. It reveals no content, type, author or reveal date.

@@ -28,6 +28,7 @@ const _routes = [
   '/day/2026-12-12',
   '/trash',
   '/versions',
+  '/journal',
 ];
 
 class _PendingUpdate extends UpdateNotifier {
