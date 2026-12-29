@@ -154,7 +154,9 @@ class PlatformNotificationGateway implements LocalNotificationGateway {
           notificationDetails: NotificationDetails(android: _details(l10n)),
         );
       } catch (error) {
-        debugPrint('Lovely: could not schedule notification: $error');
+        debugPrint(
+          'Lovely: could not schedule notification: ${error.runtimeType}',
+        );
       }
     }
   }
