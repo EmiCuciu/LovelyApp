@@ -284,3 +284,17 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Signed in:** once an account has used the device, restore needs a confirmed pull and stops otherwise, so rows the server has are skipped. In the same space (a current member appears in the export) partner entries and ownerless milestones are left to the server. A device that never signed in restores without a pull; connecting it to a space later uploads under the normal first-connect choice.
 - **Who is me:** the account bound to the device; own content is stored under the local profile id, like pulled rows.
 - **Dependency:** `file_selector` (flutter.dev) to pick the ZIP on web and Windows. Android copies it to the cache through the app's own channel, size-capped, because the plugin loads the whole file into the Java heap.
+
+## 2026-12-29 — History is hidden from new and returning members
+
+- **Rule (owner):** someone who joins a space after anybody has left it, including a returning member, counts as a new account and sees none of the earlier content, their own included. The member who stayed keeps seeing everything. The first pairing is unchanged.
+- **Server boundary:** `0023_hide_history_from_new_members.sql` stores `memberships.history_from` and a server-kept `history_at` on entries, milestones and photos, enforced by RLS, Storage policies and the reveal functions. Editing or uploading an old row later does not expose it. What the stayer wrote while alone is hidden too.
+- **Day pages:** a new member sees a date only once it holds something they can see.
+- **Not hidden:** the space's own name, anniversary and timezone. The unused day `mood` and `location_label` of an old date become readable if the new member adds something to that date.
+- **Deleted accounts:** the anonymised profile is visible to members who were there when it was deleted, not to people who join later.
+- **Backfill limit:** for spaces that had a departure before `0023`, only an active member who joined after another active member is restricted. A newcomer who is already alone stays unrestricted. Accepted: production is empty, so no hosted space has had a departure.
+- **Device clock:** `history_at` is the earlier of the device's creation time and the server time, so a phone with a slow clock can hide what it writes right after someone joins.
+
+## 2026-12-29 — Capsule reveal follows the couple timezone
+
+- **Accepted (owner):** a secret capsule opens by the calendar date of the couple timezone, which either partner may change. Between two partners this opens it at most about a day early. No change.

@@ -30,6 +30,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0019_trash_purge_job_test.sql` — the scheduled 30-day trash purge and the orphan photo cleanup: only expired trash is removed, referenced, avatar and fresh objects stay, members cannot run either job.
 - `supabase/tests/0020_account_deletion_test.sql` — account deletion: what is removed and what stays for the partner, anonymised profile, emptied spaces, `service_role`-only functions. The Edge Function has its own tests: `node --test "supabase/functions/**/*.test.ts"` (Node 22.18 or newer).
 - `supabase/tests/0022_sealed_capsule_reveal_test.sql` — a sealed time capsule opens to the partner on its reveal date; sealed perspectives, undated and trashed capsules stay closed.
+- `supabase/tests/0023_hide_history_from_new_members_test.sql` — first pairing keeps earlier content visible; someone joining or rejoining after a departure sees and changes none of it, also after the stayer edits or uploads old rows.
 
 ## Manual checks (TEST project only, optional)
 

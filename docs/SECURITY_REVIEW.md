@@ -13,7 +13,7 @@ Assets: notes, photos, dates and titles of two people; the account sessions; the
 | Lost or stolen phone | SQLCipher database, key in the Android Keystore, session in secure storage, `allowBackup="false"` | The app has no lock of its own (#58). An unlocked phone shows everything, also after sign-out. |
 | Partner curious about private or sealed content | Row level security on entries, bodies, media rows and photos; the server, not the app, decides | The partner can tell that something exists on a date, and can move a capsule reveal by up to about a day (findings 3 and 4). |
 | Outsider with the public anon key | Every public table has RLS; write functions are not executable by `anon`; the photo bucket is private | Anyone can register an account and use the free quota while sign-ups are open (finding 1). |
-| Leaked invite code | 128-bit random code, only its hash stored, single use, 24 hours, replaced by the next one, useless once the space has two members | Whoever uses it first becomes the second member and reads the shared content. |
+| Leaked invite code | 128-bit random code, only its hash stored, single use, 24 hours, replaced by the next one, useless once the space has two members | Whoever uses it first becomes the second member; in a space nobody has left, they read the shared content. |
 | Public repository | No secrets in tracked files or history, signing secrets only in the protected `production` environment | GitHub secret scanning and dependency alerts are off (finding 5). |
 
 ## Findings
@@ -24,11 +24,11 @@ No critical or high findings.
 |---|---|---|---|
 | 1 | Medium | Sign-ups are open to anyone holding the anon key, which ships in every release. A stranger cannot reach your space, but can create their own and fill the 1 GB Storage and 500 MB database quotas. | Open, owner setting |
 | 2 | Medium | A failed local write logged the whole database error, including the SQL parameters, so note text and titles reached the device log in release builds. | Fixed (`app/test/log_privacy_test.dart`) |
-| 3 | Low | Either partner may change the couple timezone, and secret capsules open by that calendar date. Moving it far east opens a capsule up to about a day early. Reproduced. | Open. A fix needs a product decision: freeze the timezone while capsules are pending, or store the reveal instant. |
+| 3 | Low | Either partner may change the couple timezone, and secret capsules open by that calendar date. Moving it far east opens a capsule up to about a day early. Reproduced. | Accepted by the owner (`docs/DECISIONS.md`) |
 | 4 | Low | A private or secret capsule entry creates a day page both partners can list, and touches the couple row. The partner can infer that something exists on that date, not what it is. APP_DESIGN §9 says existence is hidden. | Open |
 | 5 | Low | The public repository has secret scanning, push protection and Dependabot alerts disabled. | Open, owner setting |
 | 6 | Low | `create_invite` accepted any lifetime from the caller. | Fixed (migration `0021`, `supabase/tests/0021_security_review_test.sql`) |
-| 7 | Low | After one partner leaves, the other can invite a new person, who then reads the shared entries and revealed perspectives, including those the former partner wrote. | Open, product decision (relates to #13) |
+| 7 | Low | After one partner leaves, the other can invite a new person, who then reads the shared entries and revealed perspectives, including those the former partner wrote. | Fixed (migration `0023`, `supabase/tests/0023_hide_history_from_new_members_test.sql`) |
 | 8 | Low | On Windows the export is an unencrypted ZIP in Documents, which OneDrive may upload. | Open, owner habit: move exports to a safe place and delete them from Documents |
 | 9 | Low | Android uses a custom URI scheme, which another installed app can also claim and so see an invite code. Sign-in links are protected by PKCE, links carrying tokens are refused, and joining needs a tap. | Accepted for direct APK distribution; verified App Links need a domain |
 | 10 | Low | Some commits in the public history carry a personal email address as author. | Open, owner choice |
@@ -83,4 +83,4 @@ Before go-live (#47):
 5. In the GitHub repository settings, enable secret scanning, push protection and Dependabot alerts (finding 5).
 6. Keep a screen lock on both phones and Find My Device on; on Windows use a password-protected account.
 7. Optionally enable **Keep my email addresses private** and **Block command line pushes that expose my email** in GitHub (finding 10).
-8. Decide findings 3, 4 and 7.
+8. Decide finding 4.
