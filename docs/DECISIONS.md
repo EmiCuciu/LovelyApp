@@ -356,3 +356,11 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Previews:** while the lock is on, Android gets the secure flag, so recents and screenshots are blank. On Windows the window stays readable until the timeout; discreet mode blurs it.
 - **No permanent lockout:** if the device has no way left to verify (screen lock or Windows Hello removed), the lock screen offers to turn the lock off; it verifies once more and only turns it off if that is still impossible. A cancelled prompt or a biometric lockout never does. Last resort: clearing the app data (on Windows, `shared_preferences.json` in the app's support folder) removes the setting.
 - **Not a new encryption layer:** the database key is unchanged. The lock guards the screen, not the files.
+
+## 2026-12-29 — Accent colours and Android countdown widget (issue #57)
+
+- **Accents:** rose (default), ocean, forest and violet, each in light and dark, checked in tests for 4.5:1 text contrast. Per device, in `SharedPreferences`, never synced or exported. Calendar art and cover styles are not built.
+- **Widget:** native `AppWidgetProvider`, no plugin. It shows the days to the next shared milestone or the anniversary. No photograph, note or typed title leaves the encrypted database: built-in milestones are named, all others read "A special date". Private, sealed and secret items and capsules are ignored.
+- **Discreet mode and app lock:** with either on, the stored snapshot holds no dates and the widget says it is hidden.
+- **Staleness:** the app stores the texts for the next 60 days and the widget picks today's, about hourly. Partner changes appear after the app is next opened; after 60 days unopened the widget asks to open the app.
+- **Not built:** the "on this day" photograph.

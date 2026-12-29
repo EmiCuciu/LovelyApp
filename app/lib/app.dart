@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/home_widget.dart';
 import 'core/notifications/notification_coordinator.dart';
 import 'core/privacy/privacy_shield.dart';
 import 'core/router.dart';
@@ -28,6 +29,17 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
     WidgetsBinding.instance.addObserver(this);
     unawaited(ref.read(notificationCoordinatorProvider).start());
     unawaited(ref.read(syncEngineProvider)?.start());
+    _publishHomeWidget();
+  }
+
+  void _publishHomeWidget() {
+    final gateway = ref.read(homeWidgetGatewayProvider);
+    if (!gateway.isSupportedPlatform) return;
+    ref.listenManual(
+      homeWidgetSnapshotProvider,
+      (_, snapshot) => unawaited(gateway.publish(snapshot)),
+      fireImmediately: true,
+    );
   }
 
   @override
