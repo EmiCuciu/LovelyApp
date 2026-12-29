@@ -9,7 +9,6 @@ import 'package:lovely_app/data/remote/supabase_couple_repository.dart';
 import 'package:lovely_app/data/remote/supabase_gateway.dart';
 import 'package:lovely_app/data/remote/supabase_sync_remote.dart';
 import 'package:lovely_app/data/repositories/entries_repository.dart';
-import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:lovely_app/data/sync/sync_engine.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
