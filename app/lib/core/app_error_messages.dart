@@ -24,6 +24,12 @@ String appErrorMessage(AppErrorCode code, AppLocalizations l10n) =>
       AppErrorCode.samePassword => l10n.errorSamePassword,
       AppErrorCode.codeInvalid => l10n.errorCodeInvalid,
       AppErrorCode.rateLimited => l10n.errorRateLimited,
+      AppErrorCode.reauthenticationRequired =>
+        l10n.errorReauthenticationRequired,
+      AppErrorCode.noPartner => l10n.errorNoPartner,
+      AppErrorCode.replacementPending => l10n.errorReplacementPending,
+      AppErrorCode.replacementNotReady => l10n.errorReplacementNotReady,
+      AppErrorCode.replacementNotFound => l10n.errorReplacementNotFound,
       AppErrorCode.linkInvalid => l10n.errorLinkInvalid,
       AppErrorCode.otherAccount => l10n.errorOtherAccount,
       AppErrorCode.unknown => l10n.errorUnknown,

@@ -3,10 +3,17 @@ import 'dart:typed_data';
 import '../models.dart';
 
 class SyncSession {
-  const SyncSession({required this.userId, required this.coupleId});
+  const SyncSession({
+    required this.userId,
+    required this.coupleId,
+    this.pairing,
+    this.joinedAt,
+  });
 
   final String userId;
   final String coupleId;
+  final String? pairing;
+  final String? joinedAt;
 }
 
 class PushRevisions {
@@ -381,6 +388,8 @@ class RemoteCouple {
 /// every method throws an `AppException` on failure.
 abstract class SyncRemote {
   Stream<void> get sessionChanges;
+
+  bool get signedIn;
 
   Future<SyncSession?> session();
 

@@ -62,6 +62,9 @@ class _FakeCouples implements CoupleRepository {
 
   @override
   Future<void> leaveCouple(String coupleId) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final _l10n = AppLocalizationsEn();

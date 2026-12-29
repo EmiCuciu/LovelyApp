@@ -191,6 +191,7 @@ class _PendingCouple extends ConsumerStatefulWidget {
 class _PendingCoupleState extends ConsumerState<_PendingCouple> {
   bool _loading = true;
   String? _partner;
+  String? _pairing;
   bool _hasLocalContent = false;
   AppErrorCode? _error;
 
@@ -208,11 +209,13 @@ class _PendingCoupleState extends ConsumerState<_PendingCouple> {
       _error = null;
     });
     String? partner;
+    String? pairing;
     var hasLocalContent = false;
     AppErrorCode? error;
     try {
       final coupleId = await controller.coupleId();
       if (coupleId != null) {
+        pairing = await controller.pairing();
         partner = await repository.partnerName(coupleId);
       }
       hasLocalContent = await controller.hasLocalContent();
@@ -223,6 +226,7 @@ class _PendingCoupleState extends ConsumerState<_PendingCouple> {
     setState(() {
       _loading = false;
       _partner = partner;
+      _pairing = pairing;
       _hasLocalContent = hasLocalContent;
       _error = error;
     });
@@ -232,7 +236,7 @@ class _PendingCoupleState extends ConsumerState<_PendingCouple> {
     final router = GoRouter.of(context);
     await ref
         .read(authControllerProvider.notifier)
-        .confirmCouple(uploadLocal: uploadLocal);
+        .confirmCouple(uploadLocal: uploadLocal, pairing: _pairing);
     router.go('/');
   }
 

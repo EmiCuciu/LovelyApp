@@ -922,6 +922,27 @@ void main() {
     expect((partner.displayName, partner.former), ('Vee', true));
   });
 
+  test('a removal during a pull deletes nothing on the device', () async {
+    remote.rows[_first] = _row(_first);
+    final engine = engineFor(db);
+    await engine.pull();
+    var calls = 0;
+    remote
+      ..rows.clear()
+      ..onSession = () {
+        if (++calls == 2) {
+          remote
+            ..currentSession = null
+            ..signedInWithoutSpace = true;
+        }
+      };
+
+    await engine.pull();
+    await engine.settled();
+
+    expect((await entry(_first))!.body, 'from server');
+  });
+
   test('a deleted partner loses name and photo on this device', () async {
     final db = await openMemoryDatabase();
     await SyncAccount(db).confirm(remote.currentSession!);

@@ -49,6 +49,7 @@ class SyncEngine {
     DateTime Function() clock = DateTime.now,
     Random? random,
     Future<void> Function(bool changed)? onPulled,
+    void Function()? onSpaceChanged,
     MediaLibrary? media,
     StorageQuota quota = const StorageQuota(),
   }) : _db = database,
@@ -61,6 +62,7 @@ class SyncEngine {
        _clock = clock,
        _random = random ?? Random(),
        _onPulled = onPulled,
+       _onSpaceChanged = onSpaceChanged,
        _account = SyncAccount(database),
        _pull = SyncPull(
          database: database,
@@ -91,6 +93,7 @@ class SyncEngine {
   final SyncPull _pull;
   final Future<void> Function(bool changed)? _onPulled;
   final SyncAccount _account;
+  final void Function()? _onSpaceChanged;
 
   final inFlight = ValueNotifier<Set<String>>(const {});
   final unreachable = ValueNotifier<bool>(false);
@@ -202,7 +205,7 @@ class SyncEngine {
     if (due.isNotEmpty) {
       final session = await _remote.session().timeout(config.requestTimeout);
       if (session == null || !await _account.claim(session)) return;
-      if (!await _account.isConfirmed(session.coupleId)) return;
+      if (!await _isConfirmed(session)) return;
       for (final operations in due) {
         if (_disposed || !await _connectivity.isOnline()) return;
         if (_belongsElsewhere(operations, session)) {
@@ -219,12 +222,19 @@ class SyncEngine {
     if (!_pullRequested || _disposed || !await _connectivity.isOnline()) return;
     final session = await _remote.session().timeout(config.requestTimeout);
     if (_disposed) return;
+    if (session == null && _remote.signedIn) {
+      _clearUnreachable();
+      _unsubscribe();
+      _onSpaceChanged?.call();
+      return;
+    }
     if (session == null || !await _account.claim(session)) {
       _clearUnreachable();
       _unsubscribe();
       return _media.clearCache();
     }
-    if (!await _account.isConfirmed(session.coupleId)) {
+    if (!await _isConfirmed(session)) {
+      _onSpaceChanged?.call();
       return _clearUnreachable();
     }
     _subscribe(session);
@@ -239,6 +249,12 @@ class SyncEngine {
       rethrow;
     }
   }
+
+  Future<bool> _isConfirmed(SyncSession session) => _account.isConfirmed(
+    session.coupleId,
+    pairing: session.pairing,
+    joinedAt: session.joinedAt,
+  );
 
   void _subscribe(SyncSession session) {
     if (_subscribedCouple == session.coupleId) return;

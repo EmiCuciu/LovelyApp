@@ -77,7 +77,7 @@ After B leaves the space: B reads no bodies, and `PATCH` and `DELETE` with broad
 Before go-live (#47):
 
 1. After both accounts exist, turn off **Allow new users to sign up** in the production Auth settings (finding 1). Turn it on only to add an account again.
-2. In the production Auth settings, check that email confirmation is on, the minimum password length is 10 and the redirect list holds only the app's callback.
+2. In the production Auth settings, check that email confirmation is on, the minimum password length is 10, **Secure password change** is on and the redirect list holds only the app's callback.
 3. Apply migration `0021` to TEST, then production (`docs/MIGRATIONS.md`).
 4. Repeat the direct API table above against TEST, and run the Security Advisor on TEST and production.
 5. In the GitHub repository settings, enable secret scanning, push protection and Dependabot alerts (finding 5).

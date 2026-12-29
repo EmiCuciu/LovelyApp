@@ -114,20 +114,24 @@ select throws_ok(
   'the media folder must carry the id of its own row'
 );
 
+reset role;
 select set_config(
   'test.couple_row',
   (select ctid::text from public.couples where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
   true
 );
+set local role authenticated;
 
 update public.media_attachments set description = 'lake'
 where id = 'f1111111-1111-4111-8111-111111111111';
 
+reset role;
 select isnt(
   (select ctid::text from public.couples where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
   current_setting('test.couple_row', true),
   'a media change signals the couple'
 );
+set local role authenticated;
 
 select public.purge_entry('e1111111-1111-4111-8111-111111111111');
 

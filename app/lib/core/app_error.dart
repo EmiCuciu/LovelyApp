@@ -20,6 +20,11 @@ enum AppErrorCode {
   samePassword('same_password'),
   codeInvalid('otp_expired'),
   rateLimited('over_request_rate_limit'),
+  reauthenticationRequired('reauthentication_required'),
+  noPartner('no_partner'),
+  replacementPending('replacement_pending'),
+  replacementNotReady('replacement_not_ready'),
+  replacementNotFound('replacement_not_found'),
   linkInvalid('link_invalid'),
   otherAccount('other_account'),
   unknown('unknown');

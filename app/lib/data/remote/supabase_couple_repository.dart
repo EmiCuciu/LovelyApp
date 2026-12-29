@@ -5,8 +5,7 @@ import '../repositories/couple_repository.dart';
 import 'supabase_error_mapper.dart';
 import 'supabase_gateway.dart';
 
-/// [CoupleRepository] over the `create_couple`, `create_invite`,
-/// `accept_invite` and `leave_couple` RPCs.
+/// [CoupleRepository] over the couple, invite and partner replacement RPCs.
 class SupabaseCoupleRepository implements CoupleRepository {
   SupabaseCoupleRepository(this._gateway);
 
@@ -31,6 +30,34 @@ class SupabaseCoupleRepository implements CoupleRepository {
   @override
   Future<void> leaveCouple(String coupleId) => guardSupabase(
     () => _gateway.rpc('leave_couple', params: {'p_couple_id': coupleId}),
+  );
+
+  @override
+  Future<PartnerReplacement?> replacement(String coupleId) =>
+      guardSupabase(() async {
+        final row = await _gateway.replacementRow(coupleId);
+        if (row == null) return null;
+        return PartnerReplacement(
+          requestedBy: row['requested_by'] as String,
+          readyAt: DateTime.parse(row['ready_at'] as String),
+          expiresAt: DateTime.parse(row['expires_at'] as String),
+        );
+      });
+
+  @override
+  Future<void> requestReplacement(String coupleId) =>
+      _coupleRpc('request_partner_replacement', coupleId);
+
+  @override
+  Future<void> cancelReplacement(String coupleId) =>
+      _coupleRpc('cancel_partner_replacement', coupleId);
+
+  @override
+  Future<void> confirmReplacement(String coupleId) =>
+      _coupleRpc('confirm_partner_replacement', coupleId);
+
+  Future<void> _coupleRpc(String name, String coupleId) => guardSupabase(
+    () => _gateway.rpc(name, params: {'p_couple_id': coupleId}),
   );
 
   Future<String> _stringRpc(String name, Map<String, dynamic> params) =>

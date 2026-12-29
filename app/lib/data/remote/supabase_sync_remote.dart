@@ -32,8 +32,16 @@ class SupabaseSyncRemote implements SyncRemote {
     if (userId == null) return null;
     final coupleId = await _gateway.activeCoupleId(userId);
     if (coupleId == null) return null;
-    return SyncSession(userId: userId, coupleId: coupleId);
+    return SyncSession(
+      userId: userId,
+      coupleId: coupleId,
+      pairing: await _gateway.pairing(userId, coupleId),
+      joinedAt: await _gateway.joinedAt(userId, coupleId),
+    );
   });
+
+  @override
+  bool get signedIn => _gateway.currentUserId != null;
 
   @override
   Future<PushRevisions> push(

@@ -290,7 +290,7 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Rule (owner):** someone who joins a space after anybody has left it, including a returning member, counts as a new account and sees none of the earlier content, their own included. The member who stayed keeps seeing everything. The first pairing is unchanged.
 - **Server boundary:** `0023_hide_history_from_new_members.sql` stores `memberships.history_from` and a server-kept `history_at` on entries, milestones and photos, enforced by RLS, Storage policies and the reveal functions. Editing or uploading an old row later does not expose it. What the stayer wrote while alone is hidden too.
 - **Day pages:** a new member sees a date only once it holds something they can see.
-- **Not hidden:** the space's own name, anniversary and timezone. Day `mood` and `location_label` carry their own times (`0024_day_details_history.sql`): a new member reads a value only if it was set after they joined, through the `day_details` function; the columns are not selectable. Writing over a hidden value replaces it for both.
+- **Not hidden:** the space's timezone. Name and anniversary were added by `0025` (see *Partner recovery*). Day `mood` and `location_label` carry their own times (`0024_day_details_history.sql`): a new member reads a value only if it was set after they joined, through the `day_details` function; the columns are not selectable. Writing over a hidden value replaces it for both.
 - **Deleted accounts:** the anonymised profile is visible to members who were there when it was deleted, not to people who join later.
 - **Backfill limit:** for spaces that had a departure before `0023`, only an active member who joined after another active member is restricted. A newcomer who is already alone stays unrestricted. Accepted: production is empty, so no hosted space has had a departure.
 - **Device clock:** `history_at` is the earlier of the device's creation time and the server time, so a phone with a slow clock can hide what it writes right after someone joins.
@@ -298,3 +298,24 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 ## 2026-12-29 — Capsule reveal follows the couple timezone
 
 - **Accepted (owner):** a secret capsule opens by the calendar date of the couple timezone, which either partner may change. Between two partners this opens it at most about a day early. No change.
+
+## 2026-12-29 — Partner recovery (issue #53)
+
+Defaults picked without the owner, the most secure option each time. Change the three intervals with a new migration.
+
+- **Replacing a partner** (`0025_partner_replacement.sql`): the remaining partner enters their password and starts a request, waits **14 days**, then enters the password again and confirms within **7 days**, after which the request expires. The server refuses both steps unless the password was used in the last **10 minutes**.
+- **Veto:** either partner can cancel at any time before confirmation, without a password. The other partner sees a warning on every main screen. There is no email or push notice, so someone who does not open the app for 14 days can be removed.
+- **Space name and anniversary** follow the history rule too (`couple_details`): someone who joins after a departure sees them only once they are set again, meaning changed to another value by the member who stayed, or entered by the newcomer. A newcomer cannot erase a value they cannot see. The timezone stays visible.
+- **Confirming the partner** is tied to the partner's account and join time, on every device. A new pairing has to be confirmed again before anything syncs. A device with no record of which partner it confirmed asks once more.
+- **Request ends** when either partner leaves or deletes their account. An open request cannot be restarted to hide its date.
+- **After removal or leaving:** the remaining partner chooses **Invite a new partner** under *Us*, gets a new code and confirms the new name before anything syncs again.
+
+What happens to content:
+
+| Case | Member who stays | Member who goes | Whoever joins next, or returns |
+|---|---|---|---|
+| Leaves | Keeps everything already readable | No server access; device copies stay, marked kept on device | Sees nothing from before joining, their own included |
+| Is replaced | Same as above | Same as above, applied when their app next checks the space | Same as above |
+| Deletes the account | See *Account deletion* | Removed from the server | Sees nothing from before joining |
+
+The private memories of a replaced partner are never shown to anyone else and stay on the server under their account, which is not deleted. What they had shared, including a perspective they marked ready and time capsules with a reveal date, follows the same rules as after leaving.

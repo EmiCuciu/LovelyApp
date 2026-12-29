@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage_quota.dart';
 import '../app_state.dart';
+import '../auth/auth_controller.dart';
 import '../media/media_providers.dart';
 import '../repositories/sync_remote.dart';
 import 'connectivity_monitor.dart';
@@ -20,6 +21,17 @@ final connectivityMonitorProvider = Provider<ConnectivityMonitor>(
 
 final syncConfigProvider = Provider<SyncConfig>((ref) => const SyncConfig());
 
+class PullCountNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void increment() => state++;
+}
+
+final pullCountProvider = NotifierProvider<PullCountNotifier, int>(
+  PullCountNotifier.new,
+);
+
 final syncEngineProvider = Provider<SyncEngine?>((ref) {
   final remote = ref.watch(syncRemoteProvider);
   if (remote == null) return null;
@@ -30,9 +42,12 @@ final syncEngineProvider = Provider<SyncEngine?>((ref) {
     config: ref.watch(syncConfigProvider),
     media: ref.watch(mediaLibraryProvider),
     quota: ref.watch(storageQuotaProvider),
+    onSpaceChanged: () =>
+        unawaited(ref.read(authControllerProvider.notifier).refreshCouple()),
     onPulled: (changed) async {
       await ref.read(appDataProvider.notifier).afterPull(changed: changed);
       if (!ref.mounted) return;
+      ref.read(pullCountProvider.notifier).increment();
       unawaited(
         ref.read(mediaLibraryProvider).prefetchThumbnails().then((fetched) {
           if (fetched && ref.mounted) ref.invalidate(mediaImageProvider);

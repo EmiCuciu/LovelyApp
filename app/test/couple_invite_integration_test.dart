@@ -32,6 +32,7 @@ void main() {
       final admin = _client(_serviceKey);
       final created = <String>[];
       final clients = <SupabaseClient>[admin];
+      final gateways = <String, SupabaseGateway>{};
       addTearDown(() async {
         for (final id in created) {
           await admin.auth.admin.deleteUser(id);
@@ -58,7 +59,8 @@ void main() {
         final client = _client(_anonKey);
         clients.add(client);
         await client.auth.signInWithPassword(email: email, password: password);
-        return (client, SupabaseCoupleRepository(SupabaseGateway(client)));
+        final gateway = gateways[name] = SupabaseGateway(client);
+        return (client, SupabaseCoupleRepository(gateway));
       }
 
       final (_, a) = await member('A');
@@ -96,6 +98,44 @@ void main() {
       await expectLater(
         c.acceptInvite('$leftover$run'),
         _fails(AppErrorCode.coupleFull),
+      );
+
+      await b.leaveCouple(coupleId);
+      expect(await a.partnerName(coupleId), isNull);
+      expect(await b.acceptInvite(await a.createInvite(coupleId)), coupleId);
+
+      await gateways['A']!.updateCouple(coupleId, {
+        'name': 'Ours',
+        'anniversary_date': '2020-02-02',
+      });
+      expect((await gateways['A']!.coupleRow(coupleId))!['name'], 'Ours');
+      final withB = await gateways['A']!.pairing(created.first, coupleId);
+
+      expect(await a.replacement(coupleId), isNull);
+      await a.requestReplacement(coupleId);
+      expect((await b.replacement(coupleId))!.requestedBy, created.first);
+      await expectLater(
+        a.confirmReplacement(coupleId),
+        _fails(AppErrorCode.replacementNotReady),
+      );
+      await b.cancelReplacement(coupleId);
+      expect(await a.replacement(coupleId), isNull);
+
+      await a.requestReplacement(coupleId);
+      final past = DateTime.now().subtract(const Duration(hours: 1));
+      await admin
+          .from('partner_replacements')
+          .update({'ready_at': past.toUtc().toIso8601String()})
+          .eq('couple_id', coupleId);
+      await a.confirmReplacement(coupleId);
+      expect(await a.partnerName(coupleId), isNull);
+      expect(await c.acceptInvite(await a.createInvite(coupleId)), coupleId);
+      expect(await a.partnerName(coupleId), 'C');
+      final newcomer = (await gateways['C']!.coupleRow(coupleId))!;
+      expect((newcomer['name'], newcomer['anniversary_date']), (null, null));
+      expect(
+        await gateways['A']!.pairing(created.first, coupleId),
+        isNot(withB),
       );
     },
     skip: local ? false : 'needs the local Supabase stack, see app/README.md',

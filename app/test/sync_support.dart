@@ -199,6 +199,11 @@ class FakeRemote implements SyncRemote {
   @override
   Stream<void> get sessionChanges => sessions.stream;
 
+  bool signedInWithoutSpace = false;
+
+  @override
+  bool get signedIn => currentSession != null || signedInWithoutSpace;
+
   @override
   Future<SyncSession?> session() async {
     onSession?.call();
