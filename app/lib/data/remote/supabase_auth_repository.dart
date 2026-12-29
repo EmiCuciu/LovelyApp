@@ -126,6 +126,11 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   });
 
+  @override
+  Future<void> deleteAccount(String password) => guardSupabase(
+    () => _gateway.invokeFunction('delete-account', {'password': password}),
+  );
+
   AuthUser? _toUser(User? user) =>
       user == null ? null : AuthUser(id: user.id, email: user.email);
 }

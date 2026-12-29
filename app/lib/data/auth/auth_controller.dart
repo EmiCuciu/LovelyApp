@@ -135,6 +135,22 @@ class AuthController extends Notifier<AuthStatus> {
     final coupleId = await _account.coupleId();
     if (coupleId == null) throw const AppException(AppErrorCode.notAMember);
     await ref.read(coupleRepositoryProvider).leaveCouple(coupleId);
+    await _forgetSpace(state.user?.id);
+    if (!ref.mounted) return;
+    state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await ref.read(authRepositoryProvider)!.deleteAccount(password);
+    await _forgetSpace(null, alsoDiscard: ProfilesRepository.entityType);
+    await signOut();
+    await _account.unbind();
+  }
+
+  Future<void> _forgetSpace(
+    String? keptProfileId, {
+    String? alsoDiscard,
+  }) async {
     final appData = ref.read(appDataProvider.notifier);
     await appData.pendingWrites;
     final database = ref.read(databaseProvider);
@@ -142,13 +158,12 @@ class AuthController extends Notifier<AuthStatus> {
       final queue = SyncQueueRepository(database);
       await queue.detachContent(contentEntityTypes);
       await queue.discard(CoupleProfileRepository.entityType);
-      await ProfilesRepository(database).retirePartners(state.user?.id);
+      if (alsoDiscard != null) await queue.discard(alsoDiscard);
+      await ProfilesRepository(database).retirePartners(keptProfileId);
       await CoupleProfileRepository(database).forgetDetails();
       await _account.forgetCouple();
     });
     await appData.reload();
-    if (!ref.mounted) return;
-    state = state.copyWith(couple: CoupleLink.none, coupleSkipped: true);
   }
 
   Future<void> confirmCouple({required bool uploadLocal}) async {

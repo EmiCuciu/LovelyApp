@@ -47,6 +47,8 @@ class SyncAccount {
             ..where((t) => t.id.equals(accountBindingId)))
           .write(const SyncAccountsCompanion(coupleId: Value(null)));
 
+  Future<void> unbind() => _db.delete(_db.syncAccounts).go();
+
   Future<void> startRecovery(String userId) => _db
       .into(_db.syncAccounts)
       .insertOnConflictUpdate(

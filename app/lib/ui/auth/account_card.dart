@@ -8,9 +8,12 @@ import '../../core/app_error_messages.dart';
 import '../../core/auth_redirect.dart';
 import '../../data/auth/auth_controller.dart';
 import '../widgets.dart';
+import 'delete_account.dart';
 
 class AccountCard extends ConsumerWidget {
-  const AccountCard({super.key});
+  const AccountCard({super.key, required this.onExport});
+
+  final Future<void> Function() onExport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,6 +58,7 @@ class AccountCard extends ConsumerWidget {
                     ),
                   ],
           ),
+          if (status.signedIn) DeleteAccountButton(onExport: onExport),
         ],
       ),
     );

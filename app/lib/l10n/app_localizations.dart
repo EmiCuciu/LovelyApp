@@ -1940,6 +1940,48 @@ abstract class AppLocalizations {
   /// **'Export first'**
   String get exportFirst;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account. Your private, sealed and capsule memories, your trash and your photos in the cloud are removed. Memories you shared stay with your partner, with their photos but without your name. If you have no partner in your space, everything online is removed. Memories on this device are kept. This cannot be undone. Export your memories first if you want a copy.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @deleteAccountContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get deleteAccountContinue;
+
+  /// No description provided for @deleteAccountWord.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE'**
+  String get deleteAccountWord;
+
+  /// No description provided for @deleteAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {word} to confirm'**
+  String deleteAccountType(String word);
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get accountDeleted;
+
   /// No description provided for @leftSpace.
   ///
   /// In en, this message translates to:

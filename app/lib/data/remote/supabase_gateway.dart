@@ -229,8 +229,9 @@ class SupabaseGateway {
 
   static const mediaBucket = 'memories';
 
-  Future<List<Map<String, dynamic>>> profileRows() =>
-      _client.from('profiles').select('id, display_name, locale, avatar_path');
+  Future<List<Map<String, dynamic>>> profileRows() => _client
+      .from('profiles')
+      .select('id, display_name, locale, avatar_path, deleted_at');
 
   Future<Map<String, dynamic>?> coupleRow(String coupleId) => _client
       .from('couples')
@@ -283,6 +284,9 @@ class SupabaseGateway {
 
   Future<void> updateCouple(String coupleId, Map<String, dynamic> values) =>
       _client.from('couples').update(values).eq('id', coupleId);
+
+  Future<void> invokeFunction(String name, Map<String, dynamic> body) =>
+      _client.functions.invoke(name, body: body);
 
   /// Calls the Postgres function [name] and returns its result.
   Future<Object?> rpc(String name, {Map<String, dynamic>? params}) =>

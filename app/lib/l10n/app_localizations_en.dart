@@ -1034,6 +1034,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFirst => 'Export first';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountWarning =>
+      'This permanently deletes your account. Your private, sealed and capsule memories, your trash and your photos in the cloud are removed. Memories you shared stay with your partner, with their photos but without your name. If you have no partner in your space, everything online is removed. Memories on this device are kept. This cannot be undone. Export your memories first if you want a copy.';
+
+  @override
+  String get deleteAccountContinue => 'Continue';
+
+  @override
+  String get deleteAccountWord => 'DELETE';
+
+  @override
+  String deleteAccountType(String word) {
+    return 'Type $word to confirm';
+  }
+
+  @override
+  String get deleteAccountConfirm => 'Delete forever';
+
+  @override
+  String get accountDeleted => 'Your account was deleted.';
+
+  @override
   String get leftSpace => 'You left the space.';
 
   @override

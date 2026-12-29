@@ -1046,6 +1046,30 @@ class AppLocalizationsRo extends AppLocalizations {
   String get exportFirst => 'Exportă întâi';
 
   @override
+  String get deleteAccount => 'Șterge contul';
+
+  @override
+  String get deleteAccountWarning =>
+      'Contul tău se șterge definitiv. Amintirile tale private, sigilate și capsulele, coșul tău și fotografiile tale din cloud sunt eliminate. Amintirile partajate rămân la partener, cu fotografiile lor, dar fără numele tău. Dacă nu ai un partener în spațiu, tot ce e online se șterge. Amintirile de pe acest dispozitiv rămân. Acțiunea nu poate fi anulată. Exportă întâi amintirile dacă vrei o copie.';
+
+  @override
+  String get deleteAccountContinue => 'Continuă';
+
+  @override
+  String get deleteAccountWord => 'ȘTERGE';
+
+  @override
+  String deleteAccountType(String word) {
+    return 'Scrie $word pentru confirmare';
+  }
+
+  @override
+  String get deleteAccountConfirm => 'Șterge definitiv';
+
+  @override
+  String get accountDeleted => 'Contul tău a fost șters.';
+
+  @override
   String get leftSpace => 'Ai părăsit spațiul.';
 
   @override

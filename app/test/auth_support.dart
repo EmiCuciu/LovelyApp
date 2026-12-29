@@ -81,4 +81,8 @@ class FakeAuthRepository implements AuthRepository {
     _record('signOut');
     emit(null);
   }
+
+  @override
+  Future<void> deleteAccount(String password) async =>
+      _record('delete $password');
 }
