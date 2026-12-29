@@ -23,6 +23,8 @@ void main() {
     _milestone('2024-02-29', 'yearly'),
     _milestone('2025-02-10', 'none'),
     _milestone('2025-03-20', 'monthly'),
+    _milestone('2024-03-05', 'none'),
+    _milestone('2026-04-07', 'monthly'),
   ];
 
   for (final month in [1, 2, 3, 4]) {
