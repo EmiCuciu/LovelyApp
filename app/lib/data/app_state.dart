@@ -309,7 +309,7 @@ class AppDataNotifier extends Notifier<AppData> {
       Object error,
       StackTrace stack,
     ) {
-      debugPrint('Lovely: local write failed: $error');
+      debugPrint('Lovely: local write failed: ${error.runtimeType}');
     });
   }
 
