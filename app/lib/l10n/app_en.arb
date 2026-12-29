@@ -204,6 +204,7 @@
   "notificationSyncNeedsAttention": "Sync needs attention",
   "notificationCapsuleReadyBody": "Something is waiting for you in Lovely",
   "notificationPerspectivesReadyBody": "Both perspectives are ready",
+  "notificationPartnerPerspectiveBody": "Something is waiting for you in Lovely",
   "notificationMilestoneUpcomingBody": "A special day is coming up",
   "notificationOnThisDayBody": "An earlier memory is here",
   "notificationSyncNeedsAttentionBody": "Lovely needs your attention to sync",

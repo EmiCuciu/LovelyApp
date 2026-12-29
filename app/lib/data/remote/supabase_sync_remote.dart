@@ -1,4 +1,6 @@
-import 'dart:typed_data';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 
 import '../../core/app_error.dart';
 import '../local/converters.dart';
@@ -100,6 +102,9 @@ class SupabaseSyncRemote implements SyncRemote {
           },
         );
         revisions = PushRevisions(text: revision as int?);
+        if (mutation.ready || mutation.revealedEarly) {
+          unawaited(_notifyPartner());
+        }
       case MilestoneUpsert():
         final revision = await _gateway.rpc(
           'push_milestone_checked',
@@ -543,4 +548,12 @@ class SupabaseSyncRemote implements SyncRemote {
 
   DateTime? _instant(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
+
+  Future<void> _notifyPartner() async {
+    try {
+      await _gateway.invokeFunction('notify-partner', {});
+    } catch (error) {
+      debugPrint('Lovely: partner notification failed: ${error.runtimeType}');
+    }
+  }
 }

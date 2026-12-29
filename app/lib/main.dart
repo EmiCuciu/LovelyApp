@@ -8,6 +8,7 @@ import 'core/app_env.dart';
 import 'core/invite_links.dart';
 import 'core/photo_picker.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/push_notifications.dart';
 import 'data/app_state.dart';
 import 'data/auth/auth_controller.dart';
 import 'data/local/bootstrap.dart';
@@ -20,6 +21,7 @@ import 'data/media/media_library.dart';
 import 'data/remote/supabase_auth_repository.dart';
 import 'data/remote/supabase_couple_repository.dart';
 import 'data/remote/supabase_gateway.dart';
+import 'data/remote/supabase_push_token_repository.dart';
 import 'data/remote/supabase_sync_remote.dart';
 import 'data/sync/sync_providers.dart';
 import 'ui/startup_error_screen.dart';
@@ -63,6 +65,9 @@ Future<void> main() async {
           syncRemoteProvider.overrideWithValue(SupabaseSyncRemote(gateway)),
           authRepositoryProvider.overrideWithValue(
             SupabaseAuthRepository(gateway),
+          ),
+          pushTokenRepositoryProvider.overrideWithValue(
+            SupabasePushTokenRepository(gateway),
           ),
         ],
       ],

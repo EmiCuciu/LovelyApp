@@ -7,6 +7,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keyPropertiesFile = rootProject.file("key.properties")
 val releaseKey: Map<String, String>? =
     if (keyPropertiesFile.exists()) {
@@ -74,4 +78,5 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("com.google.firebase:firebase-messaging:25.0.1")
 }

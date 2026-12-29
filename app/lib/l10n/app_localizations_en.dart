@@ -657,6 +657,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationPerspectivesReadyBody => 'Both perspectives are ready';
 
   @override
+  String get notificationPartnerPerspectiveBody =>
+      'Something is waiting for you in Lovely';
+
+  @override
   String get notificationMilestoneUpcomingBody => 'A special day is coming up';
 
   @override

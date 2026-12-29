@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/home_widget.dart';
 import 'core/notifications/notification_coordinator.dart';
 import 'core/privacy/privacy_shield.dart';
+import 'core/push_notifications.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
@@ -30,7 +31,21 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
     unawaited(ref.read(notificationCoordinatorProvider).start());
     unawaited(ref.read(syncEngineProvider)?.start());
     _publishHomeWidget();
+    _followPushState();
   }
+
+  void _followPushState() {
+    if (!ref.read(pushGatewayProvider).isSupportedPlatform) return;
+    ref.listenManual(
+      pushStateProvider,
+      (_, _) => _applyPushState(),
+      fireImmediately: true,
+    );
+  }
+
+  void _applyPushState() => unawaited(
+    ref.read(pushRegistrationProvider).apply(ref.read(pushStateProvider)),
+  );
 
   void _publishHomeWidget() {
     final gateway = ref.read(homeWidgetGatewayProvider);
@@ -55,6 +70,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
       ref.invalidate(coupleTodayProvider);
       unawaited(ref.read(notificationCoordinatorProvider).onResume());
       unawaited(ref.read(syncEngineProvider)?.resume());
+      if (ref.read(pushGatewayProvider).isSupportedPlatform) _applyPushState();
     }
   }
 

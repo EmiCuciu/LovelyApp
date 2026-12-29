@@ -75,6 +75,7 @@ class PlatformNotificationGateway implements LocalNotificationGateway {
         priority: Priority.defaultPriority,
         showProgress: false,
         number: 0,
+        onlyAlertOnce: true,
       );
 
   @override

@@ -83,6 +83,14 @@ class _FakeGateway extends SupabaseGateway {
     return name == 'ensure_day_page' ? 'day-1' : results[name];
   }
 
+  Object? functionFailure;
+
+  @override
+  Future<void> invokeFunction(String name, Map<String, dynamic> body) async {
+    if (functionFailure case final error?) throw error;
+    calls.add(('function $name', body));
+  }
+
   @override
   Future<void> updateDayCover(String dayId, String mediaId) async =>
       calls.add(('cover $dayId $mediaId', null));
@@ -178,6 +186,35 @@ void main() {
   setUp(() {
     gateway = _FakeGateway();
     remote = SupabaseSyncRemote(gateway);
+  });
+
+  test('only a ready perspective asks the server to notify', () async {
+    PerspectiveUpsert perspective({bool ready = false, bool early = false}) =>
+        PerspectiveUpsert(
+          'perspective-1',
+          localDate: '2026-12-12',
+          body: 'text',
+          ready: ready,
+          revealedEarly: early,
+          createdAt: DateTime.utc(2026, 12, 12),
+        );
+    Iterable<String> notified() => gateway.calls
+        .map((call) => call.$1)
+        .where((name) => name == 'function notify-partner');
+
+    await remote.push(perspective(), _session);
+    await pumpEventQueue();
+    expect(notified(), isEmpty);
+
+    await remote.push(perspective(ready: true), _session);
+    await remote.push(perspective(early: true), _session);
+    await pumpEventQueue();
+    expect(notified(), hasLength(2));
+
+    gateway.functionFailure = StateError('offline');
+    await remote.push(perspective(ready: true), _session);
+    await pumpEventQueue();
+    expect(notified(), hasLength(2));
   });
 
   test('a day header photo is set on the ensured day page', () async {
@@ -333,6 +370,7 @@ void main() {
     expect(gateway.calls.map((call) => call.$1), [
       'purge_entry_checked',
       'push_perspective_checked',
+      'function notify-partner',
       'profile $testUserId',
     ]);
     expect(gateway.calls.last.$2, {'locale': 'ro'});

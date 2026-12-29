@@ -223,6 +223,11 @@ int notificationId(NotificationCategory category, String key) {
   return (hash & 0x7fffffff) + 1;
 }
 
+final partnerPerspectiveNotificationId = notificationId(
+  NotificationCategory.perspectivesReady,
+  'partner',
+);
+
 /// One scheduled, discreet reminder.
 class ScheduledNotification {
   final int id;
@@ -374,9 +379,10 @@ ScheduledNotification _notification(
   String key,
   DateTime at,
   NotificationSettings config,
-  AppLocalizations l10n,
-) => ScheduledNotification(
-  id: notificationId(category, key),
+  AppLocalizations l10n, {
+  int? id,
+}) => ScheduledNotification(
+  id: id ?? notificationId(category, key),
   category: category,
   title: l10n.appTitle,
   body: discreetNotificationBody(category, l10n),
@@ -418,6 +424,7 @@ List<ScheduledNotification> learnedNotifications(
             now,
             config,
             l10n,
+            id: partnerPerspectiveNotificationId,
           ),
     if (config.isEnabled(NotificationCategory.capsuleReady) &&
         now.hour >= reminderHour)

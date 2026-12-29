@@ -40,6 +40,10 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PushNotifications.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                PushNotifications.handle(applicationContext, call, result)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXPORT_CHANNEL)
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
