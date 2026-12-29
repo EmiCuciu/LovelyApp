@@ -8,6 +8,7 @@ import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
 import 'day_pages_repository.dart';
+import 'responses_repository.dart';
 import '../sync/sync_account.dart';
 import 'sync_queue_repository.dart';
 import 'text_versions_repository.dart';
@@ -693,6 +694,7 @@ class EntriesRepository {
 
   Future<void> removeRows(String id, {bool keepOriginals = true}) async {
     await _versions.removeHistory(id);
+    await ResponsesRepository(_db).removeForEntry(id);
     final photos = await (_db.select(
       _db.mediaAttachments,
     )..where((t) => t.entryId.equals(id))).get();

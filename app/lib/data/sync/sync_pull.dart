@@ -119,8 +119,34 @@ class SyncPull {
       if (page.isEmpty) break;
       media.addAll(page);
     }
+    final comments = <RemoteComment>[];
+    while (true) {
+      final page = await _bounded(
+        _remote.comments(
+          session,
+          comments.isEmpty ? null : comments.last.id,
+          config.pullPageSize,
+        ),
+      );
+      if (page.isEmpty) break;
+      comments.addAll(page);
+    }
+    final reactions = <RemoteReaction>[];
+    while (true) {
+      final page = await _bounded(
+        _remote.reactions(
+          session,
+          reactions.isEmpty ? null : reactions.last.id,
+          config.pullPageSize,
+        ),
+      );
+      if (page.isEmpty) break;
+      reactions.addAll(page);
+    }
     await _requireMembership(session);
     changed = await _inbox.applyMedia(media, session) || changed;
+    changed = await _inbox.applyComments(comments, session) || changed;
+    changed = await _inbox.applyReactions(reactions, session) || changed;
 
     String? afterCover;
     while (true) {

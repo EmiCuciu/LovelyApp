@@ -12,6 +12,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../repositories/sync_remote.dart';
 import '../repositories/text_versions_repository.dart';
@@ -21,6 +22,8 @@ bool isMediaUploaded(MediaAttachmentRow photo) =>
     (photo.localBase64 == null && photo.remoteUrl != null);
 
 const pushedEntityTypes = {
+  ResponsesRepository.commentEntityType,
+  ResponsesRepository.reactionEntityType,
   EntriesRepository.mediaEntityType,
   EntriesRepository.entityType,
   EntriesRepository.perspectiveEntityType,
@@ -33,6 +36,8 @@ const pushedEntityTypes = {
 };
 
 const contentEntityTypes = {
+  ResponsesRepository.commentEntityType,
+  ResponsesRepository.reactionEntityType,
   EntriesRepository.mediaEntityType,
   EntriesRepository.entityType,
   EntriesRepository.perspectiveEntityType,
@@ -110,6 +115,14 @@ class OutboxReader {
             DayPagesRepository.locationEntityType => _dayDetail(
               operation,
               DayField.location,
+            ),
+            ResponsesRepository.commentEntityType => _comment(
+              operation,
+              session,
+            ),
+            ResponsesRepository.reactionEntityType => _reaction(
+              operation.entityId,
+              session,
             ),
             _ => _profile(operation.entityId, session),
           },
@@ -393,6 +406,59 @@ class OutboxReader {
         ),
       ),
     );
+  }
+
+  Future<OutboxTask> _comment(
+    SyncOperation operation,
+    SyncSession session,
+  ) async {
+    final id = operation.entityId;
+    final serverId = serverEntityId(id, session);
+    if (operation.operation == 'delete') {
+      return OutboxTask(mutation: CommentDelete(serverId));
+    }
+    final row = await (_db.select(
+      _db.comments,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null || !isOwnMemory(row.authorId, session.userId)) {
+      return const OutboxTask();
+    }
+    if (!await _canRespond(row.entryId)) return const OutboxTask.deferred();
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: CommentUpsert(
+        serverId,
+        entryId: serverEntityId(row.entryId, session),
+        body: row.body,
+        createdAt: row.createdAt,
+      ),
+    );
+  }
+
+  Future<OutboxTask> _reaction(String entryId, SyncSession session) async {
+    final rows = await (_db.select(
+      _db.reactions,
+    )..where((t) => t.entryId.equals(entryId))).get();
+    final reacted = rows.any(
+      (row) => isOwnMemory(row.authorId, session.userId),
+    );
+    if (reacted && !await _canRespond(entryId)) {
+      return const OutboxTask.deferred();
+    }
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: ReactionSet(serverEntityId(entryId, session), reacted: reacted),
+    );
+  }
+
+  Future<bool> _canRespond(String entryId) async {
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entryId))).getSingleOrNull();
+    return entry != null &&
+        entry.wasPushed &&
+        entry.deletedAt == null &&
+        !await _queue.hasPending(EntriesRepository.entityType, entryId);
   }
 
   Future<OutboxTask> _profile(String id, SyncSession session) async {

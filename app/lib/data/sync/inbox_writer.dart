@@ -9,6 +9,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/sync_remote.dart';
 import '../repositories/text_versions_repository.dart';
 import 'outbox_reader.dart';
@@ -372,6 +373,117 @@ class InboxWriter {
         }
         return changed;
       });
+
+  Future<bool> applyComments(
+    List<RemoteComment> comments,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = await _queued(ResponsesRepository.commentEntityType);
+    final aliases = await _aliases(session);
+    final entries = await _entryIds();
+    final rows = {
+      for (final row in await _db.select(_db.comments).get())
+        serverEntityId(row.id, session): row,
+    };
+    var changed = false;
+    for (final remote in comments) {
+      final existing = rows[remote.id];
+      final id = existing?.id ?? remote.id;
+      final entryId = aliases[remote.entryId] ?? remote.entryId;
+      if (!entries.contains(entryId) ||
+          queued.contains(id) ||
+          existing?.body == remote.body) {
+        continue;
+      }
+      await _db
+          .into(_db.comments)
+          .insertOnConflictUpdate(
+            CommentsCompanion.insert(
+              id: id,
+              createdAt: remote.createdAt,
+              updatedAt: _clock().toUtc(),
+              syncState: const Value(SyncStates.synced),
+              entryId: entryId,
+              authorId:
+                  existing?.authorId ?? _localAuthor(remote.authorId, session),
+              body: remote.body,
+            ),
+          );
+      changed = true;
+    }
+    final listed = {for (final remote in comments) remote.id};
+    for (final MapEntry(key: serverId, value: row) in rows.entries) {
+      if (row.syncState != SyncStates.synced ||
+          listed.contains(serverId) ||
+          queued.contains(row.id)) {
+        continue;
+      }
+      await (_db.delete(_db.comments)..where((t) => t.id.equals(row.id))).go();
+      changed = true;
+    }
+    return changed;
+  });
+
+  Future<bool> applyReactions(
+    List<RemoteReaction> reactions,
+    SyncSession session,
+  ) => _db.transaction(() async {
+    final queued = await _queued(ResponsesRepository.reactionEntityType);
+    final aliases = await _aliases(session);
+    final entries = await _entryIds();
+    (String, String) keyOf(String entryId, String authorId) => (
+      entryId,
+      isOwnMemory(authorId, session.userId) ? session.userId : authorId,
+    );
+    final rows = {
+      for (final row in await _db.select(_db.reactions).get())
+        keyOf(row.entryId, row.authorId): row,
+    };
+    final listed = <(String, String)>{};
+    var changed = false;
+    for (final remote in reactions) {
+      final entryId = aliases[remote.entryId] ?? remote.entryId;
+      final key = keyOf(entryId, remote.authorId);
+      listed.add(key);
+      if (!entries.contains(entryId) ||
+          queued.contains(entryId) ||
+          rows.containsKey(key)) {
+        continue;
+      }
+      await _db
+          .into(_db.reactions)
+          .insert(
+            ReactionsCompanion.insert(
+              entryId: entryId,
+              authorId: _localAuthor(remote.authorId, session),
+              createdAt: remote.createdAt,
+              syncState: const Value(SyncStates.synced),
+            ),
+          );
+      changed = true;
+    }
+    for (final MapEntry(key: key, value: row) in rows.entries) {
+      if (row.syncState != SyncStates.synced ||
+          listed.contains(key) ||
+          queued.contains(row.entryId)) {
+        continue;
+      }
+      await (_db.delete(_db.reactions)..where(
+            (t) =>
+                t.entryId.equals(row.entryId) & t.authorId.equals(row.authorId),
+          ))
+          .go();
+      changed = true;
+    }
+    return changed;
+  });
+
+  Future<Set<String>> _entryIds() async => {
+    for (final row in await _db.select(_db.memoryEntries).get()) row.id,
+  };
+
+  String _localAuthor(String authorId, SyncSession session) =>
+      authorId == session.userId ? localProfileId : authorId;
 
   Future<bool> applyDayCovers(
     List<RemoteDayCover> covers,

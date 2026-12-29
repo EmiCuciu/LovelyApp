@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import 'responses_repository.dart';
 import 'sync_queue_repository.dart';
 
 /// Reads and writes the couple's profiles, mirroring `public.profiles`.
@@ -206,6 +207,50 @@ class ProfilesRepository {
           entityId: row.id,
           operation: 'upsert',
           payload: jsonEncode({'revision': next}),
+          now: stamp,
+        );
+      }
+
+      final comments = await (_db.select(
+        _db.comments,
+      )..where((t) => t.authorId.equals(localProfileId))).get();
+      for (final row in comments) {
+        await (_db.update(
+          _db.comments,
+        )..where((t) => t.id.equals(row.id))).write(
+          CommentsCompanion(
+            authorId: Value(userId),
+            updatedAt: Value(stamp),
+            syncState: const Value(SyncStates.pending),
+          ),
+        );
+        await _sync.enqueue(
+          entityType: ResponsesRepository.commentEntityType,
+          entityId: row.id,
+          operation: 'upsert',
+          now: stamp,
+        );
+      }
+
+      final reactions = await (_db.select(
+        _db.reactions,
+      )..where((t) => t.authorId.equals(localProfileId))).get();
+      for (final row in reactions) {
+        await (_db.update(_db.reactions)..where(
+              (t) =>
+                  t.entryId.equals(row.entryId) &
+                  t.authorId.equals(localProfileId),
+            ))
+            .write(
+              ReactionsCompanion(
+                authorId: Value(userId),
+                syncState: const Value(SyncStates.pending),
+              ),
+            );
+        await _sync.enqueue(
+          entityType: ResponsesRepository.reactionEntityType,
+          entityId: row.entryId,
+          operation: 'upsert',
           now: stamp,
         );
       }

@@ -60,8 +60,14 @@ String buildExportData(AppData data, {String? exportedBy}) {
       for (final perspective in data.perspectives) perspective.toJson(),
     ],
     'openedCapsules': data.openedCapsules.where(entryIds.contains).toList(),
-    'comments': const <Object>[],
-    'reactions': const <Object>[],
+    'comments': [
+      for (final comment in data.comments)
+        if (entryIds.contains(comment.entryId)) comment.toJson(),
+    ],
+    'reactions': [
+      for (final reaction in data.reactions)
+        if (entryIds.contains(reaction.entryId)) reaction.toJson(),
+    ],
   });
 }
 
@@ -228,6 +234,20 @@ String buildJournal(AppData data) {
         'Photos: ${entry.photos.length} in [media/${entry.day}]'
         '(media/${entry.day}/).',
       );
+    }
+    for (final reaction in data.reactions) {
+      if (reaction.entryId != entry.id) continue;
+      buffer
+        ..writeln()
+        ..writeln('Heart from ${_authorName(data, reaction.authorId)}.');
+    }
+    for (final comment in data.comments) {
+      if (comment.entryId != entry.id) continue;
+      buffer
+        ..writeln()
+        ..writeln(
+          'Comment from ${_authorName(data, comment.authorId)}: ${comment.body}',
+        );
     }
     buffer.writeln();
   }

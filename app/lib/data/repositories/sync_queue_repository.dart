@@ -157,6 +157,8 @@ class SyncQueueRepository {
           'milestone': 'SELECT id FROM milestones',
           'perspective': 'SELECT id FROM perspectives',
           'media_attachment': 'SELECT id FROM media_attachments',
+          'comment': 'SELECT id FROM comments',
+          'reaction': 'SELECT entry_id AS id FROM reactions',
           'day_cover':
               'SELECT local_date AS id FROM day_pages '
               'WHERE cover_media_id IS NOT NULL',

@@ -5,6 +5,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/settings_repository.dart';
 import 'database.dart';
 
@@ -19,6 +20,7 @@ Future<AppData?> loadAppData(AppDatabase db) async {
   final perspectives = await entries.perspectives();
   final profiles = await ProfilesRepository(db).all();
   final opened = await entries.openedCapsules();
+  final responses = ResponsesRepository(db);
   if (settings == null &&
       all.isEmpty &&
       perspectives.isEmpty &&
@@ -31,6 +33,8 @@ Future<AppData?> loadAppData(AppDatabase db) async {
     perspectives: perspectives,
     profiles: profiles,
     openedCapsules: opened,
+    comments: await responses.comments(),
+    reactions: await responses.reactions(),
     anniversaryDate: await CoupleProfileRepository(db).anniversaryDate(),
     coupleTimezone: await CoupleProfileRepository(db).timezone(),
     coupleName: await CoupleProfileRepository(db).name(),
@@ -68,6 +72,8 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     await db.delete(db.memoryEntries).go();
     await db.delete(db.perspectives).go();
     await db.delete(db.openedCapsules).go();
+    await db.delete(db.comments).go();
+    await db.delete(db.reactions).go();
     await db.delete(db.syncCursors).go();
     await db.delete(db.syncRevisions).go();
     await db.delete(db.textVersions).go();
@@ -109,6 +115,18 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     }
     for (final id in data.openedCapsules) {
       await entries.markCapsuleOpened(id, now: stamp);
+    }
+    final responses = ResponsesRepository(db);
+    for (final comment in data.comments) {
+      await responses.saveComment(comment, now: stamp);
+    }
+    for (final reaction in data.reactions) {
+      await responses.setReaction(
+        reaction.entryId,
+        reaction.authorId,
+        reacted: true,
+        now: stamp,
+      );
     }
     await settings.save(data.settings, now: stamp);
   });

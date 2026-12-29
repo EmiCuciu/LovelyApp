@@ -4,6 +4,7 @@ import '../../core/app_error.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../repositories/entries_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/sync_queue_repository.dart';
 import 'sync_engine.dart';
 
@@ -46,6 +47,20 @@ Future<SyncOverview> loadSyncOverview(
         .add(
           syncKey(EntriesRepository.mediaEntityType, row.read<String>('id')),
         );
+  }
+
+  for (final row in await db.select(db.comments).get()) {
+    mediaKeys
+        .putIfAbsent(row.entryId, () => [])
+        .add(syncKey(ResponsesRepository.commentEntityType, row.id));
+  }
+  for (final operation in operations) {
+    if (operation.entityType != ResponsesRepository.reactionEntityType) {
+      continue;
+    }
+    mediaKeys
+        .putIfAbsent(operation.entityId, () => [])
+        .add(syncKey(operation.entityType, operation.entityId));
   }
 
   SyncItemState stateOf(String entityType, String id, String syncState) {

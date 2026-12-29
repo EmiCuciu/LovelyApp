@@ -14,6 +14,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/storage_usage_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -291,6 +292,8 @@ class SyncEngine {
 
   int _pushRank(List<SyncOperation> group) => switch (group.first.entityType) {
     EntriesRepository.mediaEntityType => 1,
+    ResponsesRepository.commentEntityType => 1,
+    ResponsesRepository.reactionEntityType => 1,
     DayPagesRepository.coverEntityType => 2,
     _ => 0,
   };
@@ -495,6 +498,17 @@ class SyncEngine {
         await (_db.update(_db.milestones)..where((t) => t.id.equals(id))).write(
           MilestonesCompanion(syncState: value),
         );
+      case ResponsesRepository.commentEntityType:
+        await (_db.update(_db.comments)..where((t) => t.id.equals(id))).write(
+          CommentsCompanion(syncState: value),
+        );
+      case ResponsesRepository.reactionEntityType:
+        await (_db.update(_db.reactions)..where(
+              (t) =>
+                  t.entryId.equals(id) &
+                  t.syncState.equals(SyncStates.local).not(),
+            ))
+            .write(ReactionsCompanion(syncState: value));
       case CoupleProfileRepository.entityType:
         await (_db.update(_db.couples)..where((t) => t.id.equals(id))).write(
           CouplesCompanion(syncState: value),

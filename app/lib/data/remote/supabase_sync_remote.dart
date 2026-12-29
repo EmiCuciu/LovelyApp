@@ -151,6 +151,23 @@ class SupabaseSyncRemote implements SyncRemote {
           'name': ?mutation.name,
           'timezone': ?mutation.timezone,
         });
+      case CommentUpsert():
+        await _gateway.rpc(
+          'push_comment',
+          params: {
+            'p_id': mutation.id,
+            'p_entry_id': mutation.entryId,
+            'p_body': mutation.body,
+            'p_created_at': mutation.createdAt.toIso8601String(),
+          },
+        );
+      case CommentDelete():
+        await _gateway.deleteCommentRow(mutation.id);
+      case ReactionSet():
+        await _gateway.rpc(
+          'set_reaction',
+          params: {'p_entry_id': mutation.id, 'p_reacted': mutation.reacted},
+        );
       case MediaUpsert():
         await _pushMedia(mutation, session);
       case MediaDelete():
@@ -232,6 +249,51 @@ class SupabaseSyncRemote implements SyncRemote {
           description: row['description'] as String,
           position: row['position'] as int,
           byteSize: row['byte_size'] as int,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<RemoteComment>> comments(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.commentRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        RemoteComment(
+          id: row['id'] as String,
+          entryId: row['entry_id'] as String,
+          authorId: row['author_id'] as String,
+          body: row['body'] as String,
+          createdAt: _instant(row['created_at'])!,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<RemoteReaction>> reactions(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.reactionRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        RemoteReaction(
+          id: row['id'] as String,
+          entryId: row['entry_id'] as String,
+          authorId: row['author_id'] as String,
+          createdAt: _instant(row['created_at'])!,
         ),
     ];
   });

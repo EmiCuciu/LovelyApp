@@ -13,6 +13,7 @@ import 'repositories/couple_profile_repository.dart';
 import 'repositories/day_pages_repository.dart';
 import 'repositories/entries_repository.dart';
 import 'repositories/profiles_repository.dart';
+import 'repositories/responses_repository.dart';
 import 'repositories/settings_repository.dart';
 
 export 'local/legacy_import.dart' show storageKey;
@@ -366,6 +367,52 @@ class AppDataNotifier extends Notifier<AppData> {
     _schedule(() => DayPagesRepository(_db).setDetail(day, field, value));
   }
 
+  ResponsesRepository get _responses => ResponsesRepository(_db);
+
+  void saveComment(Comment comment) {
+    _set(
+      state.copyWith(
+        comments: state.comments.any((other) => other.id == comment.id)
+            ? [
+                for (final other in state.comments)
+                  if (other.id == comment.id) comment else other,
+              ]
+            : [...state.comments, comment],
+      ),
+    );
+    _schedule(() => _responses.saveComment(comment));
+  }
+
+  void deleteComment(String id) {
+    _set(
+      state.copyWith(
+        comments: state.comments.where((c) => c.id != id).toList(),
+      ),
+    );
+    _schedule(() => _responses.deleteComment(id));
+  }
+
+  void toggleHeart(String entryId) {
+    final userId = ref.read(currentUserIdProvider);
+    bool mine(Reaction reaction) =>
+        reaction.entryId == entryId && isOwnMemory(reaction.authorId, userId);
+    final current = state.reactions.where(mine).toList();
+    final reacted = current.isEmpty;
+    _set(
+      state.copyWith(
+        reactions: reacted
+            ? [...state.reactions, Reaction(entryId: entryId, authorId: userId)]
+            : state.reactions.where((r) => !mine(r)).toList(),
+      ),
+    );
+    for (final authorId
+        in reacted ? [userId] : current.map((r) => r.authorId)) {
+      _schedule(
+        () => _responses.setReaction(entryId, authorId, reacted: reacted),
+      );
+    }
+  }
+
   void addEntry(MemoryEntry entry) {
     final entries = [...state.entries.where((e) => e.id != entry.id), entry];
     _set(state.copyWith(entries: entries));
@@ -491,6 +538,20 @@ class AppDataNotifier extends Notifier<AppData> {
         profiles: profiles,
         entries: entries,
         perspectives: perspectives,
+        comments: [
+          for (final comment in state.comments)
+            if (comment.authorId == localProfileId)
+              comment.copyWith(authorId: userId)
+            else
+              comment,
+        ],
+        reactions: [
+          for (final reaction in state.reactions)
+            if (reaction.authorId == localProfileId)
+              Reaction(entryId: reaction.entryId, authorId: userId)
+            else
+              reaction,
+        ],
       ),
     );
     _schedule(() => _profiles.adopt(userId, displayName: displayName));

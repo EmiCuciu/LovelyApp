@@ -1,0 +1,145 @@
+import 'package:drift/drift.dart';
+
+import '../local/converters.dart';
+import '../local/database.dart';
+import '../models.dart';
+import 'sync_queue_repository.dart';
+
+/// Reads and writes the comments and hearts on memory entries.
+///
+/// Every queued write lands in `sync_operations` in the same transaction. A
+/// heart is queued under its entry id, so only its latest state is sent.
+class ResponsesRepository {
+  ResponsesRepository(this._db, {SyncQueueRepository? sync})
+    : _sync = sync ?? SyncQueueRepository(_db);
+
+  final AppDatabase _db;
+  final SyncQueueRepository _sync;
+
+  static const commentEntityType = 'comment';
+  static const reactionEntityType = 'reaction';
+
+  Future<List<Comment>> comments() async {
+    final rows =
+        await (_db.select(_db.comments)..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+            .get();
+    return [
+      for (final row in rows)
+        Comment(
+          id: row.id,
+          entryId: row.entryId,
+          authorId: row.authorId,
+          body: row.body,
+          createdAt: row.createdAt,
+        ),
+    ];
+  }
+
+  Future<List<Reaction>> reactions() async {
+    final rows =
+        await (_db.select(_db.reactions)..orderBy([
+              (t) => OrderingTerm.asc(t.entryId),
+              (t) => OrderingTerm.asc(t.authorId),
+            ]))
+            .get();
+    return [
+      for (final row in rows)
+        Reaction(entryId: row.entryId, authorId: row.authorId),
+    ];
+  }
+
+  Future<void> saveComment(
+    Comment comment, {
+    DateTime? now,
+    bool queue = true,
+  }) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      await _db
+          .into(_db.comments)
+          .insertOnConflictUpdate(
+            CommentsCompanion.insert(
+              id: comment.id,
+              createdAt: comment.createdAt.toUtc(),
+              updatedAt: stamp,
+              syncState: Value(queue ? SyncStates.pending : SyncStates.local),
+              entryId: comment.entryId,
+              authorId: comment.authorId,
+              body: comment.body,
+            ),
+          );
+      if (queue) {
+        await _enqueue(commentEntityType, comment.id, 'upsert', stamp);
+      }
+    });
+  }
+
+  Future<void> deleteComment(String id, {DateTime? now}) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      await (_db.delete(_db.comments)..where((t) => t.id.equals(id))).go();
+      await _enqueue(commentEntityType, id, 'delete', stamp);
+    });
+  }
+
+  Future<void> setReaction(
+    String entryId,
+    String authorId, {
+    required bool reacted,
+    DateTime? now,
+    bool queue = true,
+  }) async {
+    final stamp = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      if (reacted) {
+        await _db
+            .into(_db.reactions)
+            .insert(
+              ReactionsCompanion.insert(
+                entryId: entryId,
+                authorId: authorId,
+                createdAt: stamp,
+                syncState: Value(queue ? SyncStates.pending : SyncStates.local),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      } else {
+        await (_db.delete(_db.reactions)..where(
+              (t) => t.entryId.equals(entryId) & t.authorId.equals(authorId),
+            ))
+            .go();
+      }
+      if (queue) {
+        await _enqueue(reactionEntityType, entryId, 'upsert', stamp);
+      }
+    });
+  }
+
+  Future<bool> hasResponses(String entryId) async =>
+      (await comments()).any((comment) => comment.entryId == entryId) ||
+      (await reactions()).any((reaction) => reaction.entryId == entryId);
+
+  Future<void> removeForEntry(String entryId) async {
+    await (_db.delete(
+      _db.comments,
+    )..where((t) => t.entryId.equals(entryId))).go();
+    await (_db.delete(
+      _db.reactions,
+    )..where((t) => t.entryId.equals(entryId))).go();
+  }
+
+  Future<void> _enqueue(
+    String entityType,
+    String entityId,
+    String operation,
+    DateTime stamp,
+  ) => _sync.enqueue(
+    entityType: entityType,
+    entityId: entityId,
+    operation: operation,
+    now: stamp,
+  );
+}

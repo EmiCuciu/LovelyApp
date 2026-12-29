@@ -39,7 +39,7 @@ AppData visibleAppData(
       if (isOwnMemory(perspective.authorId, currentUserId))
         perspective.day: perspective,
   };
-  return data.copyWith(
+  final visible = data.copyWith(
     entries: data.entries
         .where(
           (entry) =>
@@ -63,6 +63,15 @@ AppData visibleAppData(
                 perspective,
               ),
         )
+        .toList(),
+  );
+  final entryIds = {for (final entry in visible.entries) entry.id};
+  return visible.copyWith(
+    comments: data.comments
+        .where((comment) => entryIds.contains(comment.entryId))
+        .toList(),
+    reactions: data.reactions
+        .where((reaction) => entryIds.contains(reaction.entryId))
         .toList(),
   );
 }

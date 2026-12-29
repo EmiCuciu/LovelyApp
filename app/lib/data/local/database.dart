@@ -28,13 +28,15 @@ part 'database.g.dart';
     SyncAccounts,
     SyncRevisions,
     TextVersions,
+    Comments,
+    Reactions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +100,10 @@ class AppDatabase extends _$AppDatabase {
       await m.createTable(textVersions);
       await delete(syncCursors).go();
       await _markRevisionsUnknown();
+    }
+    if (from < 9) {
+      await m.createTable(comments);
+      await m.createTable(reactions);
     }
   }
 

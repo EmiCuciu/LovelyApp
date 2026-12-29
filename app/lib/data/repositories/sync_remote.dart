@@ -203,6 +203,59 @@ class MediaDelete extends PushMutation {
   final String? expiredEntryId;
 }
 
+class CommentUpsert extends PushMutation {
+  const CommentUpsert(
+    super.id, {
+    required this.entryId,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String entryId;
+  final String body;
+  final DateTime createdAt;
+}
+
+class CommentDelete extends PushMutation {
+  const CommentDelete(super.id);
+}
+
+class ReactionSet extends PushMutation {
+  const ReactionSet(super.id, {required this.reacted});
+
+  final bool reacted;
+}
+
+class RemoteComment {
+  const RemoteComment({
+    required this.id,
+    required this.entryId,
+    required this.authorId,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String entryId;
+  final String authorId;
+  final String body;
+  final DateTime createdAt;
+}
+
+class RemoteReaction {
+  const RemoteReaction({
+    required this.id,
+    required this.entryId,
+    required this.authorId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String entryId;
+  final String authorId;
+  final DateTime createdAt;
+}
+
 String mediaObjectPath(SyncSession session, String id, MediaVariant variant) =>
     '${session.coupleId}/${session.userId}/$id/${variant.name}.jpg';
 
@@ -418,6 +471,18 @@ abstract class SyncRemote {
   );
 
   Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<RemoteComment>> comments(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<RemoteReaction>> reactions(
     SyncSession session,
     String? afterId,
     int limit,

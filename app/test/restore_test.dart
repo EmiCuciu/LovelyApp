@@ -30,6 +30,8 @@ const _photoId = '55555555-5555-4555-8555-555555555555';
 const _loosePhotoId = '66666666-6666-4666-8666-666666666666';
 const _partnerId = '77777777-7777-4777-8777-777777777777';
 const _day = '2026-12-20';
+const _myCommentId = '88888888-8888-4888-8888-888888888888';
+const _theirCommentId = '99999999-9999-4999-8999-999999999999';
 
 final _jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 1, 2, 3]);
 final _inline = base64Encode(_jpeg);
@@ -81,6 +83,23 @@ AppData _source() => AppData(
     Perspective(day: _day, authorId: _partnerId, body: 'Their view'),
   ],
   openedCapsules: const [_entryId],
+  comments: [
+    Comment(
+      id: _myCommentId,
+      entryId: _partnerEntryId,
+      authorId: localProfileId,
+      body: 'My comment',
+      createdAt: _created,
+    ),
+    Comment(
+      id: _theirCommentId,
+      entryId: _entryId,
+      authorId: _partnerId,
+      body: 'Their comment',
+      createdAt: _created,
+    ),
+  ],
+  reactions: const [Reaction(entryId: _entryId, authorId: _partnerId)],
   covers: {_day: mediaRef(_photoId)},
   moods: const {_day: 'calm'},
   locations: const {_day: 'Sinaia'},
@@ -185,6 +204,14 @@ void main() {
     expect(data.anniversaryDate, '2024-04-08');
     expect(data.coupleTimezone, 'Europe/Bucharest');
     expect(data.profiles.single.displayName, 'Ana');
+    expect(
+      {for (final c in data.comments) c.body: c.authorId},
+      {'My comment': localProfileId, 'Their comment': localPartnerProfileId},
+    );
+    expect(data.reactions.single.authorId, localPartnerProfileId);
+    final queued = await _queued(db);
+    expect(queued, isNot(contains(_myCommentId)));
+    expect(queued, isNot(contains(_theirCommentId)));
     expect(
       await MediaLibrary(db).bytes(_photoId, MediaVariant.original),
       _jpeg,
