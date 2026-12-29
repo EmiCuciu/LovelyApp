@@ -323,7 +323,8 @@ The private memories of a replaced partner are never shown to anyone else and st
 ## 2026-12-29 — Comments and reactions (issue #54)
 
 - **Scope:** notes and capsules the member can read, except private ones. Perspectives and milestones have no comments yet.
-- **Reactions:** one heart per member per memory. Comments hold up to 500 characters; the author can edit or delete their own.
+- **Reactions:** one heart per member per memory. Comments hold up to 500 code points; the author can edit or delete their own, also after the memory is hidden from them (delete only).
 - **Visibility and history:** they follow the memory (`0026_comments_reactions.sql`). Someone who cannot read it, including a new or returning partner, sees none. "Delete forever" removes them on the server.
-- **Sync:** `push_comment` and `set_reaction` from the outbox, sent after their memory. Each pull lists all of them, so removals need no tombstone; revisit if the list grows large. Concurrent edits of one comment are last write wins.
+- **Sync:** `push_comment` and `set_reaction` from the outbox, sent after their memory. Each pull lists all of them, so removals need no tombstone; revisit if the list grows large. An edit of an already sent comment only updates it, so a deletion wins over an older edit. Concurrent edits are last write wins.
+- **Memories that never upload** (demo, kept on device, restored for this device only): their comments and hearts stay on the device too, and are not sent later if the memory is.
 - **Export:** `data.json` and `journal.md` include them, and restore adds them back under the same add-only rules.

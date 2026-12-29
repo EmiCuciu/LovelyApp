@@ -353,8 +353,6 @@ class RestoreRepository {
     };
     bool wanted(String entryId, String authorId) =>
         entryIds.contains(entryId) && !run.leftToServer(authorId);
-    bool queue(String entryId, String authorId) =>
-        run.isOwn(authorId) && !run.localOnly.contains(entryId);
 
     final present = {for (final c in await _responses.comments()) c.id};
     for (final comment in run.archive.comments) {
@@ -365,7 +363,7 @@ class RestoreRepository {
       await _responses.saveComment(
         comment.copyWith(authorId: run.authorOf(comment.authorId)),
         now: run.now,
-        queue: queue(comment.entryId, comment.authorId),
+        queue: run.isOwn(comment.authorId),
       );
     }
     final hearts = {
@@ -383,7 +381,7 @@ class RestoreRepository {
         run.authorOf(reaction.authorId),
         reacted: true,
         now: run.now,
-        queue: queue(reaction.entryId, reaction.authorId),
+        queue: own,
       );
     }
   }

@@ -209,8 +209,10 @@ class CommentUpsert extends PushMutation {
     required this.entryId,
     required this.body,
     required this.createdAt,
+    this.isEdit = false,
   });
 
+  final bool isEdit;
   final String entryId;
   final String body;
   final DateTime createdAt;

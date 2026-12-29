@@ -269,8 +269,8 @@ class SupabaseGateway {
     return await query.order('id', ascending: true).limit(limit);
   }
 
-  Future<void> deleteCommentRow(String id) =>
-      _client.from('comments').delete().eq('id', id);
+  Future<void> updateComment(String id, String body) =>
+      _client.from('comments').update({'body': body}).eq('id', id);
 
   static const mediaBucket = 'memories';
 

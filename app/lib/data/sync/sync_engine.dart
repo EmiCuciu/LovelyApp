@@ -401,7 +401,8 @@ class SyncEngine {
     }
     final latest = operations.last;
     if (task.mutation != null &&
-        DayPagesRepository.entityTypes.contains(latest.entityType)) {
+        (DayPagesRepository.entityTypes.contains(latest.entityType) ||
+            latest.entityType == ResponsesRepository.reactionEntityType)) {
       await _outbox.discardKept(latest.entityType, latest.entityId);
     }
     await _versions.setRevision(
@@ -415,6 +416,11 @@ class SyncEngine {
       revisions.title,
     );
     final mutation = task.mutation;
+    if (mutation is CommentUpsert) {
+      await (_db.update(_db.comments)
+            ..where((t) => t.id.equals(latest.entityId)))
+          .write(const CommentsCompanion(wasPushed: Value(true)));
+    }
     if (mutation is MediaUpsert && mutation.files != null) {
       await (_db.update(
         _db.mediaAttachments,

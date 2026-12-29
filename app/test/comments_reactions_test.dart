@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -185,6 +186,118 @@ void main() {
       expect(await responses.reactions(), hasLength(2));
     });
 
+    Future<void> keepEntry(String id) async {
+      final queue = SyncQueueRepository(db);
+      final operation = await queue.enqueue(
+        entityType: EntriesRepository.entityType,
+        entityId: id,
+        operation: 'upsert',
+      );
+      await queue.recordFailure(operation.id, failure: keptOnDeviceFailure);
+    }
+
+    test('a kept heart does not hold back its memory', () async {
+      await responses.setReaction(_entryId, testUserId, reacted: true);
+      final queue = SyncQueueRepository(db);
+      await queue.keepOnDevice({ResponsesRepository.reactionEntityType});
+      await queue.enqueue(
+        entityType: EntriesRepository.entityType,
+        entityId: _entryId,
+        operation: 'upsert',
+      );
+
+      expect(
+        sendableOperations(await queue.pending()).single.entityType,
+        EntriesRepository.entityType,
+      );
+    });
+
+    test('a new heart replaces a kept one', () async {
+      await responses.setReaction(_entryId, testUserId, reacted: true);
+      await SyncQueueRepository(
+        db,
+      ).keepOnDevice({ResponsesRepository.reactionEntityType});
+      await responses.setReaction(_entryId, testUserId, reacted: false);
+
+      await engine.push();
+
+      expect(await SyncQueueRepository(db).pending(), isEmpty);
+    });
+
+    test('a queued heart does not delay trash expiry', () async {
+      await responses.setReaction(_entryId, testUserId, reacted: true);
+
+      await (db.update(db.memoryEntries)).write(
+        MemoryEntriesCompanion(deletedAt: Value(DateTime.utc(2026, 10, 1))),
+      );
+      await EntriesRepository(db).purgeTrash(DateTime.utc(2026, 11, 1));
+
+      expect(await db.select(db.memoryEntries).get(), isEmpty);
+    });
+
+    test('responses on a memory kept on this device are not queued', () async {
+      await keepEntry(_entryId);
+
+      await responses.saveComment(_comment());
+      await responses.setReaction(_entryId, testUserId, reacted: true);
+      await responses.deleteComment(_commentId);
+
+      expect(
+        sendableOperations(await SyncQueueRepository(db).pending()),
+        isEmpty,
+      );
+      expect(await responses.reactions(), hasLength(1));
+    });
+
+    test('responses on a memory that was never sent stay here', () async {
+      await db
+          .update(db.memoryEntries)
+          .write(const MemoryEntriesCompanion(wasPushed: Value(false)));
+
+      await responses.saveComment(_comment());
+      await responses.setReaction(_entryId, testUserId, reacted: true);
+      await engine.pull();
+
+      expect(await SyncQueueRepository(db).pending(), isEmpty);
+      expect(remote.attempts, isEmpty);
+      expect(await responses.comments(), hasLength(1));
+      expect(await responses.reactions(), hasLength(1));
+    });
+
+    test('responses on an unsent demo memory do not wait forever', () async {
+      await db
+          .update(db.memoryEntries)
+          .write(const MemoryEntriesCompanion(wasPushed: Value(false)));
+      final queue = SyncQueueRepository(db);
+      final entryOperation = await queue.enqueue(
+        entityType: EntriesRepository.entityType,
+        entityId: _entryId,
+        operation: 'upsert',
+      );
+      await responses.saveComment(_comment());
+      await queue.acknowledge(entryOperation.id);
+
+      await engine.pull();
+
+      expect(await queue.pending(), isEmpty);
+      expect(remote.attempts, isEmpty);
+      expect(await responses.comments(), hasLength(1));
+    });
+
+    test('a stale edit does not bring back a deleted comment', () async {
+      await responses.saveComment(_comment());
+      await engine.pull();
+      remote.remoteComments.clear();
+      await responses.saveComment(_comment(body: 'edited offline'));
+
+      await engine.pull();
+      await engine.pull();
+
+      expect((remote.attempts.last as CommentUpsert).isEdit, isTrue);
+      expect(remote.remoteComments, isEmpty);
+      expect(await responses.comments(), isEmpty);
+    });
+
     test('comments made before pairing are kept on this device', () async {
       await responses.saveComment(_comment());
       await SyncQueueRepository(
@@ -255,6 +368,11 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit comment'));
     await settle();
+    await tester.enterText(find.byType(TextField), '\u{1F600}' * 600);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text.runes,
+      hasLength(maxCommentLength),
+    );
     await tester.enterText(find.byType(TextField), 'even sweeter');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settle();

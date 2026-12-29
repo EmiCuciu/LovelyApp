@@ -236,6 +236,8 @@ class Comments extends Table with SyncColumns {
   TextColumn get authorId => text()();
 
   TextColumn get body => text()();
+
+  BoolColumn get wasPushed => boolean().withDefault(const Constant(false))();
 }
 
 /// Mirrors `public.reactions`; the only reaction is a heart.

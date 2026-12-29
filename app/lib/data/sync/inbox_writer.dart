@@ -407,6 +407,7 @@ class InboxWriter {
               authorId:
                   existing?.authorId ?? _localAuthor(remote.authorId, session),
               body: remote.body,
+              wasPushed: const Value(true),
             ),
           );
       changed = true;

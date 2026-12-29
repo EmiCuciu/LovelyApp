@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import 'entries_repository.dart';
 import 'sync_queue_repository.dart';
 
 /// Reads and writes the comments and hearts on memory entries.
@@ -58,6 +59,7 @@ class ResponsesRepository {
   }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
+      final send = queue && !await neverUploads(comment.entryId);
       await _db
           .into(_db.comments)
           .insertOnConflictUpdate(
@@ -65,13 +67,13 @@ class ResponsesRepository {
               id: comment.id,
               createdAt: comment.createdAt.toUtc(),
               updatedAt: stamp,
-              syncState: Value(queue ? SyncStates.pending : SyncStates.local),
+              syncState: Value(send ? SyncStates.pending : SyncStates.local),
               entryId: comment.entryId,
               authorId: comment.authorId,
               body: comment.body,
             ),
           );
-      if (queue) {
+      if (send) {
         await _enqueue(commentEntityType, comment.id, 'upsert', stamp);
       }
     });
@@ -80,8 +82,14 @@ class ResponsesRepository {
   Future<void> deleteComment(String id, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
+      final row = await (_db.select(
+        _db.comments,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (row == null) return;
       await (_db.delete(_db.comments)..where((t) => t.id.equals(id))).go();
-      await _enqueue(commentEntityType, id, 'delete', stamp);
+      if (!await neverUploads(row.entryId)) {
+        await _enqueue(commentEntityType, id, 'delete', stamp);
+      }
     });
   }
 
@@ -94,6 +102,7 @@ class ResponsesRepository {
   }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
+      final send = queue && !await neverUploads(entryId);
       if (reacted) {
         await _db
             .into(_db.reactions)
@@ -102,7 +111,7 @@ class ResponsesRepository {
                 entryId: entryId,
                 authorId: authorId,
                 createdAt: stamp,
-                syncState: Value(queue ? SyncStates.pending : SyncStates.local),
+                syncState: Value(send ? SyncStates.pending : SyncStates.local),
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -112,10 +121,30 @@ class ResponsesRepository {
             ))
             .go();
       }
-      if (queue) {
+      if (send) {
         await _enqueue(reactionEntityType, entryId, 'upsert', stamp);
       }
     });
+  }
+
+  /// Whether the memory stays on this device: kept there, or never sent and
+  /// with nothing left in the queue that would send it.
+  Future<bool> neverUploads(String entryId) async {
+    const types = [
+      EntriesRepository.entityType,
+      EntriesRepository.milestoneEntityType,
+    ];
+    for (final type in types) {
+      if (await _sync.isKept(type, entryId)) return true;
+    }
+    final entry = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(entryId))).getSingleOrNull();
+    if (entry == null || entry.wasPushed) return false;
+    for (final type in types) {
+      if (await _sync.hasPending(type, entryId)) return false;
+    }
+    return true;
   }
 
   Future<bool> hasResponses(String entryId) async =>

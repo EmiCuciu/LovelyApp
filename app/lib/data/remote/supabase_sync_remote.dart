@@ -151,6 +151,8 @@ class SupabaseSyncRemote implements SyncRemote {
           'name': ?mutation.name,
           'timezone': ?mutation.timezone,
         });
+      case CommentUpsert(isEdit: true):
+        await _gateway.updateComment(mutation.id, mutation.body);
       case CommentUpsert():
         await _gateway.rpc(
           'push_comment',
@@ -162,7 +164,7 @@ class SupabaseSyncRemote implements SyncRemote {
           },
         );
       case CommentDelete():
-        await _gateway.deleteCommentRow(mutation.id);
+        await _gateway.rpc('delete_comment', params: {'p_id': mutation.id});
       case ReactionSet():
         await _gateway.rpc(
           'set_reaction',

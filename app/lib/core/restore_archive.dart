@@ -264,7 +264,7 @@ class RestoreArchive {
     final comment = Comment.fromJson(json);
     if (_id(comment.id).isEmpty ||
         comment.body.trim().isEmpty ||
-        comment.body.length > maxCommentLength) {
+        comment.body.runes.length > maxCommentLength) {
       throw _invalid;
     }
     return comment;

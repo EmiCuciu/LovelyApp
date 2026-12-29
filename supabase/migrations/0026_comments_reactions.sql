@@ -47,6 +47,34 @@ begin
 end;
 $$;
 
+create or replace function public.delete_comment(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  delete from public.comments c
+  using public.memory_entries e
+  where c.id = p_id
+    and c.author_id = (select auth.uid())
+    and e.id = c.entry_id
+    and public.in_member_history(e.couple_id, e.history_at);
+$$;
+
+create or replace function public.remove_reaction(p_entry_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  delete from public.reactions r
+  using public.memory_entries e
+  where r.entry_id = p_entry_id
+    and r.author_id = (select auth.uid())
+    and e.id = r.entry_id
+    and public.in_member_history(e.couple_id, e.history_at);
+$$;
+
 create or replace function public.set_reaction(
   p_entry_id uuid,
   p_reacted boolean
@@ -58,8 +86,7 @@ set search_path = public
 as $$
 begin
   if not p_reacted then
-    delete from public.reactions
-    where entry_id = p_entry_id and author_id = (select auth.uid());
+    perform public.remove_reaction(p_entry_id);
     return;
   end if;
 
@@ -80,6 +107,10 @@ $$;
 
 revoke all on function public.push_comment(uuid, uuid, text, timestamptz) from anon, public;
 revoke all on function public.set_reaction(uuid, boolean) from anon, public;
+revoke all on function public.delete_comment(uuid) from anon, public;
+revoke all on function public.remove_reaction(uuid) from anon, public;
+grant execute on function public.delete_comment(uuid) to authenticated;
+grant execute on function public.remove_reaction(uuid) to authenticated;
 grant execute on function public.push_comment(uuid, uuid, text, timestamptz) to authenticated;
 grant execute on function public.set_reaction(uuid, boolean) to authenticated;
 

@@ -188,6 +188,17 @@ void main() {
     );
   });
 
+  test('a comment is limited in code points', () {
+    final json = _json();
+    final comment = (json['comments'] as List).first as Map;
+
+    comment['body'] = '\u{1F600}' * maxCommentLength;
+    expect(_parse(_export(json)).comments, hasLength(2));
+
+    comment['body'] = '\u{1F600}' * (maxCommentLength + 1);
+    expect(() => _parse(_export(json)), _fails(RestoreFailure.invalid));
+  });
+
   test('restores ids, photos, couple details and profile name', () async {
     final db = await _emptyDatabase();
 

@@ -78,6 +78,7 @@ class OutboxTask {
 class OutboxReader {
   OutboxReader(this._db, this._media)
     : _queue = SyncQueueRepository(_db),
+      _responses = ResponsesRepository(_db),
       _versions = TextVersionsRepository(_db);
 
   final TextVersionsRepository _versions;
@@ -85,6 +86,7 @@ class OutboxReader {
   final AppDatabase _db;
   final MediaLibrary _media;
   final SyncQueueRepository _queue;
+  final ResponsesRepository _responses;
 
   Future<OutboxTask> read(SyncOperation operation, SyncSession session) =>
       operation.entityType == EntriesRepository.mediaEntityType
@@ -423,6 +425,7 @@ class OutboxReader {
     if (row == null || !isOwnMemory(row.authorId, session.userId)) {
       return const OutboxTask();
     }
+    if (await _responses.neverUploads(row.entryId)) return const OutboxTask();
     if (!await _canRespond(row.entryId)) return const OutboxTask.deferred();
     return OutboxTask(
       syncState: SyncStates.synced,
@@ -431,6 +434,7 @@ class OutboxReader {
         entryId: serverEntityId(row.entryId, session),
         body: row.body,
         createdAt: row.createdAt,
+        isEdit: row.wasPushed,
       ),
     );
   }
@@ -442,6 +446,7 @@ class OutboxReader {
     final reacted = rows.any(
       (row) => isOwnMemory(row.authorId, session.userId),
     );
+    if (await _responses.neverUploads(entryId)) return const OutboxTask();
     if (reacted && !await _canRespond(entryId)) {
       return const OutboxTask.deferred();
     }

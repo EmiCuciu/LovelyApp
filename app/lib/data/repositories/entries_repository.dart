@@ -188,7 +188,9 @@ class EntriesRepository {
           if (row.syncState == SyncStates.synced) row.id,
       };
       final queued = {
-        for (final operation in await _sync.pending()) operation.entityId,
+        for (final operation in await _sync.pending())
+          if (operation.entityType != ResponsesRepository.reactionEntityType)
+            operation.entityId,
       };
       await deleteForeverAll([
         for (final MapEntry(:key, :value) in deletedAt.entries)

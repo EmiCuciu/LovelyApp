@@ -9240,6 +9240,21 @@ class $CommentsTable extends Comments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _wasPushedMeta = const VerificationMeta(
+    'wasPushed',
+  );
+  @override
+  late final GeneratedColumn<bool> wasPushed = GeneratedColumn<bool>(
+    'was_pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("was_pushed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9251,6 +9266,7 @@ class $CommentsTable extends Comments
     entryId,
     authorId,
     body,
+    wasPushed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9305,6 +9321,12 @@ class $CommentsTable extends Comments
     } else if (isInserting) {
       context.missing(_bodyMeta);
     }
+    if (data.containsKey('was_pushed')) {
+      context.handle(
+        _wasPushedMeta,
+        wasPushed.isAcceptableOrUnknown(data['was_pushed']!, _wasPushedMeta),
+      );
+    }
     return context;
   }
 
@@ -9356,6 +9378,10 @@ class $CommentsTable extends Comments
         DriftSqlType.string,
         data['${effectivePrefix}body'],
       )!,
+      wasPushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}was_pushed'],
+      )!,
     );
   }
 
@@ -9384,6 +9410,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
   final String entryId;
   final String authorId;
   final String body;
+  final bool wasPushed;
   const CommentRow({
     required this.id,
     required this.createdAt,
@@ -9394,6 +9421,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
     required this.entryId,
     required this.authorId,
     required this.body,
+    required this.wasPushed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9419,6 +9447,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
     map['entry_id'] = Variable<String>(entryId);
     map['author_id'] = Variable<String>(authorId);
     map['body'] = Variable<String>(body);
+    map['was_pushed'] = Variable<bool>(wasPushed);
     return map;
   }
 
@@ -9435,6 +9464,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
       entryId: Value(entryId),
       authorId: Value(authorId),
       body: Value(body),
+      wasPushed: Value(wasPushed),
     );
   }
 
@@ -9453,6 +9483,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
       entryId: serializer.fromJson<String>(json['entryId']),
       authorId: serializer.fromJson<String>(json['authorId']),
       body: serializer.fromJson<String>(json['body']),
+      wasPushed: serializer.fromJson<bool>(json['wasPushed']),
     );
   }
   @override
@@ -9468,6 +9499,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
       'entryId': serializer.toJson<String>(entryId),
       'authorId': serializer.toJson<String>(authorId),
       'body': serializer.toJson<String>(body),
+      'wasPushed': serializer.toJson<bool>(wasPushed),
     };
   }
 
@@ -9481,6 +9513,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
     String? entryId,
     String? authorId,
     String? body,
+    bool? wasPushed,
   }) => CommentRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -9491,6 +9524,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
     entryId: entryId ?? this.entryId,
     authorId: authorId ?? this.authorId,
     body: body ?? this.body,
+    wasPushed: wasPushed ?? this.wasPushed,
   );
   CommentRow copyWithCompanion(CommentsCompanion data) {
     return CommentRow(
@@ -9503,6 +9537,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
       entryId: data.entryId.present ? data.entryId.value : this.entryId,
       authorId: data.authorId.present ? data.authorId.value : this.authorId,
       body: data.body.present ? data.body.value : this.body,
+      wasPushed: data.wasPushed.present ? data.wasPushed.value : this.wasPushed,
     );
   }
 
@@ -9517,7 +9552,8 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
           ..write('syncState: $syncState, ')
           ..write('entryId: $entryId, ')
           ..write('authorId: $authorId, ')
-          ..write('body: $body')
+          ..write('body: $body, ')
+          ..write('wasPushed: $wasPushed')
           ..write(')'))
         .toString();
   }
@@ -9533,6 +9569,7 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
     entryId,
     authorId,
     body,
+    wasPushed,
   );
   @override
   bool operator ==(Object other) =>
@@ -9546,7 +9583,8 @@ class CommentRow extends DataClass implements Insertable<CommentRow> {
           other.syncState == this.syncState &&
           other.entryId == this.entryId &&
           other.authorId == this.authorId &&
-          other.body == this.body);
+          other.body == this.body &&
+          other.wasPushed == this.wasPushed);
 }
 
 class CommentsCompanion extends UpdateCompanion<CommentRow> {
@@ -9559,6 +9597,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
   final Value<String> entryId;
   final Value<String> authorId;
   final Value<String> body;
+  final Value<bool> wasPushed;
   final Value<int> rowid;
   const CommentsCompanion({
     this.id = const Value.absent(),
@@ -9570,6 +9609,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
     this.entryId = const Value.absent(),
     this.authorId = const Value.absent(),
     this.body = const Value.absent(),
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CommentsCompanion.insert({
@@ -9582,6 +9622,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
     required String entryId,
     required String authorId,
     required String body,
+    this.wasPushed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -9599,6 +9640,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
     Expression<String>? entryId,
     Expression<String>? authorId,
     Expression<String>? body,
+    Expression<bool>? wasPushed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9611,6 +9653,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
       if (entryId != null) 'entry_id': entryId,
       if (authorId != null) 'author_id': authorId,
       if (body != null) 'body': body,
+      if (wasPushed != null) 'was_pushed': wasPushed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9625,6 +9668,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
     Value<String>? entryId,
     Value<String>? authorId,
     Value<String>? body,
+    Value<bool>? wasPushed,
     Value<int>? rowid,
   }) {
     return CommentsCompanion(
@@ -9637,6 +9681,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
       entryId: entryId ?? this.entryId,
       authorId: authorId ?? this.authorId,
       body: body ?? this.body,
+      wasPushed: wasPushed ?? this.wasPushed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9677,6 +9722,9 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
     if (body.present) {
       map['body'] = Variable<String>(body.value);
     }
+    if (wasPushed.present) {
+      map['was_pushed'] = Variable<bool>(wasPushed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9695,6 +9743,7 @@ class CommentsCompanion extends UpdateCompanion<CommentRow> {
           ..write('entryId: $entryId, ')
           ..write('authorId: $authorId, ')
           ..write('body: $body, ')
+          ..write('wasPushed: $wasPushed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14644,6 +14693,7 @@ typedef $$CommentsTableCreateCompanionBuilder =
       required String entryId,
       required String authorId,
       required String body,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 typedef $$CommentsTableUpdateCompanionBuilder =
@@ -14657,6 +14707,7 @@ typedef $$CommentsTableUpdateCompanionBuilder =
       Value<String> entryId,
       Value<String> authorId,
       Value<String> body,
+      Value<bool> wasPushed,
       Value<int> rowid,
     });
 
@@ -14716,6 +14767,11 @@ class $$CommentsTableFilterComposer
     column: $table.body,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CommentsTableOrderingComposer
@@ -14771,6 +14827,11 @@ class $$CommentsTableOrderingComposer
     column: $table.body,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CommentsTableAnnotationComposer
@@ -14808,6 +14869,9 @@ class $$CommentsTableAnnotationComposer
 
   GeneratedColumn<String> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<bool> get wasPushed =>
+      $composableBuilder(column: $table.wasPushed, builder: (column) => column);
 }
 
 class $$CommentsTableTableManager
@@ -14850,6 +14914,7 @@ class $$CommentsTableTableManager
                 Value<String> entryId = const Value.absent(),
                 Value<String> authorId = const Value.absent(),
                 Value<String> body = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CommentsCompanion(
                 id: id,
@@ -14861,6 +14926,7 @@ class $$CommentsTableTableManager
                 entryId: entryId,
                 authorId: authorId,
                 body: body,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14874,6 +14940,7 @@ class $$CommentsTableTableManager
                 required String entryId,
                 required String authorId,
                 required String body,
+                Value<bool> wasPushed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CommentsCompanion.insert(
                 id: id,
@@ -14885,6 +14952,7 @@ class $$CommentsTableTableManager
                 entryId: entryId,
                 authorId: authorId,
                 body: body,
+                wasPushed: wasPushed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

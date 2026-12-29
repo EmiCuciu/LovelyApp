@@ -46,6 +46,9 @@ class FakeRemote implements SyncRemote {
 
   void _storeResponse(PushMutation mutation, SyncSession session) {
     switch (mutation) {
+      case CommentUpsert(isEdit: true)
+          when !remoteComments.containsKey(mutation.id):
+        return;
       case CommentUpsert():
         remoteComments[mutation.id] = RemoteComment(
           id: mutation.id,

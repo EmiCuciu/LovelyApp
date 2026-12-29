@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Visibility;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
@@ -140,6 +141,26 @@ class EntryResponses extends ConsumerWidget {
   }
 }
 
+class _CodePointLimit extends TextInputFormatter {
+  final int max;
+
+  const _CodePointLimit(this.max);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.runes.length <= max) return newValue;
+    if (oldValue.text.runes.length == max) return oldValue;
+    final text = String.fromCharCodes(newValue.text.runes.take(max));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 class _CommentDialog extends StatefulWidget {
   final String initial;
 
@@ -169,7 +190,10 @@ class _CommentDialogState extends State<_CommentDialog> {
         autofocus: true,
         minLines: 2,
         maxLines: 5,
-        maxLength: maxCommentLength,
+        inputFormatters: const [_CodePointLimit(maxCommentLength)],
+        buildCounter:
+            (_, {required currentLength, required isFocused, maxLength}) =>
+                Text('${_controller.text.runes.length}/$maxCommentLength'),
         decoration: InputDecoration(labelText: l10n.writeComment),
       ),
       actions: [
