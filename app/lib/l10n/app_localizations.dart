@@ -2627,7 +2627,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockAfterMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{Lock after 1 minute} other{Lock after {count} minutes}}'**
+  /// **'{count, plural, =1{Lock after 1 minute} other{Lock after {count} minutes}}'**
   String appLockAfterMinutes(int count);
 }
 

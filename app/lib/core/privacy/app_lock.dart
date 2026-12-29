@@ -86,7 +86,7 @@ class AppLockController extends Notifier<AppLockState> {
   }
 
   bool takePendingPrompt() {
-    final pending = _promptPending;
+    final pending = _promptPending && state.locked;
     _promptPending = false;
     return pending;
   }

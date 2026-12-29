@@ -237,6 +237,29 @@ void main() {
     expect(auth.prompts.length, 1);
   });
 
+  testWidgets('no second prompt after a confirmed change went away', (
+    tester,
+  ) async {
+    final auth = _FakeAuth(DeviceAuthResult.success);
+    final container = await _pump(
+      tester,
+      auth: auth,
+      timeout: AppLockTimeout.immediately,
+    );
+    auth.pending = Completer();
+    final change = container
+        .read(appLockProvider.notifier)
+        .change(AppLockTimeout.oneMinute, _prompt);
+    await _lifecycle(tester, AppLifecycleState.inactive);
+    await _lifecycle(tester, AppLifecycleState.hidden);
+    auth.pending!.complete(DeviceAuthResult.success);
+    await change;
+    await _lifecycle(tester, AppLifecycleState.inactive);
+    await _lifecycle(tester, AppLifecycleState.resumed);
+    expect(find.text('private'), findsOneWidget);
+    expect(auth.prompts.length, 2);
+  });
+
   testWidgets('keeps unsaved input across a lock', (tester) async {
     final auth = _FakeAuth(DeviceAuthResult.success);
     await _pump(

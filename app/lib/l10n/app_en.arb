@@ -453,12 +453,6 @@
   "appLockChangeReason": "Confirm it is you to change the app lock",
   "appLockPromptTitle": "Verify it is you",
   "appLockPromptHint": "Fingerprint, face or device PIN",
-  "appLockAfterMinutes": "{count, plural, one{Lock after 1 minute} other{Lock after {count} minutes}}",
-  "@appLockAfterMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  }
+  "appLockAfterMinutes": "{count, plural, =1{Lock after 1 minute} other{Lock after {count} minutes}}",
+  "@appLockAfterMinutes": {"placeholders": {"count": {"type": "int"}}}
 }
