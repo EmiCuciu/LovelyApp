@@ -257,10 +257,7 @@ class SyncEngine {
 
   Future<List<List<SyncOperation>>> _queuedEntities() async {
     final grouped = <String, List<SyncOperation>>{};
-    final operations = await _outbox.pending();
-    final keptOnDevice = keptOnDeviceIds(operations);
-    for (final operation in operations) {
-      if (keptOnDevice.contains(operation.entityId)) continue;
+    for (final operation in sendableOperations(await _outbox.pending())) {
       if (!pushedEntityTypes.contains(operation.entityType)) continue;
       grouped
           .putIfAbsent(
@@ -384,6 +381,10 @@ class SyncEngine {
       await _outbox.acknowledge(operation.id);
     }
     final latest = operations.last;
+    if (task.mutation != null &&
+        DayPagesRepository.entityTypes.contains(latest.entityType)) {
+      await _outbox.discardKept(latest.entityType, latest.entityId);
+    }
     await _versions.setRevision(
       latest.entityType,
       latest.entityId,

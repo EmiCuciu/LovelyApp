@@ -372,5 +372,12 @@
   "restoreTooLarge": "This file is too large to restore.",
   "restoreNewer": "This export was made by a newer version of Lovely. Update the app first.",
   "restoreNotSynced": "Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.",
-  "restoreFailed": "Could not restore the export."
+  "restoreFailed": "Could not restore the export.",
+  "updateAvailable": "Version {version} is available.",
+  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateRequired": "Update to version {version} to keep using Varvara & Emi with your shared space.",
+  "@updateRequired": {"placeholders": {"version": {"type": "String"}}},
+  "updateDownload": "Download",
+  "updateOpenFailed": "Could not open the browser. Download it from {url}",
+  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}}
 }

@@ -25,11 +25,9 @@ Future<SyncOverview> loadSyncOverview(
   AppDatabase db,
   Set<String> inFlight,
 ) async {
-  final queued = await SyncQueueRepository(db).pending();
-  final keptOnDevice = keptOnDeviceIds(queued);
-  final operations = queued
-      .where((operation) => !keptOnDevice.contains(operation.entityId))
-      .toList();
+  final operations = sendableOperations(
+    await SyncQueueRepository(db).pending(),
+  );
   final latest = {
     for (final operation in operations)
       syncKey(operation.entityType, operation.entityId): operation,

@@ -372,5 +372,12 @@
   "restoreTooLarge": "Fișierul este prea mare pentru restaurare.",
   "restoreNewer": "Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.",
   "restoreNotSynced": "Sincronizarea cu spațiul vostru nu a reușit, așa că nu s-a restaurat nimic. Autentifică-te, conectează-te la internet și încearcă din nou.",
-  "restoreFailed": "Exportul nu a putut fi restaurat."
+  "restoreFailed": "Exportul nu a putut fi restaurat.",
+  "updateAvailable": "Versiunea {version} este disponibilă.",
+  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateRequired": "Actualizează la versiunea {version} ca să folosești în continuare Varvara & Emi cu spațiul vostru comun.",
+  "@updateRequired": {"placeholders": {"version": {"type": "String"}}},
+  "updateDownload": "Descarcă",
+  "updateOpenFailed": "Nu am putut deschide browserul. Descarcă de la {url}",
+  "@updateOpenFailed": {"placeholders": {"url": {"type": "String"}}}
 }
