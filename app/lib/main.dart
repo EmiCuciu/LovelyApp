@@ -7,6 +7,7 @@ import 'app.dart';
 import 'core/app_env.dart';
 import 'core/invite_links.dart';
 import 'core/photo_picker.dart';
+import 'core/privacy/app_lock.dart';
 import 'data/app_state.dart';
 import 'data/auth/auth_controller.dart';
 import 'data/local/bootstrap.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
         localKeyLostProvider.overrideWithValue(store.keyLost),
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
+        initialAppLockProvider.overrideWithValue(readAppLockTimeout(prefs)),
         if (!kIsWeb) incomingLinksProvider.overrideWithValue(appLinks()),
         if (gateway != null) ...[
           supabaseGatewayProvider.overrideWithValue(gateway),

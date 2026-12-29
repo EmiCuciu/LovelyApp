@@ -10,6 +10,7 @@ import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
 import 'data/sync/sync_providers.dart';
+import 'ui/app_lock_gate.dart';
 import 'ui/update_notice.dart';
 
 class LovelyApp extends ConsumerStatefulWidget {
@@ -56,7 +57,9 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       builder: (context, child) => PrivacyShield(
-        child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+        child: AppLockGate(
+          child: UpdateNotice(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

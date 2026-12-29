@@ -2539,6 +2539,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.'**
   String get surpriseNeedsFutureDate;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks for your fingerprint, face, device PIN or Windows Hello before showing anything.'**
+  String get appLockHint;
+
+  /// No description provided for @appLockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get appLockOff;
+
+  /// No description provided for @appLockImmediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock immediately'**
+  String get appLockImmediately;
+
+  /// No description provided for @appLockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a screen lock or Windows Hello on this device first.'**
+  String get appLockUnavailable;
+
+  /// No description provided for @appLockLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get appLockLockedTitle;
+
+  /// No description provided for @appLockLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify it is you to open your memories.'**
+  String get appLockLockedBody;
+
+  /// No description provided for @appLockUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appLockUnlock;
+
+  /// No description provided for @appLockCannotVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'This device no longer has a screen lock or Windows Hello, so the app lock cannot work.'**
+  String get appLockCannotVerify;
+
+  /// No description provided for @appLockContinueWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off app lock and continue'**
+  String get appLockContinueWithout;
+
+  /// No description provided for @appLockUnlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock your memories'**
+  String get appLockUnlockReason;
+
+  /// No description provided for @appLockChangeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you to change the app lock'**
+  String get appLockChangeReason;
+
+  /// No description provided for @appLockPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify it is you'**
+  String get appLockPromptTitle;
+
+  /// No description provided for @appLockPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint, face or device PIN'**
+  String get appLockPromptHint;
+
+  /// No description provided for @appLockAfterMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Lock after 1 minute} other{Lock after {count} minutes}}'**
+  String appLockAfterMinutes(int count);
 }
 
 class _AppLocalizationsDelegate

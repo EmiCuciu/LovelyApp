@@ -1394,4 +1394,63 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get surpriseNeedsFutureDate =>
       'Data dezvăluirii a fost mutată pe mâine, ca să rămână surpriză. Salvează din nou pentru a continua.';
+
+  @override
+  String get appLockTitle => 'Blocarea aplicației';
+
+  @override
+  String get appLockHint =>
+      'Cere amprenta, fața, codul PIN al dispozitivului sau Windows Hello înainte de a afișa ceva.';
+
+  @override
+  String get appLockOff => 'Dezactivată';
+
+  @override
+  String get appLockImmediately => 'Blochează imediat';
+
+  @override
+  String get appLockUnavailable =>
+      'Configurează mai întâi blocarea ecranului sau Windows Hello pe acest dispozitiv.';
+
+  @override
+  String get appLockLockedTitle => 'Blocat';
+
+  @override
+  String get appLockLockedBody =>
+      'Confirmă identitatea pentru a-ți deschide amintirile.';
+
+  @override
+  String get appLockUnlock => 'Deblochează';
+
+  @override
+  String get appLockCannotVerify =>
+      'Dispozitivul nu mai are blocare de ecran sau Windows Hello, așa că blocarea aplicației nu poate funcționa.';
+
+  @override
+  String get appLockContinueWithout => 'Dezactivează blocarea și continuă';
+
+  @override
+  String get appLockUnlockReason => 'Deblochează amintirile';
+
+  @override
+  String get appLockChangeReason =>
+      'Confirmă identitatea pentru a schimba blocarea aplicației';
+
+  @override
+  String get appLockPromptTitle => 'Confirmă identitatea';
+
+  @override
+  String get appLockPromptHint => 'Amprentă, față sau codul PIN';
+
+  @override
+  String appLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Blochează după $count de minute',
+      few: 'Blochează după $count minute',
+      one: 'Blochează după 1 minut',
+    );
+    return '$_temp0';
+  }
 }

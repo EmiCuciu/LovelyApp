@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_state.dart';
+import 'app_lock.dart';
 import 'screen_privacy_gateway.dart';
 
 const _desktopPlatforms = {
@@ -46,7 +47,9 @@ class _PrivacyShieldState extends ConsumerState<PrivacyShield>
     _lifecycle =
         WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _applyContentProtection(ref.read(appDataProvider).discreet);
+    _applyContentProtection(
+      ref.read(appDataProvider).discreet || ref.read(appLockProvider).enabled,
+    );
   }
 
   @override
@@ -60,17 +63,24 @@ class _PrivacyShieldState extends ConsumerState<PrivacyShield>
     setState(() => _lifecycle = state);
   }
 
-  void _applyContentProtection(bool discreet) => unawaited(
-    ref.read(screenPrivacyGatewayProvider).setContentProtected(discreet),
+  void _applyContentProtection(bool protected) => unawaited(
+    ref.read(screenPrivacyGatewayProvider).setContentProtected(protected),
   );
 
   @override
   Widget build(BuildContext context) {
+    final discreet = ref.watch(appDataProvider.select((data) => data.discreet));
+    final lockEnabled = ref.watch(
+      appLockProvider.select((lock) => lock.enabled),
+    );
     ref.listen(
       appDataProvider.select((data) => data.discreet),
-      (_, discreet) => _applyContentProtection(discreet),
+      (_, next) => _applyContentProtection(next || lockEnabled),
     );
-    final discreet = ref.watch(appDataProvider.select((data) => data.discreet));
+    ref.listen(
+      appLockProvider.select((lock) => lock.enabled),
+      (_, next) => _applyContentProtection(next || discreet),
+    );
     final shielded = shouldShieldContent(
       discreet: discreet,
       lifecycle: _lifecycle,

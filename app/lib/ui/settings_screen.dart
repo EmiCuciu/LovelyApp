@@ -20,6 +20,7 @@ import '../data/sync/sync_account.dart';
 import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
+import 'app_lock_setting.dart';
 import 'auth/account_card.dart';
 import 'partner_recovery.dart';
 import 'restore_button.dart';
@@ -251,6 +252,8 @@ class SettingsScreen extends ConsumerWidget {
                   l10n.discreetPreviewHint,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                const SizedBox(height: 14),
+                const AppLockSetting(),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   value: ref.watch(wifiOnlyUploadsProvider).value ?? false,
