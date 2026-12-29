@@ -56,6 +56,7 @@ Future<void> main() async {
         initialAppDataProvider.overrideWithValue(initial),
         appEnvironmentProvider.overrideWithValue(environment),
         initialAppLockProvider.overrideWithValue(readAppLockTimeout(prefs)),
+        initialAccentProvider.overrideWithValue(readAccent(prefs)),
         if (!kIsWeb) incomingLinksProvider.overrideWithValue(appLinks()),
         if (gateway != null) ...[
           supabaseGatewayProvider.overrideWithValue(gateway),

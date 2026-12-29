@@ -27,17 +27,35 @@ abstract final class Tokens {
   static const fontDisplay = 'Lora';
 }
 
-class AppTheme {
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+enum AccentColor {
+  rose(Tokens.primary, Tokens.primarySoft, Tokens.darkPrimary, 0xFF4A3039),
+  ocean(Color(0xFF1F5A85), Color(0xFFD6E6F5), Color(0xFF9CCBF0), 0xFF22384A),
+  forest(Color(0xFF2F6B45), Color(0xFFD7EBDD), Color(0xFF9DD3AE), 0xFF253D2E),
+  violet(Color(0xFF5E3F8F), Color(0xFFE6DCF5), Color(0xFFC9B2EE), 0xFF372C4C);
 
-  static ThemeData _build(Brightness brightness) {
+  const AccentColor(this.light, this.lightSoft, this.dark, this._darkSoft);
+
+  final Color light;
+  final Color lightSoft;
+  final Color dark;
+  final int _darkSoft;
+
+  Color get darkSoft => Color(_darkSoft);
+}
+
+class AppTheme {
+  static ThemeData light([AccentColor accent = AccentColor.rose]) =>
+      _build(Brightness.light, accent);
+  static ThemeData dark([AccentColor accent = AccentColor.rose]) =>
+      _build(Brightness.dark, accent);
+
+  static ThemeData _build(Brightness brightness, AccentColor accent) {
     final dark = brightness == Brightness.dark;
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: dark ? Tokens.darkPrimary : Tokens.primary,
+      primary: dark ? accent.dark : accent.light,
       onPrimary: dark ? Tokens.darkBackground : Colors.white,
-      primaryContainer: dark ? const Color(0xFF4A3039) : Tokens.primarySoft,
+      primaryContainer: dark ? accent.darkSoft : accent.lightSoft,
       onPrimaryContainer: dark ? Tokens.darkText : Tokens.textPrimary,
       secondary: Tokens.accent,
       onSecondary: Colors.white,
@@ -45,7 +63,7 @@ class AppTheme {
           ? const Color(0xFF463923)
           : const Color(0xFFF7E8CC),
       onSecondaryContainer: dark ? Tokens.darkText : Tokens.textPrimary,
-      tertiary: dark ? Tokens.darkPrimary : Tokens.primary,
+      tertiary: dark ? accent.dark : accent.light,
       onTertiary: Colors.white,
       surface: dark ? Tokens.darkSurface : Tokens.surface,
       onSurface: dark ? Tokens.darkText : Tokens.textPrimary,

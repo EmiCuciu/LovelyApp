@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/date_logic.dart';
 import '../core/memory_access.dart';
 import '../core/notification_logic.dart';
+import '../core/theme.dart';
 import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
@@ -269,6 +271,31 @@ final themeModeProvider = Provider<ThemeMode>(
   (ref) => ref.watch(appDataProvider).themeMode == 'dark'
       ? ThemeMode.dark
       : ThemeMode.light,
+);
+
+const accentKey = 'lovely_accent';
+
+AccentColor readAccent(SharedPreferences preferences) =>
+    AccentColor.values.asNameMap()[preferences.getString(accentKey)] ??
+    AccentColor.rose;
+
+/// The saved accent, read before `runApp` so the first frame already uses it.
+final initialAccentProvider = Provider<AccentColor>((ref) => AccentColor.rose);
+
+/// Holds the accent colour of this device and saves it; it is never synced.
+class AccentNotifier extends Notifier<AccentColor> {
+  @override
+  AccentColor build() => ref.watch(initialAccentProvider);
+
+  Future<void> set(AccentColor accent) async {
+    state = accent;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(accentKey, accent.name);
+  }
+}
+
+final accentProvider = NotifierProvider<AccentNotifier, AccentColor>(
+  AccentNotifier.new,
 );
 
 class AppDataNotifier extends Notifier<AppData> {

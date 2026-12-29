@@ -2629,6 +2629,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Lock after 1 minute} other{Lock after {count} minutes}}'**
   String appLockAfterMinutes(int count);
+
+  /// No description provided for @accentColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour'**
+  String get accentColour;
+
+  /// No description provided for @accentRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get accentRose;
+
+  /// No description provided for @accentOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get accentOcean;
+
+  /// No description provided for @accentForest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get accentForest;
+
+  /// No description provided for @accentViolet.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get accentViolet;
+
+  /// No description provided for @homeWidgetSpecialDate.
+  ///
+  /// In en, this message translates to:
+  /// **'A special date'**
+  String get homeWidgetSpecialDate;
+
+  /// No description provided for @homeWidgetNoDates.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming dates'**
+  String get homeWidgetNoDates;
+
+  /// No description provided for @homeWidgetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to refresh'**
+  String get homeWidgetOpen;
+
+  /// No description provided for @homeWidgetHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden for privacy'**
+  String get homeWidgetHidden;
 }
 
 class _AppLocalizationsDelegate

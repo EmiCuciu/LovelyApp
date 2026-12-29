@@ -454,5 +454,14 @@
   "appLockPromptTitle": "Confirmă identitatea",
   "appLockPromptHint": "Amprentă, față sau codul PIN",
   "appLockAfterMinutes": "{count, plural, =1{Blochează după 1 minut} few{Blochează după {count} minute} other{Blochează după {count} de minute}}",
-  "@appLockAfterMinutes": {"placeholders": {"count": {"type": "int"}}}
+  "@appLockAfterMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "accentColour": "Culoare de accent",
+  "accentRose": "Trandafiriu",
+  "accentOcean": "Ocean",
+  "accentForest": "Pădure",
+  "accentViolet": "Violet",
+  "homeWidgetSpecialDate": "O zi specială",
+  "homeWidgetNoDates": "Nicio dată în curând",
+  "homeWidgetOpen": "Deschide aplicația pentru actualizare",
+  "homeWidgetHidden": "Ascuns pentru confidențialitate"
 }

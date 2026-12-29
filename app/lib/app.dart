@@ -51,6 +51,7 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
+    final accent = ref.watch(accentProvider);
 
     return MaterialApp.router(
       title: 'Lovely',
@@ -61,8 +62,8 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
           child: UpdateNotice(child: child ?? const SizedBox.shrink()),
         ),
       ),
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(accent),
+      darkTheme: AppTheme.dark(accent),
       themeMode: themeMode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,

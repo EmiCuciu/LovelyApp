@@ -1437,4 +1437,31 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accentColour => 'Accent colour';
+
+  @override
+  String get accentRose => 'Rose';
+
+  @override
+  String get accentOcean => 'Ocean';
+
+  @override
+  String get accentForest => 'Forest';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get homeWidgetSpecialDate => 'A special date';
+
+  @override
+  String get homeWidgetNoDates => 'No upcoming dates';
+
+  @override
+  String get homeWidgetOpen => 'Open the app to refresh';
+
+  @override
+  String get homeWidgetHidden => 'Hidden for privacy';
 }
