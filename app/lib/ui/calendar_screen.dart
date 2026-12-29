@@ -57,6 +57,18 @@ class CalendarScreen extends ConsumerWidget {
             .toList()
           ..sort((a, b) => a.days.compareTo(b.days));
 
+    final milestonesByDay = <int, List<MemoryEntry>>{};
+    for (final milestone in milestones) {
+      final next = DateTime(
+        first.year,
+        first.month,
+        1 + daysUntilNext(milestone, first),
+      );
+      if (next.year == first.year && next.month == first.month) {
+        milestonesByDay.putIfAbsent(next.day, () => []).add(milestone);
+      }
+    }
+
     final monthName = _monthName(data.viewMonth, l10n);
 
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -136,7 +148,7 @@ class CalendarScreen extends ConsumerWidget {
                     dayKey(DateTime(data.viewYear, data.viewMonth, day)) ==
                     todayKey,
                 entries: entries,
-                milestones: milestones,
+                milestones: milestonesByDay[day] ?? const [],
                 photoEntries: photoEntries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
@@ -260,22 +272,20 @@ class _DayCell extends StatelessWidget {
           e.day == keyString && (e.photos.isNotEmpty || e.photoUrls.isNotEmpty),
     );
     final date = DateTime.parse(keyString);
-    final hasMilestone = milestones.any((e) => occursOn(e, date));
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);
     final l10n = AppLocalizations.of(context);
     final memories = dayEntries
         .where((e) => e.kind != EntryKind.milestone)
         .length;
-    final dayMilestones = milestones.where((e) => occursOn(e, date));
     final description = [
       DateFormat('d MMMM', l10n.localeName).format(date),
       if (isToday) l10n.today,
       if (memories > 0) l10n.memoryCount(memories),
       if (hasPhoto) l10n.calendarPhotos,
       if (hasCapsule) l10n.capsule,
-      if (dayMilestones.any((e) => e.id == anniversaryMilestoneId))
+      if (milestones.any((e) => e.id == anniversaryMilestoneId))
         l10n.calendarAnniversary,
-      if (dayMilestones.any((e) => e.id != anniversaryMilestoneId))
+      if (milestones.any((e) => e.id != anniversaryMilestoneId))
         l10n.calendarMilestone,
     ].join(', ');
 
@@ -313,7 +323,7 @@ class _DayCell extends StatelessWidget {
                   children: [
                     if (hasPhoto)
                       Icon(Icons.photo, size: 10, color: scheme.primary),
-                    if (hasMilestone)
+                    if (milestones.isNotEmpty)
                       Icon(Icons.star, size: 10, color: scheme.secondary),
                     if (hasCapsule)
                       Icon(

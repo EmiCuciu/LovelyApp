@@ -36,12 +36,18 @@ Future<SyncOverview> loadSyncOverview(
   };
 
   final mediaKeys = <String, List<String>>{};
-  for (final row in await db.select(db.mediaAttachments).get()) {
-    final entryId = row.entryId;
-    if (entryId == null) continue;
+  final media = await db
+      .customSelect(
+        'SELECT id, entry_id FROM media_attachments '
+        'WHERE entry_id IS NOT NULL',
+      )
+      .get();
+  for (final row in media) {
     mediaKeys
-        .putIfAbsent(entryId, () => [])
-        .add(syncKey(EntriesRepository.mediaEntityType, row.id));
+        .putIfAbsent(row.read<String>('entry_id'), () => [])
+        .add(
+          syncKey(EntriesRepository.mediaEntityType, row.read<String>('id')),
+        );
   }
 
   SyncItemState stateOf(String entityType, String id, String syncState) {
