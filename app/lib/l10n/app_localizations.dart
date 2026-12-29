@@ -2012,6 +2012,12 @@ abstract class AppLocalizations {
   /// **'This export was made by a newer version of Lovely. Update the app first.'**
   String get restoreNewer;
 
+  /// No description provided for @restoreNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.'**
+  String get restoreNotSynced;
+
   /// No description provided for @restoreFailed.
   ///
   /// In en, this message translates to:

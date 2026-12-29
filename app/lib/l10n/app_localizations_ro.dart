@@ -1088,5 +1088,9 @@ class AppLocalizationsRo extends AppLocalizations {
       'Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.';
 
   @override
+  String get restoreNotSynced =>
+      'Sincronizarea cu spațiul vostru nu a reușit, așa că nu s-a restaurat nimic. Autentifică-te, conectează-te la internet și încearcă din nou.';
+
+  @override
   String get restoreFailed => 'Exportul nu a putut fi restaurat.';
 }

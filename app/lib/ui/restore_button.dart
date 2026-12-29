@@ -1,42 +1,46 @@
-import 'dart:typed_data';
-
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 
-import '../core/picked_file.dart';
+import '../core/pick_zip.dart';
 import '../core/restore_archive.dart';
 import '../data/app_state.dart';
 import '../data/repositories/restore_repository.dart';
+import '../data/sync/sync_account.dart';
 import '../data/sync/sync_providers.dart';
 
-typedef RestorePicker = Future<Uint8List?> Function(RestoreLimits limits);
+typedef RestorePicker = Future<PickedZip?> Function(RestoreLimits limits);
+
+typedef RestoreRunner =
+    Future<RestoreSummary> Function(
+      RestoreArchive archive, {
+      required bool mine,
+    });
 
 final restoreLimitsProvider = Provider<RestoreLimits>(
   (ref) => const RestoreLimits(),
 );
 
-final restorePickerProvider = Provider<RestorePicker>(
-  (ref) => (limits) async {
-    final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(
-          label: 'ZIP',
-          extensions: ['zip'],
-          mimeTypes: ['application/zip'],
-        ),
-      ],
-    );
-    if (file == null) return null;
-    try {
-      if (await file.length() > limits.maxArchiveBytes) {
-        throw const RestoreException(RestoreFailure.tooLarge);
-      }
-      return await file.readAsBytes();
-    } finally {
-      await discardPickedCopy(file.path);
+final restorePickerProvider = Provider<RestorePicker>((ref) => pickZip);
+
+final restoreRunnerProvider = Provider<RestoreRunner>(
+  (ref) => (archive, {required mine}) async {
+    final database = ref.read(databaseProvider);
+    final remote = ref.read(syncRemoteProvider);
+    final live =
+        remote != null &&
+        (await SyncAccount(database).userId() != null ||
+            await remote.session() != null);
+    if (live && !await ref.read(syncEngineProvider)!.confirmPull()) {
+      throw const RestoreException(RestoreFailure.notSynced);
     }
+    final notifier = ref.read(appDataProvider.notifier);
+    await notifier.pendingWrites;
+    final summary = await RestoreRepository(
+      database,
+    ).restore(archive, mine: mine, live: live, now: ref.read(clockProvider)());
+    await notifier.reload();
+    return summary;
   },
 );
 
@@ -56,25 +60,19 @@ class _RestoreButtonState extends ConsumerState<RestoreButton> {
     final container = ProviderScope.containerOf(context);
     setState(() => _busy = true);
     String? message;
+    PickedZip? picked;
     try {
       final limits = container.read(restoreLimitsProvider);
-      final bytes = await container.read(restorePickerProvider)(limits);
-      if (bytes == null) return;
-      final archive = RestoreArchive.parse(bytes, limits: limits);
+      picked = await container.read(restorePickerProvider)(limits);
+      if (picked == null) return;
+      final archive = RestoreArchive.parse(picked.input, limits: limits);
       if (!mounted) return;
       final mine = await _askWhose(l10n);
       if (mine == null) return;
-      await container.read(syncEngineProvider)?.pull();
-      final notifier = container.read(appDataProvider.notifier);
-      await notifier.pendingWrites;
-      final summary = await RestoreRepository(container.read(databaseProvider))
-          .restore(
-            archive,
-            currentUserId: container.read(currentUserIdProvider),
-            mine: mine,
-            now: container.read(clockProvider)(),
-          );
-      await notifier.reload();
+      final summary = await container.read(restoreRunnerProvider)(
+        archive,
+        mine: mine,
+      );
       message = l10n.restoreDone(
         summary.added,
         summary.skipped,
@@ -85,11 +83,13 @@ class _RestoreButtonState extends ConsumerState<RestoreButton> {
         RestoreFailure.invalid => l10n.restoreInvalid,
         RestoreFailure.tooLarge => l10n.restoreTooLarge,
         RestoreFailure.newerVersion => l10n.restoreNewer,
+        RestoreFailure.notSynced => l10n.restoreNotSynced,
       };
     } catch (error) {
       debugPrint('Lovely: restore failed: ${error.runtimeType}');
       message = l10n.restoreFailed;
     } finally {
+      await picked?.close();
       if (mounted) setState(() => _busy = false);
       if (message != null && messenger.mounted) {
         messenger.showSnackBar(SnackBar(content: Text(message)));

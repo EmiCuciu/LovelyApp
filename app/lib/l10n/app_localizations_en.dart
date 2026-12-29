@@ -1076,5 +1076,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This export was made by a newer version of Lovely. Update the app first.';
 
   @override
+  String get restoreNotSynced =>
+      'Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.';
+
+  @override
   String get restoreFailed => 'Could not restore the export.';
 }

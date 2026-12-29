@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
@@ -8,11 +10,14 @@ import '../app_state.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
+import '../sync/sync_account.dart';
 import 'couple_profile_repository.dart';
 import 'day_pages_repository.dart';
 import 'entries_repository.dart';
 import 'profiles_repository.dart';
 import 'sync_queue_repository.dart';
+
+final _seed = AppData.seed();
 
 typedef RestoreSummary = ({int added, int skipped, int missingPhotos});
 
@@ -41,14 +46,16 @@ class RestoreRepository {
 
   Future<RestoreSummary> restore(
     RestoreArchive archive, {
-    required String currentUserId,
     required bool mine,
+    bool live = false,
     DateTime? now,
   }) => _db.transaction(() async {
+    final currentUserId = await SyncAccount(_db).userId() ?? localProfileId;
     final run = _Run(
       archive,
       currentUserId: currentUserId,
       mine: mine,
+      serverOwnsOthers: live && await _isSameSpace(archive, currentUserId),
       now: (now ?? DateTime.now()).toUtc(),
     );
     for (final entry in archive.entries) {
@@ -88,11 +95,25 @@ class RestoreRepository {
     );
   });
 
+  Future<bool> _isSameSpace(RestoreArchive archive, String userId) async {
+    final members = {
+      archive.exportedBy,
+      for (final profile in archive.profiles) profile.id,
+    };
+    return (await _profiles.all()).any(
+      (profile) =>
+          profile.id != localProfileId &&
+          profile.id != userId &&
+          members.contains(profile.id),
+    );
+  }
+
   Future<void> _restoreEntry(_Run run, MemoryEntry source) async {
     final own = run.isOwn(source.authorId);
     final deletedAt = source.deletedAt;
-    if (deletedAt != null &&
-        (!own || !deletedAt.isAfter(run.now.subtract(trashRetention)))) {
+    if (run.leftToServer(source.authorId) ||
+        (deletedAt != null &&
+            (!own || !deletedAt.isAfter(run.now.subtract(trashRetention))))) {
       run.skipped++;
       return;
     }
@@ -103,7 +124,7 @@ class RestoreRepository {
       _db.milestones,
     )..where((t) => t.id.equals(source.id))).getSingleOrNull();
     if (row != null || milestone != null) {
-      if (!_isPlaceholder(row, source)) {
+      if (!await _isReplaceableDemo(row, source)) {
         run.skipped++;
         return;
       }
@@ -144,18 +165,37 @@ class RestoreRepository {
         deletedAt: deletedAt,
       ),
       now: run.now,
+      attachTrashedMedia: true,
     );
     if (!own) run.localOnly.add(source.id);
     run.added++;
   }
 
-  bool _isPlaceholder(MemoryEntryRow? row, MemoryEntry source) =>
-      row != null &&
-      row.id.startsWith('seed-') &&
-      !row.wasPushed &&
-      (row.bodyKey != null || row.titleKey != null) &&
-      source.bodyKey == null &&
-      source.titleKey == null;
+  Future<bool> _isReplaceableDemo(
+    MemoryEntryRow? row,
+    MemoryEntry source,
+  ) async {
+    final seed = _seed.entries.where((e) => e.id == source.id).firstOrNull;
+    if (seed == null || row == null || row.wasPushed) return false;
+    final stored = (await _entries.byIds([source.id])).single;
+    return _sameContent(stored, seed) && !_sameContent(source, seed);
+  }
+
+  bool _sameContent(MemoryEntry a, MemoryEntry b) {
+    String content(MemoryEntry entry) =>
+        jsonEncode(entry.toJson()..remove('createdAt'));
+    return content(a) == content(b);
+  }
+
+  bool _isDemo(PerspectiveRow row, String day) => _seed.perspectives.any(
+    (seed) =>
+        seed.day == day &&
+        seed.authorId == row.authorId &&
+        seed.body == row.body &&
+        seed.bodyKey == row.bodyKey &&
+        seed.ready == row.ready &&
+        seed.revealedEarly == row.revealedEarly,
+  );
 
   Future<void> _insertMilestone(_Run run, MemoryEntry entry) => _db
       .into(_db.milestones)
@@ -239,6 +279,10 @@ class RestoreRepository {
   }
 
   Future<void> _restorePerspective(_Run run, Perspective source) async {
+    if (run.leftToServer(source.authorId)) {
+      run.skipped++;
+      return;
+    }
     final own = run.isOwn(source.authorId);
     final dayId = await _days.ensureDay(source.day, now: run.now);
     final rows = await (_db.select(
@@ -252,8 +296,7 @@ class RestoreRepository {
               own,
         )
         .firstOrNull;
-    if (existing != null &&
-        (existing.bodyKey == null || source.bodyKey != null)) {
+    if (existing != null && !_isDemo(existing, source.day)) {
       run.skipped++;
       return;
     }
@@ -340,13 +383,13 @@ class RestoreRepository {
         .firstOrNull;
     if (exported == null) return;
     final current = (await _profiles.all())
-        .where((p) => p.id == run.currentUserId)
+        .where((p) => p.id == localProfileId)
         .firstOrNull;
     if (current != null && current.displayName.isNotEmpty) return;
     final avatar = exported.avatar;
     await _profiles.save(
       Profile(
-        id: run.currentUserId,
+        id: localProfileId,
         displayName: exported.displayName,
         avatar:
             current?.avatar ??
@@ -365,17 +408,17 @@ class _Run {
     this.archive, {
     required this.currentUserId,
     required this.mine,
+    required this.serverOwnsOthers,
     required this.now,
   });
 
   final RestoreArchive archive;
   final String currentUserId;
   final bool mine;
+  final bool serverOwnsOthers;
   final DateTime now;
 
-  final knownUrls = {
-    for (final entry in AppData.seed().entries) ...entry.photoUrls,
-  };
+  final knownUrls = {for (final entry in _seed.entries) ...entry.photoUrls};
   final photos = <String, ({String ref, String day, bool own})>{};
   final localOnly = <String>{};
   var added = 0;
@@ -389,8 +432,9 @@ class _Run {
               authorId == localProfileId ||
               authorId == archive.exportedBy));
 
-  String authorOf(String authorId) {
-    if (!isOwn(authorId)) return localPartnerProfileId;
-    return authorId == currentUserId && !mine ? currentUserId : localProfileId;
-  }
+  bool leftToServer(String authorId) =>
+      serverOwnsOthers && (authorId.isEmpty || !isOwn(authorId));
+
+  String authorOf(String authorId) =>
+      isOwn(authorId) ? localProfileId : localPartnerProfileId;
 }

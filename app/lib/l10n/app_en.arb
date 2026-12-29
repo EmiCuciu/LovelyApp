@@ -339,5 +339,6 @@
   "restoreInvalid": "This file is not a valid Lovely export.",
   "restoreTooLarge": "This file is too large to restore.",
   "restoreNewer": "This export was made by a newer version of Lovely. Update the app first.",
+  "restoreNotSynced": "Could not sync with your space, so nothing was restored. Sign in, connect to the internet and try again.",
   "restoreFailed": "Could not restore the export."
 }

@@ -23,7 +23,7 @@ class RestoreLimits {
   final int maxFiles;
 }
 
-enum RestoreFailure { invalid, tooLarge, newerVersion }
+enum RestoreFailure { invalid, tooLarge, newerVersion, notSynced }
 
 class RestoreException implements Exception {
   const RestoreException(this.failure);
@@ -60,12 +60,12 @@ class RestoreArchive {
   Map<String, String> descriptions = const {};
 
   static RestoreArchive parse(
-    Uint8List bytes, {
+    InputStream input, {
     RestoreLimits limits = const RestoreLimits(),
   }) {
-    if (bytes.length > limits.maxArchiveBytes) throw _tooLarge;
+    if (input.length > limits.maxArchiveBytes) throw _tooLarge;
     try {
-      final archive = RestoreArchive._(_index(bytes, limits), limits);
+      final archive = RestoreArchive._(_index(input, limits), limits);
       archive._readManifest();
       archive._readData();
       return archive;
@@ -77,11 +77,10 @@ class RestoreArchive {
   }
 
   static Map<String, ZipFileHeader> _index(
-    Uint8List bytes,
+    InputStream input,
     RestoreLimits limits,
   ) {
-    final directory = ZipDirectory()
-      ..read(InputMemoryStream(bytes), verify: true);
+    final directory = ZipDirectory()..read(input, verify: true);
     if (directory.filePosition < 0) throw _invalid;
     if (directory.fileHeaders.length > limits.maxFiles) throw _tooLarge;
     final files = <String, ZipFileHeader>{};

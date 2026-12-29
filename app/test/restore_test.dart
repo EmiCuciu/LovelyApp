@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovely_app/core/export_content.dart';
+import 'package:lovely_app/core/pick_zip.dart';
 import 'package:lovely_app/core/restore_archive.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/local/bootstrap.dart';
@@ -15,6 +16,7 @@ import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/repositories/restore_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
+import 'package:lovely_app/data/sync/sync_account.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 import 'package:lovely_app/ui/restore_button.dart';
 
@@ -114,12 +116,21 @@ Future<RestoreSummary> _restore(
   Uint8List? bytes,
   bool mine = true,
   String userId = localProfileId,
-}) => RestoreRepository(db).restore(
-  RestoreArchive.parse(bytes ?? _export()),
-  currentUserId: userId,
-  mine: mine,
-  now: _now,
-);
+  bool live = false,
+}) async {
+  if (userId != localProfileId) await SyncAccount(db).claimUser(userId);
+  return RestoreRepository(
+    db,
+  ).restore(_parse(bytes ?? _export()), mine: mine, live: live, now: _now);
+}
+
+RestoreArchive _parse(
+  Uint8List bytes, {
+  RestoreLimits limits = const RestoreLimits(),
+}) => RestoreArchive.parse(InputMemoryStream(bytes), limits: limits);
+
+PickedZip _picked([Uint8List? bytes]) =>
+    (input: InputMemoryStream(bytes ?? _export()), close: () async {});
 
 Future<Set<String>> _queued(AppDatabase db) async => {
   for (final op in await SyncQueueRepository(db).pending()) op.entityId,
@@ -248,7 +259,7 @@ void main() {
     final data = (await loadAppData(db))!;
     expect(
       data.entries.firstWhere((e) => e.id == _partnerEntryId).authorId,
-      _partnerId,
+      localProfileId,
     );
     expect(await _queued(db), contains(_partnerEntryId));
   });
@@ -352,11 +363,11 @@ void main() {
 
   test('refuses a newer schema version', () {
     expect(
-      () => RestoreArchive.parse(_export(_json()..['schemaVersion'] = 2)),
+      () => _parse(_export(_json()..['schemaVersion'] = 2)),
       _fails(RestoreFailure.newerVersion),
     );
     expect(
-      () => RestoreArchive.parse(
+      () => _parse(
         _zip({
           'data.json': utf8.encode(jsonEncode(_json())),
           'manifest.json': utf8.encode('{"schemaVersion":2}'),
@@ -401,7 +412,7 @@ void main() {
       _export(broken('photos', [1])),
       _export(broken('photos', ['media:../x'])),
     ]) {
-      expect(() => RestoreArchive.parse(bytes), _fails(RestoreFailure.invalid));
+      expect(() => _parse(bytes), _fails(RestoreFailure.invalid));
     }
   });
 
@@ -413,11 +424,11 @@ void main() {
       RestoreLimits(maxTotalBytes: 10),
     ]) {
       expect(
-        () => RestoreArchive.parse(_export(), limits: limits),
+        () => _parse(_export(), limits: limits),
         _fails(RestoreFailure.tooLarge),
       );
     }
-    final archive = RestoreArchive.parse(
+    final archive = _parse(
       _export(),
       limits: const RestoreLimits(maxPhotoBytes: 3),
     );
@@ -440,7 +451,7 @@ void main() {
       if (signature == 0x02014b50) data.setUint32(i + 24, 8, Endian.little);
     }
 
-    expect(() => RestoreArchive.parse(bytes), _fails(RestoreFailure.invalid));
+    expect(() => _parse(bytes), _fails(RestoreFailure.invalid));
   });
 
   test('recognises the image formats the app exports', () {
@@ -480,7 +491,7 @@ void main() {
     }
 
     testWidgets('restores after asking whose export it is', (tester) async {
-      final db = await show(tester, (_) async => _export());
+      final db = await show(tester, (_) async => _picked());
 
       await tester.tap(find.text('I made it'));
       await tester.pumpAndSettle();
@@ -492,7 +503,7 @@ void main() {
     testWidgets('imports someone else\'s export without queueing', (
       tester,
     ) async {
-      final db = await show(tester, (_) async => _export());
+      final db = await show(tester, (_) async => _picked());
 
       await tester.tap(find.text('Someone else did'));
       await tester.pumpAndSettle();
@@ -501,7 +512,7 @@ void main() {
     });
 
     testWidgets('cancelling changes nothing', (tester) async {
-      final db = await show(tester, (_) async => _export());
+      final db = await show(tester, (_) async => _picked());
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -520,7 +531,7 @@ void main() {
     for (final (name, picker, message) in <(String, RestorePicker, String)>[
       (
         'invalid file',
-        (_) async => Uint8List(3),
+        (_) async => _picked(Uint8List(3)),
         'This file is not a valid Lovely export.',
       ),
       (
@@ -530,7 +541,7 @@ void main() {
       ),
       (
         'newer export',
-        (_) async => _export(_json()..['schemaVersion'] = 2),
+        (_) async => _picked(_export(_json()..['schemaVersion'] = 2)),
         'This export was made by a newer version of Lovely. '
             'Update the app first.',
       ),

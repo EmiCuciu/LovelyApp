@@ -14,7 +14,9 @@ import '../core/notifications/notification_coordinator.dart';
 import '../core/storage_quota.dart';
 import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
+import '../data/local/ids.dart';
 import '../data/media/media_providers.dart';
+import '../data/sync/sync_account.dart';
 import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
@@ -58,7 +60,9 @@ class ExportNotifier extends Notifier<ExportProgress?> {
       final data = ref.read(exportDataProvider);
       final content = buildExportData(
         data,
-        exportedBy: ref.read(currentUserIdProvider),
+        exportedBy:
+            await SyncAccount(ref.read(databaseProvider)).userId() ??
+            localProfileId,
       );
       final path = await ref.read(exportSaverProvider)(content, data, (
         onMissing: (count) => missing = count,

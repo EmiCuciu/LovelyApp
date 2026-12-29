@@ -339,5 +339,6 @@
   "restoreInvalid": "Fișierul nu este un export Lovely valid.",
   "restoreTooLarge": "Fișierul este prea mare pentru restaurare.",
   "restoreNewer": "Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.",
+  "restoreNotSynced": "Sincronizarea cu spațiul vostru nu a reușit, așa că nu s-a restaurat nimic. Autentifică-te, conectează-te la internet și încearcă din nou.",
   "restoreFailed": "Exportul nu a putut fi restaurat."
 }
