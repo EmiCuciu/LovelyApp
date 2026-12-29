@@ -11,6 +11,7 @@ import '../local/database.dart';
 import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/date_ideas_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
@@ -416,6 +417,11 @@ class SyncEngine {
       revisions.title,
     );
     final mutation = task.mutation;
+    if (mutation is DateIdeaUpsert) {
+      await (_db.update(_db.dateIdeas)
+            ..where((t) => t.id.equals(latest.entityId)))
+          .write(const DateIdeasCompanion(wasPushed: Value(true)));
+    }
     if (mutation is CommentUpsert) {
       await (_db.update(_db.comments)
             ..where((t) => t.id.equals(latest.entityId)))
@@ -503,6 +509,10 @@ class SyncEngine {
       case EntriesRepository.milestoneEntityType:
         await (_db.update(_db.milestones)..where((t) => t.id.equals(id))).write(
           MilestonesCompanion(syncState: value),
+        );
+      case DateIdeasRepository.entityType:
+        await (_db.update(_db.dateIdeas)..where((t) => t.id.equals(id))).write(
+          DateIdeasCompanion(syncState: value),
         );
       case ResponsesRepository.commentEntityType:
         await (_db.update(_db.comments)..where((t) => t.id.equals(id))).write(

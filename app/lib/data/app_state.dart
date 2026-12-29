@@ -10,6 +10,7 @@ import 'local/bootstrap.dart';
 import 'local/database.dart';
 import 'models.dart';
 import 'repositories/couple_profile_repository.dart';
+import 'repositories/date_ideas_repository.dart';
 import 'repositories/day_pages_repository.dart';
 import 'repositories/entries_repository.dart';
 import 'repositories/profiles_repository.dart';
@@ -365,6 +366,36 @@ class AppDataNotifier extends Notifier<AppData> {
           : state.copyWith(locations: values),
     );
     _schedule(() => DayPagesRepository(_db).setDetail(day, field, value));
+  }
+
+  DateIdeasRepository get _dateIdeas => DateIdeasRepository(_db);
+
+  void saveDateIdea(DateIdea idea) {
+    _set(
+      state.copyWith(
+        dateIdeas: state.dateIdeas.any((other) => other.id == idea.id)
+            ? [
+                for (final other in state.dateIdeas)
+                  if (other.id == idea.id) idea else other,
+              ]
+            : [...state.dateIdeas, idea],
+      ),
+    );
+    _schedule(() => _dateIdeas.save(idea));
+  }
+
+  void updateDateIdea(String id, DateIdea Function(DateIdea) change) {
+    final current = state.dateIdeas.where((idea) => idea.id == id).firstOrNull;
+    if (current != null) saveDateIdea(change(current));
+  }
+
+  void deleteDateIdea(String id) {
+    _set(
+      state.copyWith(
+        dateIdeas: state.dateIdeas.where((idea) => idea.id != id).toList(),
+      ),
+    );
+    _schedule(() => _dateIdeas.delete(id));
   }
 
   ResponsesRepository get _responses => ResponsesRepository(_db);

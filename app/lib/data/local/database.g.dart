@@ -10069,6 +10069,665 @@ class ReactionsCompanion extends UpdateCompanion<ReactionRow> {
   }
 }
 
+class $DateIdeasTable extends DateIdeas
+    with TableInfo<$DateIdeasTable, DateIdeaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DateIdeasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($DateIdeasTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($DateIdeasTable.$converterupdatedAt);
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($DateIdeasTable.$converterdeletedAtn);
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(SyncStates.local),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _plannedDateMeta = const VerificationMeta(
+    'plannedDate',
+  );
+  @override
+  late final GeneratedColumn<String> plannedDate = GeneratedColumn<String>(
+    'planned_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _wasPushedMeta = const VerificationMeta(
+    'wasPushed',
+  );
+  @override
+  late final GeneratedColumn<bool> wasPushed = GeneratedColumn<bool>(
+    'was_pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("was_pushed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    revision,
+    deletedAt,
+    syncState,
+    title,
+    details,
+    status,
+    plannedDate,
+    wasPushed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'date_ideas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DateIdeaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detailsMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('planned_date')) {
+      context.handle(
+        _plannedDateMeta,
+        plannedDate.isAcceptableOrUnknown(
+          data['planned_date']!,
+          _plannedDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('was_pushed')) {
+      context.handle(
+        _wasPushedMeta,
+        wasPushed.isAcceptableOrUnknown(data['was_pushed']!, _wasPushedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DateIdeaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DateIdeaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $DateIdeasTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $DateIdeasTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      deletedAt: $DateIdeasTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      plannedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}planned_date'],
+      ),
+      wasPushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}was_pushed'],
+      )!,
+    );
+  }
+
+  @override
+  $DateIdeasTable createAlias(String alias) {
+    return $DateIdeasTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const UtcDateTimeConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+}
+
+class DateIdeaRow extends DataClass implements Insertable<DateIdeaRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final int revision;
+  final DateTime? deletedAt;
+  final String syncState;
+  final String title;
+  final String details;
+  final String status;
+  final String? plannedDate;
+  final bool wasPushed;
+  const DateIdeaRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.revision,
+    this.deletedAt,
+    required this.syncState,
+    required this.title,
+    required this.details,
+    required this.status,
+    this.plannedDate,
+    required this.wasPushed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $DateIdeasTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $DateIdeasTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['revision'] = Variable<int>(revision);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $DateIdeasTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['title'] = Variable<String>(title);
+    map['details'] = Variable<String>(details);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || plannedDate != null) {
+      map['planned_date'] = Variable<String>(plannedDate);
+    }
+    map['was_pushed'] = Variable<bool>(wasPushed);
+    return map;
+  }
+
+  DateIdeasCompanion toCompanion(bool nullToAbsent) {
+    return DateIdeasCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      revision: Value(revision),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncState: Value(syncState),
+      title: Value(title),
+      details: Value(details),
+      status: Value(status),
+      plannedDate: plannedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedDate),
+      wasPushed: Value(wasPushed),
+    );
+  }
+
+  factory DateIdeaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DateIdeaRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      revision: serializer.fromJson<int>(json['revision']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      title: serializer.fromJson<String>(json['title']),
+      details: serializer.fromJson<String>(json['details']),
+      status: serializer.fromJson<String>(json['status']),
+      plannedDate: serializer.fromJson<String?>(json['plannedDate']),
+      wasPushed: serializer.fromJson<bool>(json['wasPushed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'revision': serializer.toJson<int>(revision),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncState': serializer.toJson<String>(syncState),
+      'title': serializer.toJson<String>(title),
+      'details': serializer.toJson<String>(details),
+      'status': serializer.toJson<String>(status),
+      'plannedDate': serializer.toJson<String?>(plannedDate),
+      'wasPushed': serializer.toJson<bool>(wasPushed),
+    };
+  }
+
+  DateIdeaRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int? revision,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? syncState,
+    String? title,
+    String? details,
+    String? status,
+    Value<String?> plannedDate = const Value.absent(),
+    bool? wasPushed,
+  }) => DateIdeaRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    revision: revision ?? this.revision,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncState: syncState ?? this.syncState,
+    title: title ?? this.title,
+    details: details ?? this.details,
+    status: status ?? this.status,
+    plannedDate: plannedDate.present ? plannedDate.value : this.plannedDate,
+    wasPushed: wasPushed ?? this.wasPushed,
+  );
+  DateIdeaRow copyWithCompanion(DateIdeasCompanion data) {
+    return DateIdeaRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      title: data.title.present ? data.title.value : this.title,
+      details: data.details.present ? data.details.value : this.details,
+      status: data.status.present ? data.status.value : this.status,
+      plannedDate: data.plannedDate.present
+          ? data.plannedDate.value
+          : this.plannedDate,
+      wasPushed: data.wasPushed.present ? data.wasPushed.value : this.wasPushed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DateIdeaRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('revision: $revision, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState, ')
+          ..write('title: $title, ')
+          ..write('details: $details, ')
+          ..write('status: $status, ')
+          ..write('plannedDate: $plannedDate, ')
+          ..write('wasPushed: $wasPushed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    revision,
+    deletedAt,
+    syncState,
+    title,
+    details,
+    status,
+    plannedDate,
+    wasPushed,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DateIdeaRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.revision == this.revision &&
+          other.deletedAt == this.deletedAt &&
+          other.syncState == this.syncState &&
+          other.title == this.title &&
+          other.details == this.details &&
+          other.status == this.status &&
+          other.plannedDate == this.plannedDate &&
+          other.wasPushed == this.wasPushed);
+}
+
+class DateIdeasCompanion extends UpdateCompanion<DateIdeaRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> revision;
+  final Value<DateTime?> deletedAt;
+  final Value<String> syncState;
+  final Value<String> title;
+  final Value<String> details;
+  final Value<String> status;
+  final Value<String?> plannedDate;
+  final Value<bool> wasPushed;
+  final Value<int> rowid;
+  const DateIdeasCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.title = const Value.absent(),
+    this.details = const Value.absent(),
+    this.status = const Value.absent(),
+    this.plannedDate = const Value.absent(),
+    this.wasPushed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DateIdeasCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.revision = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    required String title,
+    required String details,
+    required String status,
+    this.plannedDate = const Value.absent(),
+    this.wasPushed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       title = Value(title),
+       details = Value(details),
+       status = Value(status);
+  static Insertable<DateIdeaRow> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? revision,
+    Expression<int>? deletedAt,
+    Expression<String>? syncState,
+    Expression<String>? title,
+    Expression<String>? details,
+    Expression<String>? status,
+    Expression<String>? plannedDate,
+    Expression<bool>? wasPushed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (revision != null) 'revision': revision,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncState != null) 'sync_state': syncState,
+      if (title != null) 'title': title,
+      if (details != null) 'details': details,
+      if (status != null) 'status': status,
+      if (plannedDate != null) 'planned_date': plannedDate,
+      if (wasPushed != null) 'was_pushed': wasPushed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DateIdeasCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? revision,
+    Value<DateTime?>? deletedAt,
+    Value<String>? syncState,
+    Value<String>? title,
+    Value<String>? details,
+    Value<String>? status,
+    Value<String?>? plannedDate,
+    Value<bool>? wasPushed,
+    Value<int>? rowid,
+  }) {
+    return DateIdeasCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      revision: revision ?? this.revision,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncState: syncState ?? this.syncState,
+      title: title ?? this.title,
+      details: details ?? this.details,
+      status: status ?? this.status,
+      plannedDate: plannedDate ?? this.plannedDate,
+      wasPushed: wasPushed ?? this.wasPushed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $DateIdeasTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $DateIdeasTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $DateIdeasTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (plannedDate.present) {
+      map['planned_date'] = Variable<String>(plannedDate.value);
+    }
+    if (wasPushed.present) {
+      map['was_pushed'] = Variable<bool>(wasPushed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DateIdeasCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('revision: $revision, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState, ')
+          ..write('title: $title, ')
+          ..write('details: $details, ')
+          ..write('status: $status, ')
+          ..write('plannedDate: $plannedDate, ')
+          ..write('wasPushed: $wasPushed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10092,6 +10751,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TextVersionsTable textVersions = $TextVersionsTable(this);
   late final $CommentsTable comments = $CommentsTable(this);
   late final $ReactionsTable reactions = $ReactionsTable(this);
+  late final $DateIdeasTable dateIdeas = $DateIdeasTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10115,6 +10775,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     textVersions,
     comments,
     reactions,
+    dateIdeas,
   ];
 }
 
@@ -15159,6 +15820,325 @@ typedef $$ReactionsTableProcessedTableManager =
       ReactionRow,
       PrefetchHooks Function()
     >;
+typedef $$DateIdeasTableCreateCompanionBuilder =
+    DateIdeasCompanion Function({
+      required String id,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> revision,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
+      required String title,
+      required String details,
+      required String status,
+      Value<String?> plannedDate,
+      Value<bool> wasPushed,
+      Value<int> rowid,
+    });
+typedef $$DateIdeasTableUpdateCompanionBuilder =
+    DateIdeasCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> revision,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
+      Value<String> title,
+      Value<String> details,
+      Value<String> status,
+      Value<String?> plannedDate,
+      Value<bool> wasPushed,
+      Value<int> rowid,
+    });
+
+class $$DateIdeasTableFilterComposer
+    extends Composer<_$AppDatabase, $DateIdeasTable> {
+  $$DateIdeasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get deletedAt =>
+      $composableBuilder(
+        column: $table.deletedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DateIdeasTableOrderingComposer
+    extends Composer<_$AppDatabase, $DateIdeasTable> {
+  $$DateIdeasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get wasPushed => $composableBuilder(
+    column: $table.wasPushed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DateIdeasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DateIdeasTable> {
+  $$DateIdeasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get wasPushed =>
+      $composableBuilder(column: $table.wasPushed, builder: (column) => column);
+}
+
+class $$DateIdeasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DateIdeasTable,
+          DateIdeaRow,
+          $$DateIdeasTableFilterComposer,
+          $$DateIdeasTableOrderingComposer,
+          $$DateIdeasTableAnnotationComposer,
+          $$DateIdeasTableCreateCompanionBuilder,
+          $$DateIdeasTableUpdateCompanionBuilder,
+          (
+            DateIdeaRow,
+            BaseReferences<_$AppDatabase, $DateIdeasTable, DateIdeaRow>,
+          ),
+          DateIdeaRow,
+          PrefetchHooks Function()
+        > {
+  $$DateIdeasTableTableManager(_$AppDatabase db, $DateIdeasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DateIdeasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DateIdeasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DateIdeasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> details = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> plannedDate = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DateIdeasCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                revision: revision,
+                deletedAt: deletedAt,
+                syncState: syncState,
+                title: title,
+                details: details,
+                status: status,
+                plannedDate: plannedDate,
+                wasPushed: wasPushed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> revision = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                required String title,
+                required String details,
+                required String status,
+                Value<String?> plannedDate = const Value.absent(),
+                Value<bool> wasPushed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DateIdeasCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                revision: revision,
+                deletedAt: deletedAt,
+                syncState: syncState,
+                title: title,
+                details: details,
+                status: status,
+                plannedDate: plannedDate,
+                wasPushed: wasPushed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DateIdeasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DateIdeasTable,
+      DateIdeaRow,
+      $$DateIdeasTableFilterComposer,
+      $$DateIdeasTableOrderingComposer,
+      $$DateIdeasTableAnnotationComposer,
+      $$DateIdeasTableCreateCompanionBuilder,
+      $$DateIdeasTableUpdateCompanionBuilder,
+      (
+        DateIdeaRow,
+        BaseReferences<_$AppDatabase, $DateIdeasTable, DateIdeaRow>,
+      ),
+      DateIdeaRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15199,4 +16179,6 @@ class $AppDatabaseManager {
       $$CommentsTableTableManager(_db, _db.comments);
   $$ReactionsTableTableManager get reactions =>
       $$ReactionsTableTableManager(_db, _db.reactions);
+  $$DateIdeasTableTableManager get dateIdeas =>
+      $$DateIdeasTableTableManager(_db, _db.dateIdeas);
 }

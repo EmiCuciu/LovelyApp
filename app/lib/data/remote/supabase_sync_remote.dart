@@ -151,6 +151,26 @@ class SupabaseSyncRemote implements SyncRemote {
           'name': ?mutation.name,
           'timezone': ?mutation.timezone,
         });
+      case DateIdeaUpsert():
+        final fields = {
+          'p_id': mutation.id,
+          'p_title': mutation.title,
+          'p_details': mutation.details,
+          'p_status': mutation.status.name,
+          'p_planned_date': mutation.plannedDate,
+        };
+        await _gateway.rpc(
+          mutation.isEdit ? 'edit_date_idea' : 'push_date_idea',
+          params: mutation.isEdit
+              ? fields
+              : {
+                  ...fields,
+                  'p_couple_id': session.coupleId,
+                  'p_created_at': mutation.createdAt.toIso8601String(),
+                },
+        );
+      case DateIdeaDelete():
+        await _gateway.rpc('delete_date_idea', params: {'p_id': mutation.id});
       case CommentUpsert(isEdit: true):
         await _gateway.rpc(
           'edit_comment',
@@ -254,6 +274,30 @@ class SupabaseSyncRemote implements SyncRemote {
           description: row['description'] as String,
           position: row['position'] as int,
           byteSize: row['byte_size'] as int,
+        ),
+    ];
+  });
+
+  @override
+  Future<List<DateIdea>> dateIdeas(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) => guardSupabase(() async {
+    final rows = await _gateway.dateIdeaRows(
+      session.coupleId,
+      afterId: afterId,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        DateIdea(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          details: row['details'] as String,
+          status: DateIdeaStatus.values.byName(row['status'] as String),
+          plannedDate: row['planned_date'] as String?,
+          createdAt: _instant(row['created_at'])!,
         ),
     ];
   });

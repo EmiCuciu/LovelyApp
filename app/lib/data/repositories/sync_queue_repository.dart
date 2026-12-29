@@ -166,6 +166,7 @@ class SyncQueueRepository {
           'media_attachment': 'SELECT id FROM media_attachments',
           'comment': 'SELECT id FROM comments',
           'reaction': 'SELECT entry_id AS id FROM reactions',
+          'date_idea': 'SELECT id FROM date_ideas',
           'day_cover':
               'SELECT local_date AS id FROM day_pages '
               'WHERE cover_media_id IS NOT NULL',

@@ -30,13 +30,14 @@ part 'database.g.dart';
     TextVersions,
     Comments,
     Reactions,
+    DateIdeas,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -104,6 +105,9 @@ class AppDatabase extends _$AppDatabase {
     if (from < 9) {
       await m.createTable(comments);
       await m.createTable(reactions);
+    }
+    if (from < 10) {
+      await m.createTable(dateIdeas);
     }
   }
 

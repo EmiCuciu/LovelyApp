@@ -8,6 +8,7 @@ import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
+import 'date_ideas.dart';
 import 'entry_responses.dart';
 import 'photo_viewer.dart';
 import 'sync_state_label.dart';
@@ -263,6 +264,7 @@ class DayDetail extends ConsumerWidget {
             ],
           ),
         ),
+        PlannedIdeasCard(day: day),
         for (final capsule in capsules) ...[
           const SizedBox(height: 16),
           _CapsuleCard(capsule: capsule, authorName: profileLabel),

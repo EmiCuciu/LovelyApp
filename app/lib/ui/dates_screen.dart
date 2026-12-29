@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/date_logic.dart';
 import '../data/app_state.dart';
+import 'date_ideas.dart';
 import 'widgets.dart';
 
 class DatesScreen extends ConsumerWidget {
@@ -105,6 +106,8 @@ class DatesScreen extends ConsumerWidget {
                 ),
               );
             }),
+          const SizedBox(height: 12),
+          const DateIdeasSection(),
         ],
       ),
     );

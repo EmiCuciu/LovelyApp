@@ -1225,6 +1225,69 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get dateIdeas => 'Idei de întâlniri';
+
+  @override
+  String get addDateIdea => 'Adaugă o idee';
+
+  @override
+  String get editDateIdea => 'Editează ideea';
+
+  @override
+  String get ideaTitle => 'Idee';
+
+  @override
+  String get ideaDetails => 'Detalii (opțional)';
+
+  @override
+  String get noDateIdeas =>
+      'Nicio idee încă. Adaugă un restaurant, un film, o excursie sau o activitate.';
+
+  @override
+  String get pickRandomIdea => 'Alege la întâmplare';
+
+  @override
+  String get randomIdeaTitle => 'Ce zici de asta?';
+
+  @override
+  String get pickAnother => 'Alege alta';
+
+  @override
+  String get planIdea => 'Planifică';
+
+  @override
+  String get changeIdeaDate => 'Schimbă data';
+
+  @override
+  String get removePlan => 'Scoate din calendar';
+
+  @override
+  String get markIdeaDone => 'Marchează ca făcută';
+
+  @override
+  String get markIdeaNotDone => 'Marchează ca nefăcută';
+
+  @override
+  String get ideaDone => 'Făcută';
+
+  @override
+  String get deleteIdea => 'Șterge ideea';
+
+  @override
+  String get deleteIdeaConfirm => 'Ștergi această idee?';
+
+  @override
+  String get plannedIdeas => 'Idei planificate';
+
+  @override
+  String get calendarDateIdea => 'Idee de întâlnire';
+
+  @override
+  String plannedFor(String date) {
+    return 'Planificată pentru $date';
+  }
+
+  @override
   String get leftSpace => 'Ai părăsit spațiul.';
 
   @override

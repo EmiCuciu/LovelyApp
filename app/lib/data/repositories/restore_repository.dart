@@ -12,6 +12,7 @@ import '../local/database.dart';
 import '../models.dart';
 import '../sync/sync_account.dart';
 import 'couple_profile_repository.dart';
+import 'date_ideas_repository.dart';
 import 'day_pages_repository.dart';
 import 'entries_repository.dart';
 import 'profiles_repository.dart';
@@ -36,6 +37,7 @@ class RestoreRepository {
       _profiles = ProfilesRepository(_db),
       _responses = ResponsesRepository(_db),
       _couple = CoupleProfileRepository(_db),
+      _dateIdeas = DateIdeasRepository(_db),
       _queue = SyncQueueRepository(_db);
 
   final AppDatabase _db;
@@ -45,6 +47,7 @@ class RestoreRepository {
   final ProfilesRepository _profiles;
   final ResponsesRepository _responses;
   final CoupleProfileRepository _couple;
+  final DateIdeasRepository _dateIdeas;
   final SyncQueueRepository _queue;
 
   Future<RestoreSummary> restore(
@@ -85,6 +88,7 @@ class RestoreRepository {
     await _markLocal(run);
     await _restoreCovers(run, own: true);
     await _restoreResponses(run);
+    await _restoreDateIdeas(run);
     for (final id in archive.openedCapsules) {
       await _entries.markCapsuleOpened(id, now: run.now);
     }
@@ -383,6 +387,18 @@ class RestoreRepository {
         now: run.now,
         queue: own,
       );
+    }
+  }
+
+  Future<void> _restoreDateIdeas(_Run run) async {
+    final present = {for (final idea in await _dateIdeas.all()) idea.id};
+    for (final idea in run.archive.dateIdeas) {
+      if (run.leftToServer('') || !present.add(idea.id)) {
+        run.skipped++;
+        continue;
+      }
+      await _dateIdeas.save(idea, now: run.now, queue: run.isOwn(''));
+      run.added++;
     }
   }
 

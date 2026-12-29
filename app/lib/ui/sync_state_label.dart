@@ -7,24 +7,31 @@ import '../data/sync/sync_providers.dart';
 
 class SyncStateLabel extends ConsumerWidget {
   const SyncStateLabel.entry(String this.entryId, {super.key})
-    : perspective = null;
+    : perspective = null,
+      dateIdeaId = null;
 
   const SyncStateLabel.perspective(
     (String, String) this.perspective, {
     super.key,
-  }) : entryId = null;
+  }) : entryId = null,
+       dateIdeaId = null;
+
+  const SyncStateLabel.dateIdea(String this.dateIdeaId, {super.key})
+    : entryId = null,
+      perspective = null;
 
   final String? entryId;
   final (String, String)? perspective;
+  final String? dateIdeaId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final overview = ref.watch(syncOverviewProvider).value;
     final state =
-        (entryId != null
-            ? overview?.entries[entryId]
-            : overview?.perspectives[perspective]) ??
+        overview?.entries[entryId] ??
+        overview?.perspectives[perspective] ??
+        overview?.dateIdeas[dateIdeaId] ??
         SyncItemState.savedOnDevice;
     final (icon, text) = switch (state) {
       SyncItemState.savedOnDevice => (

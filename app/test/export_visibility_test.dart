@@ -140,6 +140,13 @@ void main() {
             createdAt: DateTime.utc(2026, 12, 12),
           ),
       ],
+      dateIdeas: [
+        DateIdea(
+          id: 'idea',
+          title: 'Picnic',
+          createdAt: DateTime.utc(2026, 12, 12),
+        ),
+      ],
       reactions: const [
         Reaction(entryId: 'their-shared', authorId: localProfileId),
         Reaction(entryId: 'hidden-capsule', authorId: localProfileId),

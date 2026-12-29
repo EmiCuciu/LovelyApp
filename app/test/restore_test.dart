@@ -14,6 +14,7 @@ import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/data/repositories/profiles_repository.dart';
 import 'package:lovely_app/data/repositories/restore_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
@@ -32,6 +33,7 @@ const _partnerId = '77777777-7777-4777-8777-777777777777';
 const _day = '2026-12-20';
 const _myCommentId = '88888888-8888-4888-8888-888888888888';
 const _theirCommentId = '99999999-9999-4999-8999-999999999999';
+const _ideaId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 final _jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 1, 2, 3]);
 final _inline = base64Encode(_jpeg);
@@ -100,6 +102,15 @@ AppData _source() => AppData(
     ),
   ],
   reactions: const [Reaction(entryId: _entryId, authorId: _partnerId)],
+  dateIdeas: [
+    DateIdea(
+      id: _ideaId,
+      title: 'Picnic',
+      details: 'By the lake',
+      plannedDate: _day,
+      createdAt: _created,
+    ),
+  ],
   covers: {_day: mediaRef(_photoId)},
   moods: const {_day: 'calm'},
   locations: const {_day: 'Sinaia'},
@@ -188,6 +199,18 @@ void main() {
     );
   });
 
+  test('a date idea is limited in code points', () {
+    final json = _json();
+    final idea = (json['dateIdeas'] as List).single as Map;
+
+    idea['title'] = '\u{1F600}' * maxDateIdeaTitleLength;
+    idea['details'] = '\u{1F600}' * maxDateIdeaDetailsLength;
+    expect(_parse(_export(json)).dateIdeas, hasLength(1));
+
+    idea['title'] = '\u{1F600}' * (maxDateIdeaTitleLength + 1);
+    expect(() => _parse(_export(json)), _fails(RestoreFailure.invalid));
+  });
+
   test('a comment is limited in code points', () {
     final json = _json();
     final comment = (json['comments'] as List).first as Map;
@@ -204,7 +227,7 @@ void main() {
 
     final summary = await _restore(db);
 
-    expect(summary, (added: 5, skipped: 0, missingPhotos: 0));
+    expect(summary, (added: 6, skipped: 0, missingPhotos: 0));
     final data = (await loadAppData(db))!;
     final mine = data.entries.firstWhere((e) => e.id == _entryId);
     expect(mine.photos, [mediaRef(_photoId), _inline]);
@@ -220,6 +243,8 @@ void main() {
       {'My comment': localProfileId, 'Their comment': localPartnerProfileId},
     );
     expect(data.reactions.single.authorId, localPartnerProfileId);
+    expect(data.dateIdeas.single.title, 'Picnic');
+    expect(data.dateIdeas.single.plannedDate, _day);
     final queued = await _queued(db);
     expect(queued, isNot(contains(_myCommentId)));
     expect(queued, isNot(contains(_theirCommentId)));
@@ -291,6 +316,34 @@ void main() {
     );
     expect(data.anniversaryDate, isNull);
     expect(await MediaLibrary(db).unattachedRefs(), isEmpty);
+  });
+
+  test('a date idea is left to the server in the same live space', () async {
+    final db = await _emptyDatabase();
+    await ProfilesRepository(db).save(const Profile(id: _partnerId));
+    await db.delete(db.syncOperations).go();
+    final source = _source().copyWith(
+      profiles: const [Profile(id: _partnerId)],
+    );
+
+    await _restore(
+      db,
+      bytes: _export(_json(source)),
+      userId: testUserId,
+      live: true,
+    );
+
+    expect((await loadAppData(db))!.dateIdeas, isEmpty);
+    expect(await _queued(db), isNot(contains(_ideaId)));
+  });
+
+  test('a date idea from someone else stays on this device', () async {
+    final db = await _emptyDatabase();
+
+    await _restore(db, mine: false, userId: testUserId);
+
+    expect((await loadAppData(db))!.dateIdeas.single.id, _ideaId);
+    expect(await _queued(db), isNot(contains(_ideaId)));
   });
 
   test('content with the signed-in user\'s id is theirs', () async {
@@ -538,7 +591,7 @@ void main() {
       await tester.tap(find.text('I made it'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Restored: 5.'), findsOneWidget);
+      expect(find.textContaining('Restored: 6.'), findsOneWidget);
       expect((await loadAppData(db))!.entries, hasLength(3));
     });
 

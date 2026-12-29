@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/app_error.dart';
 import '../local/converters.dart';
 import '../local/database.dart';
+import '../repositories/date_ideas_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/responses_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -14,11 +15,13 @@ class SyncOverview {
   const SyncOverview({
     this.entries = const {},
     this.perspectives = const {},
+    this.dateIdeas = const {},
     this.failure,
   });
 
   final Map<String, SyncItemState> entries;
   final Map<(String, String), SyncItemState> perspectives;
+  final Map<String, SyncItemState> dateIdeas;
   final AppErrorCode? failure;
 }
 
@@ -112,6 +115,10 @@ Future<SyncOverview> loadSyncOverview(
           row.readTable(db.perspectives).id,
           row.readTable(db.perspectives).syncState,
         ),
+    },
+    dateIdeas: {
+      for (final row in await db.select(db.dateIdeas).get())
+        row.id: stateOf(DateIdeasRepository.entityType, row.id, row.syncState),
     },
     failure: failures.isEmpty
         ? null
