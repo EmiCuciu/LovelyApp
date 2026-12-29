@@ -16,6 +16,11 @@ class DayPagesRepository {
   static const coverEntityType = 'day_cover';
   static const moodEntityType = 'day_mood';
   static const locationEntityType = 'day_location';
+  static const entityTypes = {
+    coverEntityType,
+    moodEntityType,
+    locationEntityType,
+  };
 
   final AppDatabase _db;
   final Uuid _uuid;

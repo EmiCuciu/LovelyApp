@@ -89,6 +89,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ github.event_name == 'push' && secrets.SUPABASE_PROD_URL || '' }}
           SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && secrets.SUPABASE_PROD_ANON_KEY || '' }}
+          UPDATE_FEED_URL: ${{ vars.UPDATE_FEED_URL || format('{0}/repos/{1}/releases/latest', github.api_url, github.repository) }}
+          UPDATE_PAGE_URL: ${{ vars.UPDATE_PAGE_URL || format('{0}/{1}/releases/latest', github.server_url, github.repository) }}
+          APP_RELEASE_VERSION: ${{ needs.notes.outputs.version }}
         run: |
           if ($env:GITHUB_EVENT_NAME -ne 'push') {
             $env:SUPABASE_URL = 'https://example.supabase.co'
@@ -103,6 +106,9 @@ jobs:
             SUPABASE_URL      = $env:SUPABASE_URL
             SUPABASE_ANON_KEY = $env:SUPABASE_ANON_KEY
             APP_ENV           = 'production'
+            UPDATE_FEED_URL   = $env:UPDATE_FEED_URL
+            UPDATE_PAGE_URL   = $env:UPDATE_PAGE_URL
+            APP_RELEASE_VERSION = $env:APP_RELEASE_VERSION
           } | ConvertTo-Json
           $path = Join-Path $env:RUNNER_TEMP 'env-production.json'
           Set-Content -Path $path -Value $config -Encoding utf8NoBOM

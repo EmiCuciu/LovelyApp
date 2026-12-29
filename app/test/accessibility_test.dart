@@ -8,6 +8,7 @@ import 'package:lovely_app/app.dart';
 import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/ui/update_notice.dart';
 import 'package:lovely_app/ui/widgets.dart';
 
 import 'test_support.dart';
@@ -29,12 +30,21 @@ const _routes = [
   '/versions',
 ];
 
+class _PendingUpdate extends UpdateNotifier {
+  @override
+  AvailableUpdate? build() => (version: '9.9.9', required: false);
+
+  @override
+  Future<void> check() async {}
+}
+
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester, {
   Size size = _tallPhone,
   String locale = 'en',
   String theme = 'light',
   double textScale = 1,
+  bool updateAvailable = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -77,6 +87,7 @@ Future<ProviderContainer> _pumpApp(
         databaseProvider.overrideWithValue(db),
         initialAppDataProvider.overrideWithValue(data),
         clockProvider.overrideWithValue(() => _today),
+        if (updateAvailable) updateProvider.overrideWith(_PendingUpdate.new),
       ],
       child: const LovelyApp(),
     ),
@@ -125,6 +136,35 @@ void main() {
 
       await _expectGuidelines(tester);
       semantics.dispose();
+    });
+  }
+
+  for (final theme in ['light', 'dark']) {
+    testWidgets('the update notice meets the guidelines in $theme', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpApp(tester, theme: theme, updateAvailable: true);
+      expect(find.byType(MaterialBanner), findsOneWidget);
+
+      await _expectGuidelines(tester);
+      semantics.dispose();
+    });
+  }
+
+  for (final locale in ['en', 'ro']) {
+    testWidgets('the update notice fits text at 200 % in $locale', (
+      tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        size: _smallPhone,
+        locale: locale,
+        textScale: 2,
+        updateAvailable: true,
+      );
+
+      expect(tester.takeException(), isNull);
     });
   }
 
