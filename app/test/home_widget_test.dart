@@ -3,15 +3,39 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovely_app/app.dart';
 import 'package:lovely_app/core/home_widget.dart';
 import 'package:lovely_app/core/notification_logic.dart';
 import 'package:lovely_app/core/privacy/app_lock.dart';
+import 'package:lovely_app/core/privacy/device_auth_gateway.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/models.dart';
 
 import 'test_support.dart';
 
 final _today = DateTime(2026, 12, 29);
+
+class _RecordingWidget implements HomeWidgetGateway {
+  final List<String> snapshots = [];
+
+  @override
+  bool get isSupportedPlatform => true;
+
+  @override
+  Future<void> publish(String snapshot) async => snapshots.add(snapshot);
+
+  Map<dynamic, dynamic> get lastDays =>
+      (jsonDecode(snapshots.last) as Map<String, dynamic>)['days'] as Map;
+}
+
+class _VerifiedOwner implements DeviceAuthGateway {
+  @override
+  bool get isSupportedPlatform => true;
+
+  @override
+  Future<DeviceAuthResult> authenticate(DeviceAuthPrompt prompt) async =>
+      DeviceAuthResult.success;
+}
 
 MemoryEntry _entry(
   String day, {
@@ -133,6 +157,48 @@ void main() {
       expect((snapshot['days'] as Map).isEmpty, hidden);
     });
   }
+
+  testWidgets('the running app hides the dates once privacy is turned on', (
+    tester,
+  ) async {
+    await mockPreferences();
+    final widget = _RecordingWidget();
+    final data = AppData.seed().copyWith(welcomeSeen: true);
+    final db = await openMemoryDatabase(seed: data);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          initialAppDataProvider.overrideWithValue(data),
+          clockProvider.overrideWithValue(() => _today),
+          homeWidgetGatewayProvider.overrideWithValue(widget),
+          deviceAuthGatewayProvider.overrideWithValue(_VerifiedOwner()),
+        ],
+        child: const LovelyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LovelyApp)),
+    );
+    final appData = container.read(appDataProvider.notifier);
+    expect(widget.lastDays, isNotEmpty);
+
+    appData.setDiscreet(true);
+    await tester.pumpAndSettle();
+    expect(widget.lastDays, isEmpty);
+
+    appData.setDiscreet(false);
+    await tester.pumpAndSettle();
+    expect(widget.lastDays, isNotEmpty);
+
+    await container.read(appLockProvider.notifier).change(
+      AppLockTimeout.oneMinute,
+      (reason: 'r', title: 't', hint: 'h', cancel: 'c'),
+    );
+    await tester.pumpAndSettle();
+    expect(widget.lastDays, isEmpty);
+  });
 
   group('PlatformHomeWidgetGateway', () {
     const channel = MethodChannel(PlatformHomeWidgetGateway.channelName);
