@@ -233,11 +233,23 @@ class SupabaseGateway {
     return await query.order('id', ascending: true).limit(limit);
   }
 
+  Future<List<Map<String, dynamic>>> dateIdeaRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) => _coupleRows(
+    'date_ideas',
+    'id, title, details, status, planned_date, created_at',
+    coupleId,
+    limit: limit,
+    afterId: afterId,
+  );
+
   Future<List<Map<String, dynamic>>> commentRows(
     String coupleId, {
     required int limit,
     String? afterId,
-  }) => _responseRows(
+  }) => _coupleRows(
     'comments',
     'id, entry_id, author_id, body, created_at',
     coupleId,
@@ -249,7 +261,7 @@ class SupabaseGateway {
     String coupleId, {
     required int limit,
     String? afterId,
-  }) => _responseRows(
+  }) => _coupleRows(
     'reactions',
     'id, entry_id, author_id, created_at',
     coupleId,
@@ -257,7 +269,7 @@ class SupabaseGateway {
     afterId: afterId,
   );
 
-  Future<List<Map<String, dynamic>>> _responseRows(
+  Future<List<Map<String, dynamic>>> _coupleRows(
     String table,
     String columns,
     String coupleId, {

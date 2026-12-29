@@ -149,6 +149,11 @@ class CalendarScreen extends ConsumerWidget {
                     todayKey,
                 entries: entries,
                 milestones: milestonesByDay[day] ?? const [],
+                hasDateIdea: data.dateIdeas.any(
+                  (idea) =>
+                      idea.plannedDate ==
+                      dayKey(DateTime(data.viewYear, data.viewMonth, day)),
+                ),
                 photoEntries: photoEntries,
                 onTap: () {
                   ref.read(appDataProvider.notifier).setSelectedDay(day);
@@ -250,6 +255,7 @@ class _DayCell extends StatelessWidget {
   final List<MemoryEntry> entries;
   final List<MemoryEntry> milestones;
   final List<MemoryEntry> photoEntries;
+  final bool hasDateIdea;
   final VoidCallback onTap;
 
   const _DayCell({
@@ -260,6 +266,7 @@ class _DayCell extends StatelessWidget {
     required this.entries,
     required this.milestones,
     required this.photoEntries,
+    required this.hasDateIdea,
     required this.onTap,
   });
 
@@ -287,6 +294,7 @@ class _DayCell extends StatelessWidget {
         l10n.calendarAnniversary,
       if (milestones.any((e) => e.id != anniversaryMilestoneId))
         l10n.calendarMilestone,
+      if (hasDateIdea) l10n.calendarDateIdea,
     ].join(', ');
 
     return FocusableTap(
@@ -330,6 +338,12 @@ class _DayCell extends StatelessWidget {
                         Icons.hourglass_top,
                         size: 10,
                         color: scheme.secondary,
+                      ),
+                    if (hasDateIdea)
+                      Icon(
+                        Icons.local_activity,
+                        size: 10,
+                        color: scheme.primary,
                       ),
                   ],
                 ),

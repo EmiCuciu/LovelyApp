@@ -43,9 +43,24 @@ class FakeRemote implements SyncRemote {
   final remoteDetails = <String, RemoteDayDetail>{};
   final remoteComments = <String, RemoteComment>{};
   final remoteReactions = <String, RemoteReaction>{};
+  final remoteDateIdeas = <String, DateIdea>{};
 
   void _storeResponse(PushMutation mutation, SyncSession session) {
     switch (mutation) {
+      case DateIdeaUpsert(isEdit: true)
+          when !remoteDateIdeas.containsKey(mutation.id):
+        return;
+      case DateIdeaUpsert():
+        remoteDateIdeas[mutation.id] = DateIdea(
+          id: mutation.id,
+          title: mutation.title,
+          details: mutation.details,
+          status: mutation.status,
+          plannedDate: mutation.plannedDate,
+          createdAt: mutation.createdAt,
+        );
+      case DateIdeaDelete():
+        remoteDateIdeas.remove(mutation.id);
       case CommentUpsert(isEdit: true)
           when !remoteComments.containsKey(mutation.id):
         return;
@@ -194,6 +209,17 @@ class FakeRemote implements SyncRemote {
       .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
       .take(limit)
       .toList();
+
+  @override
+  Future<List<DateIdea>> dateIdeas(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteDateIdeas.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
 
   @override
   Future<List<RemoteComment>> comments(

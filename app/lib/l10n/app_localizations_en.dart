@@ -1212,6 +1212,69 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dateIdeas => 'Date ideas';
+
+  @override
+  String get addDateIdea => 'Add an idea';
+
+  @override
+  String get editDateIdea => 'Edit idea';
+
+  @override
+  String get ideaTitle => 'Idea';
+
+  @override
+  String get ideaDetails => 'Details (optional)';
+
+  @override
+  String get noDateIdeas =>
+      'No ideas yet. Add a restaurant, film, trip or activity.';
+
+  @override
+  String get pickRandomIdea => 'Pick at random';
+
+  @override
+  String get randomIdeaTitle => 'How about this?';
+
+  @override
+  String get pickAnother => 'Pick another';
+
+  @override
+  String get planIdea => 'Plan it';
+
+  @override
+  String get changeIdeaDate => 'Change date';
+
+  @override
+  String get removePlan => 'Remove from calendar';
+
+  @override
+  String get markIdeaDone => 'Mark as done';
+
+  @override
+  String get markIdeaNotDone => 'Mark as not done';
+
+  @override
+  String get ideaDone => 'Done';
+
+  @override
+  String get deleteIdea => 'Delete idea';
+
+  @override
+  String get deleteIdeaConfirm => 'Delete this idea?';
+
+  @override
+  String get plannedIdeas => 'Planned date ideas';
+
+  @override
+  String get calendarDateIdea => 'Date idea';
+
+  @override
+  String plannedFor(String date) {
+    return 'Planned for $date';
+  }
+
+  @override
   String get leftSpace => 'You left the space.';
 
   @override

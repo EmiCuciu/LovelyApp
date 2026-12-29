@@ -349,6 +349,36 @@
         "type": "string"
       }
     },
+    "dateIdeas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "details", "status", "plannedDate", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": ["idea", "done"]
+          },
+          "plannedDate": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "comments": {
       "type": "array",
       "items": {

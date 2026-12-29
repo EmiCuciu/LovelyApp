@@ -256,6 +256,20 @@ class Reactions extends Table {
   Set<Column> get primaryKey => {entryId, authorId};
 }
 
+/// Mirrors `public.date_ideas`. A removed idea is deleted, not tombstoned.
+@DataClassName('DateIdeaRow')
+class DateIdeas extends Table with SyncColumns {
+  TextColumn get title => text()();
+
+  TextColumn get details => text()();
+
+  TextColumn get status => text()();
+
+  TextColumn get plannedDate => text().nullable()();
+
+  BoolColumn get wasPushed => boolean().withDefault(const Constant(false))();
+}
+
 /// Mirrors `public.sync_operations` (APP_DESIGN.md §12).
 ///
 /// The queue row is its own sync state, so it does not carry the [SyncColumns]

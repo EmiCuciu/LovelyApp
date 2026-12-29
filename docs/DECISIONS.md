@@ -328,3 +328,13 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Sync:** `push_comment` and `set_reaction` from the outbox, sent after their memory. Each pull lists all of them, so removals need no tombstone; revisit if the list grows large. An edit of an already sent comment only updates it, so a deletion wins over an older edit. Concurrent edits are last write wins.
 - **Memories that never upload** (demo, kept on device, restored for this device only): their comments and hearts stay on the device too, and are not sent later if the memory is.
 - **Export:** `data.json` and `journal.md` include them, and restore adds them back under the same add-only rules.
+
+## 2026-12-29 — Date ideas jar (issue #55)
+
+- **Fields:** as in APP_DESIGN.md §12: title (up to 120 code points), details (up to 1000), status `idea` or `done`, and an optional planned date. No category.
+- **Ownership:** shared like milestones: either partner edits, plans and deletes. No author is stored, so ideas stay with the partner after account deletion.
+- **History and visibility:** `0027_date_ideas.sql` hides earlier ideas from a new or returning partner, also after the stayer edits them.
+- **Calendar:** a planned idea shows on its day and as a calendar marker. No reminder.
+- **Random pick:** only ideas that are neither done nor planned.
+- **Deleting:** permanent, without trash. An edit of an already sent idea only updates it, so a deletion wins over an older edit. Concurrent edits are last write wins for the whole idea.
+- **Ideas that never upload** (kept on device, restored for this device only) stay there; deleting one the server already holds is still sent.

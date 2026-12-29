@@ -60,6 +60,7 @@ String buildExportData(AppData data, {String? exportedBy}) {
       for (final perspective in data.perspectives) perspective.toJson(),
     ],
     'openedCapsules': data.openedCapsules.where(entryIds.contains).toList(),
+    'dateIdeas': [for (final idea in data.dateIdeas) idea.toJson()],
     'comments': [
       for (final comment in data.comments)
         if (entryIds.contains(comment.entryId)) comment.toJson(),
@@ -261,6 +262,27 @@ String buildJournal(AppData data) {
       );
       buffer.writeln();
       buffer.writeln(p.body);
+      buffer.writeln();
+    }
+  }
+
+  if (data.dateIdeas.isNotEmpty) {
+    buffer
+      ..writeln('## Date ideas')
+      ..writeln();
+    for (final idea in data.dateIdeas) {
+      buffer
+        ..writeln('### ${idea.title}')
+        ..writeln()
+        ..writeln('- Status: ${idea.status.name}');
+      if (idea.plannedDate != null) {
+        buffer.writeln('- Planned: ${idea.plannedDate}');
+      }
+      if (idea.details.isNotEmpty) {
+        buffer
+          ..writeln()
+          ..writeln(idea.details);
+      }
       buffer.writeln();
     }
   }

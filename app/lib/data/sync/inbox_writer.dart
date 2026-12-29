@@ -6,6 +6,7 @@ import '../local/converters.dart';
 import '../local/database.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/date_ideas_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
@@ -369,6 +370,56 @@ class InboxWriter {
             continue;
           }
           await _entries.detachOrRemoveMedia(row);
+          changed = true;
+        }
+        return changed;
+      });
+
+  Future<bool> applyDateIdeas(List<DateIdea> ideas) =>
+      _db.transaction(() async {
+        final queued = await _queued(DateIdeasRepository.entityType);
+        final rows = {
+          for (final row in await _db.select(_db.dateIdeas).get()) row.id: row,
+        };
+        var changed = false;
+        for (final remote in ideas) {
+          final existing = rows[remote.id];
+          if (queued.contains(remote.id) ||
+              existing?.syncState == SyncStates.local ||
+              (existing != null &&
+                  existing.title == remote.title &&
+                  existing.details == remote.details &&
+                  existing.status == remote.status.name &&
+                  existing.plannedDate == remote.plannedDate)) {
+            continue;
+          }
+          await _db
+              .into(_db.dateIdeas)
+              .insertOnConflictUpdate(
+                DateIdeasCompanion.insert(
+                  id: remote.id,
+                  createdAt: remote.createdAt,
+                  updatedAt: _clock().toUtc(),
+                  syncState: const Value(SyncStates.synced),
+                  title: remote.title,
+                  details: remote.details,
+                  status: remote.status.name,
+                  plannedDate: Value(remote.plannedDate),
+                  wasPushed: const Value(true),
+                ),
+              );
+          changed = true;
+        }
+        final listed = {for (final remote in ideas) remote.id};
+        for (final row in rows.values) {
+          if (row.syncState != SyncStates.synced ||
+              listed.contains(row.id) ||
+              queued.contains(row.id)) {
+            continue;
+          }
+          await (_db.delete(
+            _db.dateIdeas,
+          )..where((t) => t.id.equals(row.id))).go();
           changed = true;
         }
         return changed;

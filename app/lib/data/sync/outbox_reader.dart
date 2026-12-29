@@ -9,6 +9,7 @@ import '../local/database.dart';
 import '../media/media_library.dart';
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/date_ideas_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
@@ -22,6 +23,7 @@ bool isMediaUploaded(MediaAttachmentRow photo) =>
     (photo.localBase64 == null && photo.remoteUrl != null);
 
 const pushedEntityTypes = {
+  DateIdeasRepository.entityType,
   ResponsesRepository.commentEntityType,
   ResponsesRepository.reactionEntityType,
   EntriesRepository.mediaEntityType,
@@ -36,6 +38,7 @@ const pushedEntityTypes = {
 };
 
 const contentEntityTypes = {
+  DateIdeasRepository.entityType,
   ResponsesRepository.commentEntityType,
   ResponsesRepository.reactionEntityType,
   EntriesRepository.mediaEntityType,
@@ -118,6 +121,7 @@ class OutboxReader {
               operation,
               DayField.location,
             ),
+            DateIdeasRepository.entityType => _dateIdea(operation),
             ResponsesRepository.commentEntityType => _comment(
               operation,
               session,
@@ -406,6 +410,29 @@ class OutboxReader {
           EntriesRepository.perspectiveEntityType,
           id,
         ),
+      ),
+    );
+  }
+
+  Future<OutboxTask> _dateIdea(SyncOperation operation) async {
+    final id = operation.entityId;
+    if (operation.operation == 'delete') {
+      return OutboxTask(mutation: DateIdeaDelete(id));
+    }
+    final row = await (_db.select(
+      _db.dateIdeas,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return const OutboxTask();
+    return OutboxTask(
+      syncState: SyncStates.synced,
+      mutation: DateIdeaUpsert(
+        id,
+        title: row.title,
+        details: row.details,
+        status: DateIdeaStatus.values.byName(row.status),
+        plannedDate: row.plannedDate,
+        createdAt: row.createdAt,
+        isEdit: row.wasPushed,
       ),
     );
   }

@@ -57,6 +57,7 @@ class RestoreArchive {
   List<Profile> profiles = const [];
   List<String> openedCapsules = const [];
   List<Comment> comments = const [];
+  List<DateIdea> dateIdeas = const [];
   List<Reaction> reactions = const [];
   Map<String, String> covers = const {};
   Map<DayField, Map<String, String>> details = const {};
@@ -178,6 +179,10 @@ class RestoreArchive {
         Profile.fromJson(_object(item)),
     ];
     openedCapsules = [for (final id in json['openedCapsules'] as List) _id(id)];
+    dateIdeas = [
+      for (final item in json['dateIdeas'] as List? ?? const [])
+        _dateIdea(item),
+    ];
     comments = [
       for (final item in json['comments'] as List? ?? const []) _comment(item),
     ];
@@ -255,6 +260,19 @@ class RestoreArchive {
       if (id != null && !Uuid.isValidUUID(fromString: id)) throw _invalid;
     }
     return MemoryEntry.fromJson(json);
+  }
+
+  static DateIdea _dateIdea(Object? value) {
+    final json = _object(value);
+    _optionalDay(json['plannedDate']);
+    final idea = DateIdea.fromJson(json);
+    if (!Uuid.isValidUUID(fromString: idea.id) ||
+        idea.title.trim().isEmpty ||
+        idea.title.runes.length > maxDateIdeaTitleLength ||
+        idea.details.runes.length > maxDateIdeaDetailsLength) {
+      throw _invalid;
+    }
+    return idea;
   }
 
   static Comment _comment(Object? value) {

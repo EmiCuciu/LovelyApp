@@ -916,7 +916,7 @@ void main() {
           .customSelect('PRAGMA user_version;')
           .getSingle()
           .then((row) => row.read<int>('user_version')),
-      9,
+      10,
     );
   });
 
@@ -993,6 +993,21 @@ void main() {
     expect(await entries.all(), isEmpty);
   });
 
+  test('a version 9 database gains date ideas', () async {
+    final temp = Directory.systemTemp.createTempSync('lovely-drift-v9');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final file = File('${temp.path}${Platform.pathSeparator}lovely.sqlite');
+    final current = AppDatabase(NativeDatabase(file));
+    await current.customStatement('DROP TABLE date_ideas');
+    await current.customStatement('PRAGMA user_version = 9');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    expect(await db.select(db.dateIdeas).get(), isEmpty);
+  });
+
   test('a version 8 database gains comments and hearts', () async {
     final temp = Directory.systemTemp.createTempSync('lovely-drift-v8');
     addTearDown(() => temp.deleteSync(recursive: true));
@@ -1000,6 +1015,7 @@ void main() {
     final current = AppDatabase(NativeDatabase(file));
     await current.customStatement('DROP TABLE comments');
     await current.customStatement('DROP TABLE reactions');
+    await current.customStatement('DROP TABLE date_ideas');
     await current.customStatement('PRAGMA user_version = 8');
     await current.close();
 

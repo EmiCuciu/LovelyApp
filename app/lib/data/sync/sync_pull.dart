@@ -1,5 +1,6 @@
 import '../../core/app_error.dart';
 import '../local/database.dart';
+import '../models.dart';
 import '../repositories/sync_remote.dart';
 import 'inbox_writer.dart';
 import 'sync_config.dart';
@@ -119,6 +120,18 @@ class SyncPull {
       if (page.isEmpty) break;
       media.addAll(page);
     }
+    final dateIdeas = <DateIdea>[];
+    while (true) {
+      final page = await _bounded(
+        _remote.dateIdeas(
+          session,
+          dateIdeas.isEmpty ? null : dateIdeas.last.id,
+          config.pullPageSize,
+        ),
+      );
+      if (page.isEmpty) break;
+      dateIdeas.addAll(page);
+    }
     final comments = <RemoteComment>[];
     while (true) {
       final page = await _bounded(
@@ -145,6 +158,7 @@ class SyncPull {
     }
     await _requireMembership(session);
     changed = await _inbox.applyMedia(media, session) || changed;
+    changed = await _inbox.applyDateIdeas(dateIdeas) || changed;
     changed = await _inbox.applyComments(comments, session) || changed;
     changed = await _inbox.applyReactions(reactions, session) || changed;
 

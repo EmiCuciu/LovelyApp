@@ -2240,6 +2240,126 @@ abstract class AppLocalizations {
   /// **'Hearts from {names}'**
   String heartsFrom(String names);
 
+  /// No description provided for @dateIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Date ideas'**
+  String get dateIdeas;
+
+  /// No description provided for @addDateIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an idea'**
+  String get addDateIdea;
+
+  /// No description provided for @editDateIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit idea'**
+  String get editDateIdea;
+
+  /// No description provided for @ideaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get ideaTitle;
+
+  /// No description provided for @ideaDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get ideaDetails;
+
+  /// No description provided for @noDateIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'No ideas yet. Add a restaurant, film, trip or activity.'**
+  String get noDateIdeas;
+
+  /// No description provided for @pickRandomIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at random'**
+  String get pickRandomIdea;
+
+  /// No description provided for @randomIdeaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How about this?'**
+  String get randomIdeaTitle;
+
+  /// No description provided for @pickAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another'**
+  String get pickAnother;
+
+  /// No description provided for @planIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan it'**
+  String get planIdea;
+
+  /// No description provided for @changeIdeaDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change date'**
+  String get changeIdeaDate;
+
+  /// No description provided for @removePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from calendar'**
+  String get removePlan;
+
+  /// No description provided for @markIdeaDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as done'**
+  String get markIdeaDone;
+
+  /// No description provided for @markIdeaNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not done'**
+  String get markIdeaNotDone;
+
+  /// No description provided for @ideaDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ideaDone;
+
+  /// No description provided for @deleteIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete idea'**
+  String get deleteIdea;
+
+  /// No description provided for @deleteIdeaConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this idea?'**
+  String get deleteIdeaConfirm;
+
+  /// No description provided for @plannedIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned date ideas'**
+  String get plannedIdeas;
+
+  /// No description provided for @calendarDateIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Date idea'**
+  String get calendarDateIdea;
+
+  /// No description provided for @plannedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned for {date}'**
+  String plannedFor(String date);
+
   /// No description provided for @leftSpace.
   ///
   /// In en, this message translates to:

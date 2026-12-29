@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../models.dart';
 import '../repositories/couple_profile_repository.dart';
+import '../repositories/date_ideas_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
@@ -35,6 +36,7 @@ Future<AppData?> loadAppData(AppDatabase db) async {
     openedCapsules: opened,
     comments: await responses.comments(),
     reactions: await responses.reactions(),
+    dateIdeas: await DateIdeasRepository(db).all(),
     anniversaryDate: await CoupleProfileRepository(db).anniversaryDate(),
     coupleTimezone: await CoupleProfileRepository(db).timezone(),
     coupleName: await CoupleProfileRepository(db).name(),
@@ -74,6 +76,7 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
     await db.delete(db.openedCapsules).go();
     await db.delete(db.comments).go();
     await db.delete(db.reactions).go();
+    await db.delete(db.dateIdeas).go();
     await db.delete(db.syncCursors).go();
     await db.delete(db.syncRevisions).go();
     await db.delete(db.textVersions).go();
@@ -127,6 +130,10 @@ Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {
         reacted: true,
         now: stamp,
       );
+    }
+    final dateIdeas = DateIdeasRepository(db);
+    for (final idea in data.dateIdeas) {
+      await dateIdeas.save(idea, now: stamp);
     }
     await settings.save(data.settings, now: stamp);
   });

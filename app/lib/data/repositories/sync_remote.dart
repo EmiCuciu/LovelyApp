@@ -228,6 +228,29 @@ class ReactionSet extends PushMutation {
   final bool reacted;
 }
 
+class DateIdeaUpsert extends PushMutation {
+  const DateIdeaUpsert(
+    super.id, {
+    required this.title,
+    required this.details,
+    required this.status,
+    required this.plannedDate,
+    required this.createdAt,
+    this.isEdit = false,
+  });
+
+  final String title;
+  final String details;
+  final DateIdeaStatus status;
+  final String? plannedDate;
+  final DateTime createdAt;
+  final bool isEdit;
+}
+
+class DateIdeaDelete extends PushMutation {
+  const DateIdeaDelete(super.id);
+}
+
 class RemoteComment {
   const RemoteComment({
     required this.id,
@@ -473,6 +496,12 @@ abstract class SyncRemote {
   );
 
   Future<List<RemoteMedia>> media(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  );
+
+  Future<List<DateIdea>> dateIdeas(
     SyncSession session,
     String? afterId,
     int limit,

@@ -390,6 +390,66 @@ enum DayField { mood, location }
 
 const maxLocationLength = 80;
 const maxCommentLength = 500;
+const maxDateIdeaTitleLength = 120;
+const maxDateIdeaDetailsLength = 1000;
+
+enum DateIdeaStatus { idea, done }
+
+class DateIdea {
+  final String id;
+  final String title;
+  final String details;
+  final DateIdeaStatus status;
+  final String? plannedDate;
+  final DateTime createdAt;
+
+  const DateIdea({
+    required this.id,
+    required this.title,
+    this.details = '',
+    this.status = DateIdeaStatus.idea,
+    this.plannedDate,
+    required this.createdAt,
+  });
+
+  bool get isDone => status == DateIdeaStatus.done;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'details': details,
+    'status': status.name,
+    'plannedDate': plannedDate,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory DateIdea.fromJson(Map<String, dynamic> json) => DateIdea(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    details: json['details'] as String,
+    status: DateIdeaStatus.values.byName(json['status'] as String),
+    plannedDate: json['plannedDate'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
+
+  DateIdea copyWith({
+    String? title,
+    String? details,
+    DateIdeaStatus? status,
+    Object? plannedDate = _unsetPlannedDate,
+  }) => DateIdea(
+    id: id,
+    title: title ?? this.title,
+    details: details ?? this.details,
+    status: status ?? this.status,
+    plannedDate: identical(plannedDate, _unsetPlannedDate)
+        ? this.plannedDate
+        : plannedDate as String?,
+    createdAt: createdAt,
+  );
+}
+
+const _unsetPlannedDate = Object();
 
 class Comment {
   final String id;
@@ -467,6 +527,7 @@ class AppData {
   final Map<String, String> locations;
   final List<Comment> comments;
   final List<Reaction> reactions;
+  final List<DateIdea> dateIdeas;
 
   const AppData({
     this.entries = const [],
@@ -490,6 +551,7 @@ class AppData {
     this.locations = const {},
     this.comments = const [],
     this.reactions = const [],
+    this.dateIdeas = const [],
   });
 
   MemoryEntry? get anniversaryMilestone {
@@ -590,6 +652,7 @@ class AppData {
     List<MemoryEntry>? entries,
     List<Comment>? comments,
     List<Reaction>? reactions,
+    List<DateIdea>? dateIdeas,
     List<Perspective>? perspectives,
     List<Profile>? profiles,
     List<String>? openedCapsules,
@@ -612,6 +675,7 @@ class AppData {
     entries: entries ?? this.entries,
     comments: comments ?? this.comments,
     reactions: reactions ?? this.reactions,
+    dateIdeas: dateIdeas ?? this.dateIdeas,
     perspectives: perspectives ?? this.perspectives,
     profiles: profiles ?? this.profiles,
     openedCapsules: openedCapsules ?? this.openedCapsules,

@@ -32,6 +32,7 @@ const _partnerId = '77777777-7777-4777-8777-777777777777';
 const _day = '2026-12-20';
 const _myCommentId = '88888888-8888-4888-8888-888888888888';
 const _theirCommentId = '99999999-9999-4999-8999-999999999999';
+const _ideaId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 final _jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 1, 2, 3]);
 final _inline = base64Encode(_jpeg);
@@ -100,6 +101,15 @@ AppData _source() => AppData(
     ),
   ],
   reactions: const [Reaction(entryId: _entryId, authorId: _partnerId)],
+  dateIdeas: [
+    DateIdea(
+      id: _ideaId,
+      title: 'Picnic',
+      details: 'By the lake',
+      plannedDate: _day,
+      createdAt: _created,
+    ),
+  ],
   covers: {_day: mediaRef(_photoId)},
   moods: const {_day: 'calm'},
   locations: const {_day: 'Sinaia'},
@@ -188,6 +198,18 @@ void main() {
     );
   });
 
+  test('a date idea is limited in code points', () {
+    final json = _json();
+    final idea = (json['dateIdeas'] as List).single as Map;
+
+    idea['title'] = '\u{1F600}' * maxDateIdeaTitleLength;
+    idea['details'] = '\u{1F600}' * maxDateIdeaDetailsLength;
+    expect(_parse(_export(json)).dateIdeas, hasLength(1));
+
+    idea['title'] = '\u{1F600}' * (maxDateIdeaTitleLength + 1);
+    expect(() => _parse(_export(json)), _fails(RestoreFailure.invalid));
+  });
+
   test('a comment is limited in code points', () {
     final json = _json();
     final comment = (json['comments'] as List).first as Map;
@@ -204,7 +226,7 @@ void main() {
 
     final summary = await _restore(db);
 
-    expect(summary, (added: 5, skipped: 0, missingPhotos: 0));
+    expect(summary, (added: 6, skipped: 0, missingPhotos: 0));
     final data = (await loadAppData(db))!;
     final mine = data.entries.firstWhere((e) => e.id == _entryId);
     expect(mine.photos, [mediaRef(_photoId), _inline]);
@@ -220,6 +242,8 @@ void main() {
       {'My comment': localProfileId, 'Their comment': localPartnerProfileId},
     );
     expect(data.reactions.single.authorId, localPartnerProfileId);
+    expect(data.dateIdeas.single.title, 'Picnic');
+    expect(data.dateIdeas.single.plannedDate, _day);
     final queued = await _queued(db);
     expect(queued, isNot(contains(_myCommentId)));
     expect(queued, isNot(contains(_theirCommentId)));
@@ -538,7 +562,7 @@ void main() {
       await tester.tap(find.text('I made it'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Restored: 5.'), findsOneWidget);
+      expect(find.textContaining('Restored: 6.'), findsOneWidget);
       expect((await loadAppData(db))!.entries, hasLength(3));
     });
 
