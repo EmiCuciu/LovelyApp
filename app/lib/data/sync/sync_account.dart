@@ -7,6 +7,7 @@ const accountBindingId = 'account';
 const _recoveryId = 'recovery';
 const _confirmedId = 'confirmed';
 const _deletionId = 'deletion';
+const _pairingId = 'pairing';
 
 /// Binds the local database to the first account that signs in on it, so
 /// another account can neither upload this content nor remove it. Queued
@@ -89,26 +90,33 @@ class SyncAccount {
 
   Future<String?> userId() async => (await _binding())?.userId;
 
-  Future<bool> isConfirmed(String coupleId) async {
-    final row = await (_db.select(
-      _db.syncAccounts,
-    )..where((t) => t.id.equals(_confirmedId))).getSingleOrNull();
-    return row?.coupleId == coupleId;
+  Future<bool> isConfirmed(String coupleId, {String? pairing}) async {
+    if ((await _marker(_confirmedId))?.coupleId != coupleId) return false;
+    return pairing == null || (await _marker(_pairingId))?.coupleId == pairing;
   }
 
-  Future<void> confirm(SyncSession session) => _db
-      .into(_db.syncAccounts)
-      .insertOnConflictUpdate(
-        SyncAccountsCompanion.insert(
-          id: _confirmedId,
-          userId: session.userId,
-          coupleId: Value(session.coupleId),
-        ),
-      );
+  Future<void> confirm(SyncSession session) => _db.transaction(() async {
+    await _mark(_confirmedId, session.userId, session.coupleId);
+    await _mark(_pairingId, session.userId, session.pairing);
+  });
 
   Future<void> unconfirm() => (_db.delete(
     _db.syncAccounts,
-  )..where((t) => t.id.equals(_confirmedId))).go();
+  )..where((t) => t.id.isIn([_confirmedId, _pairingId]))).go();
+
+  Future<void> _mark(String id, String userId, String? value) => _db
+      .into(_db.syncAccounts)
+      .insertOnConflictUpdate(
+        SyncAccountsCompanion.insert(
+          id: id,
+          userId: userId,
+          coupleId: Value(value),
+        ),
+      );
+
+  Future<SyncAccountRow?> _marker(String id) => (_db.select(
+    _db.syncAccounts,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<SyncAccountRow?> _binding() => (_db.select(
     _db.syncAccounts,

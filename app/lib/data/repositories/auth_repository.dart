@@ -24,6 +24,9 @@ abstract class AuthRepository {
 
   Future<String?> activeCoupleId(String userId);
 
+  /// Identifies the current partner and when they joined, or null while alone.
+  Future<String?> pairing(String userId, String coupleId);
+
   Future<bool> signUp({
     required String email,
     required String password,

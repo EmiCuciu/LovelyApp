@@ -132,8 +132,18 @@ class AuthController extends Notifier<AuthStatus> {
       ).discard(CoupleProfileRepository.entityType);
     }
     await _account.claim(SyncSession(userId: user.id, coupleId: coupleId));
-    final couple = await _linkOf(coupleId);
+    final couple = await _linkOf(coupleId, asGuest ? await pairing() : null);
     if (ref.mounted) state = state.copyWith(couple: couple);
+  }
+
+  Future<String?> pairing() async {
+    final userId = state.user?.id;
+    final coupleId = await _account.coupleId();
+    if (userId == null || coupleId == null) return null;
+    return ref
+        .read(authRepositoryProvider)!
+        .pairing(userId, coupleId)
+        .timeout(ref.read(authConfigProvider).requestTimeout);
   }
 
   Future<void> leaveCouple() async {
@@ -172,11 +182,8 @@ class AuthController extends Notifier<AuthStatus> {
 
   Future<void> refreshCouple() async {
     final userId = state.user?.id;
-    if (userId == null) return;
-    if (state.couple == CoupleLink.member ||
-        state.couple == CoupleLink.pending) {
-      await _lookUpCouple(userId);
-    }
+    if (userId == null || await _account.coupleId() == null) return;
+    await _lookUpCouple(userId);
   }
 
   Future<void> deleteAccount(String password) => _serial(() async {
@@ -266,12 +273,16 @@ class AuthController extends Notifier<AuthStatus> {
       if (alsoDiscard != null) await queue.discard(alsoDiscard);
       await ProfilesRepository(database).retirePartners(keptProfileId);
       await CoupleProfileRepository(database).forgetDetails();
+      await _account.unconfirm();
       await _account.forgetCouple();
     });
     await appData.reload();
   }
 
-  Future<void> confirmCouple({required bool uploadLocal}) async {
+  Future<void> confirmCouple({
+    required bool uploadLocal,
+    String? pairing,
+  }) async {
     final user = state.user;
     final coupleId = await _account.coupleId();
     if (user == null || coupleId == null) {
@@ -285,15 +296,17 @@ class AuthController extends Notifier<AuthStatus> {
         await queue.keepOnDevice(contentEntityTypes);
         await queue.discard(CoupleProfileRepository.entityType);
       }
-      await _account.confirm(SyncSession(userId: user.id, coupleId: coupleId));
+      await _account.confirm(
+        SyncSession(userId: user.id, coupleId: coupleId, pairing: pairing),
+      );
     });
     if (!ref.mounted) return;
     state = state.copyWith(couple: CoupleLink.member);
     unawaited(ref.read(syncEngineProvider)?.pull());
   }
 
-  Future<CoupleLink> _linkOf(String coupleId) async =>
-      await _account.isConfirmed(coupleId)
+  Future<CoupleLink> _linkOf(String coupleId, [String? pairing]) async =>
+      await _account.isConfirmed(coupleId, pairing: pairing)
       ? CoupleLink.member
       : CoupleLink.pending;
 
@@ -372,12 +385,16 @@ class AuthController extends Notifier<AuthStatus> {
           .activeCoupleId(userId)
           .timeout(ref.read(authConfigProvider).requestTimeout);
       if (!ref.mounted || state.user?.id != userId) return;
+      String? partner;
       if (coupleId == null) {
         if (await _account.coupleId() != null) await _forgetSpace(userId);
       } else {
         await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
       }
-      couple = coupleId == null ? CoupleLink.none : await _linkOf(coupleId);
+      if (coupleId != null) partner = await pairing();
+      couple = coupleId == null
+          ? CoupleLink.none
+          : await _linkOf(coupleId, partner);
     } catch (error) {
       debugPrint('Lovely: couple lookup failed: ${error.runtimeType}');
       if (!ref.mounted) return;

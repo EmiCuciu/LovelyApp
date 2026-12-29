@@ -1,3 +1,4 @@
+import '../../core/app_error.dart';
 import '../local/database.dart';
 import '../repositories/sync_remote.dart';
 import 'inbox_writer.dart';
@@ -75,6 +76,7 @@ class SyncPull {
       if (page.isEmpty) break;
       visible.addAll(page);
     }
+    await _requireMembership(session);
     final missing = [
       ...await _inbox.missing(visible, session),
       ...await _inbox.unreadSealedCapsules(session),
@@ -117,6 +119,7 @@ class SyncPull {
       if (page.isEmpty) break;
       media.addAll(page);
     }
+    await _requireMembership(session);
     changed = await _inbox.applyMedia(media, session) || changed;
 
     String? afterCover;
@@ -142,6 +145,13 @@ class SyncPull {
     final next = _earlier(newest, heldBack)?.stamp;
     if (next != null) await _inbox.saveCursor(session, next);
     return changed;
+  }
+
+  Future<void> _requireMembership(SyncSession session) async {
+    final current = await _bounded(_remote.session());
+    if (current?.coupleId != session.coupleId) {
+      throw const AppException(AppErrorCode.notAMember);
+    }
   }
 
   Future<T> _bounded<T>(Future<T> request) =>

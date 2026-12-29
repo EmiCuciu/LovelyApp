@@ -61,6 +61,10 @@ class SupabaseAuthRepository implements AuthRepository {
       guardSupabase(() => _gateway.activeCoupleId(userId));
 
   @override
+  Future<String?> pairing(String userId, String coupleId) =>
+      guardSupabase(() => _gateway.pairing(userId, coupleId));
+
+  @override
   Future<bool> signUp({
     required String email,
     required String password,

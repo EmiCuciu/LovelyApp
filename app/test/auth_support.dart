@@ -39,6 +39,11 @@ class FakeAuthRepository implements AuthRepository {
     return coupleId;
   }
 
+  String? pairingKey;
+
+  @override
+  Future<String?> pairing(String userId, String coupleId) async => pairingKey;
+
   @override
   Future<bool> signUp({
     required String email,

@@ -30,18 +30,25 @@ SupabaseClient _client(String key) => SupabaseClient(
 
 /// One app install: its own local database, session and sync engine.
 class _Device {
-  _Device(this.userId, this.couples, this.db, this.engine, this.connectivity)
-    : entries = EntriesRepository(db);
+  _Device(
+    this.userId,
+    this.couples,
+    this.remote,
+    this.db,
+    this.engine,
+    this.connectivity,
+  ) : entries = EntriesRepository(db);
 
   final String userId;
   final SupabaseCoupleRepository couples;
+  final SupabaseSyncRemote remote;
   final AppDatabase db;
   final SyncEngine engine;
   final FakeConnectivity connectivity;
   final EntriesRepository entries;
 
-  Future<void> join(String coupleId) =>
-      SyncAccount(db).confirm(SyncSession(userId: userId, coupleId: coupleId));
+  Future<void> join() async =>
+      SyncAccount(db).confirm((await remote.session())!);
 
   Future<void> sync() async {
     await engine.pull();
@@ -142,15 +149,17 @@ void main() {
     final gateway = SupabaseGateway(client);
     final db = await openMemoryDatabase();
     final connectivity = FakeConnectivity();
+    final remote = SupabaseSyncRemote(gateway);
     final engine = SyncEngine(
       database: db,
-      remote: SupabaseSyncRemote(gateway),
+      remote: remote,
       connectivity: connectivity,
     );
     addTearDown(engine.dispose);
     return _Device(
       signedIn.user!.id,
       SupabaseCoupleRepository(gateway),
+      remote,
       db,
       engine,
       connectivity,
@@ -162,8 +171,8 @@ void main() {
     final b = await device(await account('b'));
     final coupleId = await a.couples.createCouple(timezone: 'Europe/Bucharest');
     await b.couples.acceptInvite(await a.couples.createInvite(coupleId));
-    await a.join(coupleId);
-    await b.join(coupleId);
+    await a.join();
+    await b.join();
     return (a, b, coupleId);
   }
 
@@ -199,7 +208,7 @@ void main() {
   test('concurrent edits on two devices keep both texts', () async {
     final (phone, _, coupleId) = await couple();
     final laptop = await device('a');
-    await laptop.join(coupleId);
+    await laptop.join();
     final edited = newId();
     final trashed = newId();
     await phone.write(edited, 'start');
@@ -256,7 +265,6 @@ void main() {
     final a = await device(await account('a'));
     final b = await device(await account('b'));
     final coupleId = await a.couples.createCouple(timezone: 'Europe/Bucharest');
-    await a.join(coupleId);
     final code = await a.couples.createInvite(coupleId);
     a.connectivity.online = false;
     final written = newId();
@@ -283,7 +291,8 @@ void main() {
     );
 
     await b.couples.acceptInvite(await a.couples.createInvite(coupleId));
-    await b.join(coupleId);
+    await b.join();
+    await a.join();
     a.connectivity.online = true;
     await a.sync();
     await b.sync();

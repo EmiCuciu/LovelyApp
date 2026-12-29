@@ -60,10 +60,26 @@ security definer
 set search_path = public
 as $$
 begin
+  perform 1 from public.couples where id = p_couple_id for update;
   if not public.is_couple_member(p_couple_id) then
     raise exception 'not_a_member' using errcode = '42501';
   end if;
-  perform 1 from public.couples where id = p_couple_id for update;
+end;
+$$;
+
+create or replace function public.leave_couple(p_couple_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public.lock_own_couple(p_couple_id);
+  update public.memberships
+  set status = 'left'
+  where couple_id = p_couple_id
+    and user_id = (select auth.uid())
+    and status = 'active';
 end;
 $$;
 
@@ -101,6 +117,8 @@ begin
   if not found then
     raise exception 'replacement_pending' using errcode = '23505';
   end if;
+
+  update public.couples set updated_at = now() where id = p_couple_id;
 end;
 $$;
 
@@ -113,6 +131,7 @@ as $$
 begin
   perform public.lock_own_couple(p_couple_id);
   delete from public.partner_replacements where couple_id = p_couple_id;
+  update public.couples set updated_at = now() where id = p_couple_id;
 end;
 $$;
 
@@ -176,3 +195,107 @@ revoke all on function public.confirm_partner_replacement(uuid) from anon, publi
 grant execute on function public.request_partner_replacement(uuid) to authenticated;
 grant execute on function public.cancel_partner_replacement(uuid) to authenticated;
 grant execute on function public.confirm_partner_replacement(uuid) to authenticated;
+
+alter table public.couples
+  add column name_at timestamptz,
+  add column anniversary_at timestamptz;
+
+alter table public.couples disable trigger user;
+
+update public.couples
+set name_at = case when name is not null then created_at end,
+    anniversary_at = case when anniversary_date is not null then created_at end;
+
+alter table public.couples enable trigger user;
+
+revoke select on public.couples from anon, authenticated;
+grant select (id, timezone, created_at, updated_at) on public.couples to authenticated;
+revoke update on public.couples from anon, authenticated;
+grant update (name, anniversary_date, timezone) on public.couples to authenticated;
+
+create or replace function public.stamp_couple_name_at()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hidden boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    new.name_at := case when new.name is not null then clock_timestamp() end;
+    return new;
+  end if;
+
+  if (select auth.uid()) is not null then
+    v_hidden := old.name is not null
+      and not public.in_member_history(old.id, old.name_at);
+  end if;
+
+  if v_hidden and new.name is null then
+    new.name := old.name;
+  elsif v_hidden or new.name is distinct from old.name then
+    new.name_at := clock_timestamp();
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.stamp_couple_name_at() from anon, public;
+
+create trigger couples_name_at
+  before insert or update of name on public.couples
+  for each row execute function public.stamp_couple_name_at();
+
+create or replace function public.stamp_couple_anniversary_at()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hidden boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    new.anniversary_at := case when new.anniversary_date is not null then clock_timestamp() end;
+    return new;
+  end if;
+
+  if (select auth.uid()) is not null then
+    v_hidden := old.anniversary_date is not null
+      and not public.in_member_history(old.id, old.anniversary_at);
+  end if;
+
+  if v_hidden and new.anniversary_date is null then
+    new.anniversary_date := old.anniversary_date;
+  elsif v_hidden or new.anniversary_date is distinct from old.anniversary_date then
+    new.anniversary_at := clock_timestamp();
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.stamp_couple_anniversary_at() from anon, public;
+
+create trigger couples_anniversary_at
+  before insert or update of anniversary_date on public.couples
+  for each row execute function public.stamp_couple_anniversary_at();
+
+create or replace function public.couple_details(p_couple_id uuid)
+returns table (name text, anniversary_date date, timezone text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    case when public.in_member_history(c.id, c.name_at) then c.name end,
+    case when public.in_member_history(c.id, c.anniversary_at)
+      then c.anniversary_date end,
+    c.timezone
+  from public.couples c
+  where c.id = p_couple_id and public.is_couple_member(c.id);
+$$;
+
+revoke all on function public.couple_details(uuid) from anon, public;
+grant execute on function public.couple_details(uuid) to authenticated;

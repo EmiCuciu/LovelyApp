@@ -2,7 +2,7 @@ create extension if not exists pgtap;
 
 begin;
 
-select plan(26);
+select plan(35);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 select id::uuid, id || '@example.test', 'authenticated', 'authenticated', '{}', '{}', now(), now()
@@ -45,6 +45,11 @@ create function pg_temp.bodies() returns text language sql as $f$
   select coalesce(string_agg(body, ',' order by body), '') from public.entry_bodies;
 $f$;
 
+create function pg_temp.details() returns text language sql as $f$
+  select coalesce(name, '-') || '|' || coalesce(anniversary_date::text, '-')
+  from public.couple_details(pg_temp.couple());
+$f$;
+
 create function pg_temp.invite() returns void language sql as $f$
   select set_config('test.code', public.create_invite(pg_temp.couple()), true);
 $f$;
@@ -52,6 +57,7 @@ $f$;
 select pg_temp.act_as('a');
 set local role authenticated;
 select set_config('test.couple', public.create_couple('Ours')::text, true);
+update public.couples set anniversary_date = '2020-02-02';
 select throws_ok(
   $$ select public.request_partner_replacement(pg_temp.couple()) $$,
   'P0002', 'no_partner', 'nobody to replace while alone'
@@ -183,11 +189,43 @@ select is(pg_temp.bodies(), '', 'new partner sees nothing from before joining');
 select is(
   (select count(*)::int from public.memory_entries), 0, 'not even entry metadata'
 );
+select is(pg_temp.details(), '-|-', 'new partner sees no earlier name or anniversary');
+select throws_ok(
+  $$ select name from public.couples $$, '42501', null, 'the columns are not selectable'
+);
+update public.couples set name = null, anniversary_date = null, timezone = 'Europe/Paris';
+reset role;
+select is(
+  (select name || '|' || anniversary_date from public.couples where id = pg_temp.couple()),
+  'Ours|2020-02-02', 'a newcomer cannot erase details they cannot see'
+);
+select pg_temp.act_as('a');
+set local role authenticated;
+select is(pg_temp.details(), 'Ours|2020-02-02', 'the member who stayed keeps them');
+reset role;
+select pg_temp.act_as('c');
+set local role authenticated;
+update public.couples set timezone = 'Europe/Bucharest';
+select is(pg_temp.details(), '-|-', 'writing another field reveals nothing');
+select throws_ok(
+  $$ update public.couples set name_at = now() $$,
+  '42501', null, 'the visibility times cannot be written'
+);
+update public.couples set name = 'Ours';
+select is(pg_temp.details(), 'Ours|-', 'a detail is visible once set again');
 
 select public.request_partner_replacement(pg_temp.couple());
+reset role;
+update public.couples set updated_at = updated_at where id = pg_temp.couple();
+select pg_temp.act_as('c');
+set local role authenticated;
 select public.leave_couple(pg_temp.couple());
 
 reset role;
+select isnt(
+  (select xmax::text from public.couples where id = pg_temp.couple()),
+  '0', 'leaving locks the space'
+);
 select is(
   (select count(*)::int from public.partner_replacements), 0, 'leaving drops the open request'
 );
@@ -203,6 +241,7 @@ select lives_ok(
   'a replaced partner can come back with a new invite'
 );
 select is(pg_temp.bodies(), '', 'and sees nothing from before, their own included');
+select is(pg_temp.details(), '-|-', 'nor the earlier name and anniversary');
 select is(
   (select count(*)::int from public.partner_replacements), 0, 'no request follows them back'
 );

@@ -13,6 +13,7 @@ import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
 import '../data/remote/supabase_couple_repository.dart';
 import '../data/repositories/couple_repository.dart';
+import '../data/sync/sync_providers.dart';
 
 typedef PartnerSpace = ({
   String coupleId,
@@ -32,6 +33,13 @@ final partnerSpaceProvider = FutureProvider.autoDispose<PartnerSpace?>((
       (couple != CoupleLink.member && couple != CoupleLink.pending)) {
     return null;
   }
+  ref.watch(pullCountProvider);
+  final reconnects = ref.watch(connectivityMonitorProvider).changes.listen((
+    online,
+  ) {
+    if (online) ref.invalidateSelf();
+  });
+  ref.onDispose(reconnects.cancel);
   final coupleId = await auth.activeCoupleId(userId);
   if (coupleId == null) return null;
   final repository = ref.watch(coupleRepositoryProvider);
@@ -248,7 +256,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 }
 
 class PartnerRemovalNotice extends ConsumerStatefulWidget {
-  const PartnerRemovalNotice({super.key});
+  const PartnerRemovalNotice({super.key, required this.child});
+
+  final Widget child;
 
   @override
   ConsumerState<PartnerRemovalNotice> createState() =>
@@ -282,29 +292,45 @@ class _PartnerRemovalNoticeState extends ConsumerState<PartnerRemovalNotice>
     final space = ref.watch(partnerSpaceProvider).value;
     final userId = ref.watch(authControllerProvider.select((s) => s.user?.id));
     final replacement = space?.replacement;
-    if (space == null ||
-        replacement == null ||
-        replacement.requestedBy == userId) {
-      return const SizedBox.shrink();
-    }
-    return MaterialBanner(
-      backgroundColor: Theme.of(context).colorScheme.errorContainer,
-      content: Semantics(
-        liveRegion: true,
-        child: Text(
-          l10n.partnerRemovalWarning(_moment(replacement.readyAt, l10n)),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => _run(
-            context,
-            ref,
-            () => ref
-                .read(coupleRepositoryProvider)
-                .cancelReplacement(space.coupleId),
+    final warned =
+        space != null &&
+        replacement != null &&
+        replacement.requestedBy != userId;
+    return Column(
+      children: [
+        if (warned)
+          SafeArea(
+            bottom: false,
+            child: MaterialBanner(
+              backgroundColor: Theme.of(context).colorScheme.errorContainer,
+              content: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.partnerRemovalWarning(
+                    _moment(replacement.readyAt, l10n),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => _run(
+                    context,
+                    ref,
+                    () => ref
+                        .read(coupleRepositoryProvider)
+                        .cancelReplacement(space.coupleId),
+                  ),
+                  child: Text(l10n.partnerRemovalKeep),
+                ),
+              ],
+            ),
           ),
-          child: Text(l10n.partnerRemovalKeep),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: warned,
+            child: widget.child,
+          ),
         ),
       ],
     );

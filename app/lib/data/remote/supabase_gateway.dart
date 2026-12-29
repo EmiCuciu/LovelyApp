@@ -239,11 +239,25 @@ class SupabaseGateway {
       .from('profiles')
       .select('id, display_name, locale, avatar_path, deleted_at');
 
-  Future<Map<String, dynamic>?> coupleRow(String coupleId) => _client
-      .from('couples')
-      .select('name, anniversary_date, timezone')
-      .eq('id', coupleId)
-      .maybeSingle();
+  Future<Map<String, dynamic>?> coupleRow(String coupleId) async {
+    final rows = await _client.rpc(
+      'couple_details',
+      params: {'p_couple_id': coupleId},
+    );
+    return (rows as List).cast<Map<String, dynamic>>().firstOrNull;
+  }
+
+  Future<String?> pairing(String userId, String coupleId) async {
+    final partner = await _client
+        .from('memberships')
+        .select('user_id, joined_at')
+        .eq('couple_id', coupleId)
+        .eq('status', 'active')
+        .neq('user_id', userId)
+        .maybeSingle();
+    if (partner == null) return null;
+    return '${partner['user_id']}@${partner['joined_at']}';
+  }
 
   Stream<void> coupleChanges(String coupleId) {
     RealtimeChannel? channel;

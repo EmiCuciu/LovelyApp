@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovely_app/app.dart';
@@ -13,6 +16,7 @@ import 'package:lovely_app/data/repositories/couple_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
+import 'package:lovely_app/data/sync/sync_providers.dart';
 import 'package:lovely_app/l10n/app_localizations_en.dart';
 
 import 'auth_support.dart';
@@ -36,6 +40,7 @@ class _FakeCouples implements CoupleRepository {
   String? partner = 'B';
   PartnerReplacement? open;
   AppErrorCode? failure;
+  bool unreadable = false;
 
   void _record(String call) {
     if (failure case final code?) throw AppException(code);
@@ -46,7 +51,12 @@ class _FakeCouples implements CoupleRepository {
   Future<String?> partnerName(String coupleId) async => partner;
 
   @override
-  Future<PartnerReplacement?> replacement(String coupleId) async => open;
+  Future<PartnerReplacement?> replacement(String coupleId) async {
+    if (unreadable) {
+      throw const AppException(AppErrorCode.backendUnreachable);
+    }
+    return open;
+  }
 
   @override
   Future<void> requestReplacement(String coupleId) async {
@@ -73,8 +83,9 @@ class _FakeCouples implements CoupleRepository {
 
 Future<(ProviderContainer, AppDatabase, FakeAuthRepository)> _pump(
   WidgetTester tester,
-  _FakeCouples couples,
-) async {
+  _FakeCouples couples, {
+  List<Override> overrides = const [],
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(500, 4000);
   addTearDown(tester.view.reset);
@@ -92,6 +103,7 @@ Future<(ProviderContainer, AppDatabase, FakeAuthRepository)> _pump(
         clockProvider.overrideWithValue(() => _now),
         authRepositoryProvider.overrideWithValue(auth),
         coupleRepositoryProvider.overrideWithValue(couples),
+        ...overrides,
       ],
       child: const LovelyApp(),
     ),
@@ -193,6 +205,144 @@ void main() {
 
     expect(couples.calls, ['cancel']);
     expect(find.text(_l10n.partnerRemovalKeep), findsNothing);
+  });
+
+  testWidgets('a warning that failed to load appears after a reconnect', (
+    tester,
+  ) async {
+    final couples = _FakeCouples()
+      ..unreadable = true
+      ..open = _requestBy('other', const Duration(days: 3));
+    final connectivity = FakeConnectivity();
+    await _pump(
+      tester,
+      couples,
+      overrides: [connectivityMonitorProvider.overrideWithValue(connectivity)],
+    );
+    expect(find.text(_l10n.partnerRemovalKeep), findsNothing);
+
+    couples.unreadable = false;
+    connectivity.set(true);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_l10n.partnerRemovalKeep), findsOneWidget);
+  });
+
+  testWidgets('a pull reloads the warning and keeps it through a failure', (
+    tester,
+  ) async {
+    final couples = _FakeCouples();
+    final (container, _, _) = await _pump(tester, couples);
+    couples.open = _requestBy('other', const Duration(days: 3));
+
+    container.read(pullCountProvider.notifier).increment();
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.partnerRemovalKeep), findsOneWidget);
+
+    couples.unreadable = true;
+    container.read(pullCountProvider.notifier).increment();
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.partnerRemovalKeep), findsOneWidget);
+  });
+
+  testWidgets('the warning sits above the page instead of covering it', (
+    tester,
+  ) async {
+    final couples = _FakeCouples()
+      ..open = _requestBy('other', const Duration(days: 3));
+    await _pump(tester, couples);
+
+    final banner = tester.getRect(find.byType(MaterialBanner));
+    final header = tester.getRect(find.text(_l10n.settingsTitle).first);
+
+    expect(header.top, greaterThanOrEqualTo(banner.bottom));
+  });
+
+  testWidgets('a new partner has to be confirmed again on this device', (
+    tester,
+  ) async {
+    final (container, db, auth) = await _pump(tester, _FakeCouples());
+    await SyncAccount(db).confirm(
+      const SyncSession(
+        userId: testUserId,
+        coupleId: testCoupleId,
+        pairing: 'b@monday',
+      ),
+    );
+    auth.pairingKey = 'b@monday';
+    await container.read(authControllerProvider.notifier).refreshCouple();
+    expect(container.read(authControllerProvider).couple, CoupleLink.member);
+
+    auth.pairingKey = 'c@friday';
+    await container.read(authControllerProvider.notifier).refreshCouple();
+    await tester.pumpAndSettle();
+
+    expect(container.read(authControllerProvider).couple, CoupleLink.pending);
+  });
+
+  test('a removal seen by the running engine keeps partner photos', () async {
+    const entry = 'eeeeeeee-0000-4000-8000-000000000001';
+    const photo = 'ffffffff-0000-4000-8000-000000000001';
+    const partner = '22222222-2222-4222-8222-222222222222';
+    final db = await openMemoryDatabase();
+    await confirmPairing(db);
+    final remote = FakeRemote();
+    remote.rows[entry] = RemoteEntry(
+      id: entry,
+      authorId: partner,
+      localDate: '2026-06-01',
+      createdAt: _now,
+      updatedAt: _now,
+      body: 'from B',
+    );
+    remote.remoteMedia[photo] = RemoteMedia(
+      id: photo,
+      entryId: entry,
+      ownerId: partner,
+      storagePath: 'b/display.jpg',
+      thumbPath: 'b/thumb.jpg',
+      createdAt: _now,
+    );
+    remote.objects['b/thumb.jpg'] = Uint8List.fromList([1, 2, 3]);
+    final auth = FakeAuthRepository(currentUser: testUser)
+      ..coupleId = testCoupleId;
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(AppData.seed()),
+        authRepositoryProvider.overrideWithValue(auth),
+        syncRemoteProvider.overrideWithValue(remote),
+        connectivityMonitorProvider.overrideWithValue(FakeConnectivity()),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    Future<int> cached() async => (await db.select(db.mediaBlobs).get()).length;
+    container.listen(authControllerProvider, (_, _) {});
+    await eventually(
+      () => container.read(authControllerProvider).couple == CoupleLink.member,
+    );
+    final engine = container.read(syncEngineProvider)!;
+    await engine.start();
+    await eventually(() async => await cached() == 1);
+
+    auth.coupleId = null;
+    remote
+      ..currentSession = null
+      ..signedInWithoutSpace = true;
+    remote.realtime.add(null);
+    await eventually(
+      () => container.read(authControllerProvider).couple == CoupleLink.none,
+    );
+    await engine.settled();
+
+    expect(await cached(), 1);
+    expect(
+      keptOnDeviceIds(await SyncQueueRepository(db).pending()),
+      containsAll([entry, photo]),
+    );
   });
 
   testWidgets('a removed partner keeps their content on the device only', (

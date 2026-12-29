@@ -10,6 +10,7 @@ import '../ui/calendar_screen.dart';
 import '../ui/dates_screen.dart';
 import '../ui/day_screen.dart';
 import '../ui/main_shell.dart';
+import '../ui/partner_recovery.dart';
 import '../ui/memories_screen.dart';
 import '../ui/settings_screen.dart';
 import '../ui/text_versions_screen.dart';
@@ -68,7 +69,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       ShellRoute(
-        builder: (context, state, child) => MainShell(child: child),
+        builder: (context, state, child) =>
+            PartnerRemovalNotice(child: MainShell(child: child)),
         routes: [
           GoRoute(
             path: '/',
