@@ -1186,6 +1186,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use this only if the previous account was deleted or you no longer want it on this device. Its memories stay on this device and are never uploaded to another account. Anything it had not synced yet stays only here.';
 
   @override
+  String get addComment => 'Comment';
+
+  @override
+  String get writeComment => 'Write a comment';
+
+  @override
+  String get editComment => 'Edit comment';
+
+  @override
+  String get deleteComment => 'Delete comment';
+
+  @override
+  String get deleteCommentConfirm => 'Delete this comment?';
+
+  @override
+  String get addHeart => 'Add a heart';
+
+  @override
+  String get removeHeart => 'Remove your heart';
+
+  @override
+  String heartsFrom(String names) {
+    return 'Hearts from $names';
+  }
+
+  @override
   String get leftSpace => 'You left the space.';
 
   @override

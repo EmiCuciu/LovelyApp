@@ -233,6 +233,42 @@ class SupabaseGateway {
     return await query.order('id', ascending: true).limit(limit);
   }
 
+  Future<List<Map<String, dynamic>>> commentRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) => _responseRows(
+    'comments',
+    'id, entry_id, author_id, body, created_at',
+    coupleId,
+    limit: limit,
+    afterId: afterId,
+  );
+
+  Future<List<Map<String, dynamic>>> reactionRows(
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) => _responseRows(
+    'reactions',
+    'id, entry_id, author_id, created_at',
+    coupleId,
+    limit: limit,
+    afterId: afterId,
+  );
+
+  Future<List<Map<String, dynamic>>> _responseRows(
+    String table,
+    String columns,
+    String coupleId, {
+    required int limit,
+    String? afterId,
+  }) async {
+    var query = _client.from(table).select(columns).eq('couple_id', coupleId);
+    if (afterId != null) query = query.gt('id', afterId);
+    return await query.order('id', ascending: true).limit(limit);
+  }
+
   static const mediaBucket = 'memories';
 
   Future<List<Map<String, dynamic>>> profileRows() => _client

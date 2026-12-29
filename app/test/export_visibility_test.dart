@@ -130,6 +130,20 @@ void main() {
       profiles: const [Profile(id: localProfileId)],
       anniversaryDate: '2024-05-01',
       openedCapsules: const ['their-shared', 'hidden-capsule'],
+      comments: [
+        for (final entryId in const ['their-shared', 'hidden-capsule'])
+          Comment(
+            id: 'note on $entryId',
+            entryId: entryId,
+            authorId: localProfileId,
+            body: 'body',
+            createdAt: DateTime.utc(2026, 12, 12),
+          ),
+      ],
+      reactions: const [
+        Reaction(entryId: 'their-shared', authorId: localProfileId),
+        Reaction(entryId: 'hidden-capsule', authorId: localProfileId),
+      ],
       covers: const {'2026-12-02': 'media:hidden-photo'},
     );
     final schema = jsonDecode(

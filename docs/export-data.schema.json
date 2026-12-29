@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Lovely export data.json",
-  "description": "Schema version 1. A photo reference media:<id> in entries[].photos is the file media/<day>/<entryId>-<id>.<ext> in the ZIP. comments and reactions stay empty until the app has them.",
+  "description": "Schema version 1. A photo reference media:<id> in entries[].photos is the file media/<day>/<entryId>-<id>.<ext> in the ZIP.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -351,11 +351,43 @@
     },
     "comments": {
       "type": "array",
-      "maxItems": 0
+      "items": {
+        "type": "object",
+        "required": ["id", "entryId", "authorId", "body", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      }
     },
     "reactions": {
       "type": "array",
-      "maxItems": 0
+      "items": {
+        "type": "object",
+        "required": ["entryId", "authorId"],
+        "properties": {
+          "entryId": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          }
+        }
+      }
     },
     "photoDescriptions": {
       "type": "object",

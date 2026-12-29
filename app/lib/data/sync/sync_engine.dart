@@ -14,6 +14,7 @@ import '../repositories/couple_profile_repository.dart';
 import '../repositories/day_pages_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/profiles_repository.dart';
+import '../repositories/responses_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/storage_usage_repository.dart';
 import '../repositories/sync_queue_repository.dart';
@@ -291,6 +292,8 @@ class SyncEngine {
 
   int _pushRank(List<SyncOperation> group) => switch (group.first.entityType) {
     EntriesRepository.mediaEntityType => 1,
+    ResponsesRepository.commentEntityType => 1,
+    ResponsesRepository.reactionEntityType => 1,
     DayPagesRepository.coverEntityType => 2,
     _ => 0,
   };
@@ -398,7 +401,8 @@ class SyncEngine {
     }
     final latest = operations.last;
     if (task.mutation != null &&
-        DayPagesRepository.entityTypes.contains(latest.entityType)) {
+        (DayPagesRepository.entityTypes.contains(latest.entityType) ||
+            latest.entityType == ResponsesRepository.reactionEntityType)) {
       await _outbox.discardKept(latest.entityType, latest.entityId);
     }
     await _versions.setRevision(
@@ -412,6 +416,11 @@ class SyncEngine {
       revisions.title,
     );
     final mutation = task.mutation;
+    if (mutation is CommentUpsert) {
+      await (_db.update(_db.comments)
+            ..where((t) => t.id.equals(latest.entityId)))
+          .write(const CommentsCompanion(wasPushed: Value(true)));
+    }
     if (mutation is MediaUpsert && mutation.files != null) {
       await (_db.update(
         _db.mediaAttachments,
@@ -495,6 +504,17 @@ class SyncEngine {
         await (_db.update(_db.milestones)..where((t) => t.id.equals(id))).write(
           MilestonesCompanion(syncState: value),
         );
+      case ResponsesRepository.commentEntityType:
+        await (_db.update(_db.comments)..where((t) => t.id.equals(id))).write(
+          CommentsCompanion(syncState: value),
+        );
+      case ResponsesRepository.reactionEntityType:
+        await (_db.update(_db.reactions)..where(
+              (t) =>
+                  t.entryId.equals(id) &
+                  t.syncState.equals(SyncStates.local).not(),
+            ))
+            .write(ReactionsCompanion(syncState: value));
       case CoupleProfileRepository.entityType:
         await (_db.update(_db.couples)..where((t) => t.id.equals(id))).write(
           CouplesCompanion(syncState: value),

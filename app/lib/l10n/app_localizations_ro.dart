@@ -1199,6 +1199,32 @@ class AppLocalizationsRo extends AppLocalizations {
       'Folosește doar dacă contul anterior a fost șters sau nu îl mai vrei pe acest dispozitiv. Amintirile lui rămân pe dispozitiv și nu sunt încărcate niciodată în alt cont. Ce nu s-a sincronizat rămâne doar aici.';
 
   @override
+  String get addComment => 'Comentează';
+
+  @override
+  String get writeComment => 'Scrie un comentariu';
+
+  @override
+  String get editComment => 'Editează comentariul';
+
+  @override
+  String get deleteComment => 'Șterge comentariul';
+
+  @override
+  String get deleteCommentConfirm => 'Ștergi acest comentariu?';
+
+  @override
+  String get addHeart => 'Adaugă o inimă';
+
+  @override
+  String get removeHeart => 'Retrage inima ta';
+
+  @override
+  String heartsFrom(String names) {
+    return 'Inimi de la $names';
+  }
+
+  @override
   String get leftSpace => 'Ai părăsit spațiul.';
 
   @override

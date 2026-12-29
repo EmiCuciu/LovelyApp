@@ -56,6 +56,8 @@ class RestoreArchive {
   List<Perspective> perspectives = const [];
   List<Profile> profiles = const [];
   List<String> openedCapsules = const [];
+  List<Comment> comments = const [];
+  List<Reaction> reactions = const [];
   Map<String, String> covers = const {};
   Map<DayField, Map<String, String>> details = const {};
   Map<String, String> descriptions = const {};
@@ -176,6 +178,13 @@ class RestoreArchive {
         Profile.fromJson(_object(item)),
     ];
     openedCapsules = [for (final id in json['openedCapsules'] as List) _id(id)];
+    comments = [
+      for (final item in json['comments'] as List? ?? const []) _comment(item),
+    ];
+    reactions = [
+      for (final item in json['reactions'] as List? ?? const [])
+        _reaction(item),
+    ];
     covers = {
       for (final item in json['days'] as List)
         if (_object(item)['cover'] case final String cover)
@@ -246,6 +255,26 @@ class RestoreArchive {
       if (id != null && !Uuid.isValidUUID(fromString: id)) throw _invalid;
     }
     return MemoryEntry.fromJson(json);
+  }
+
+  static Comment _comment(Object? value) {
+    final json = _object(value);
+    _id(json['authorId']);
+    _id(json['entryId']);
+    final comment = Comment.fromJson(json);
+    if (_id(comment.id).isEmpty ||
+        comment.body.trim().isEmpty ||
+        comment.body.runes.length > maxCommentLength) {
+      throw _invalid;
+    }
+    return comment;
+  }
+
+  static Reaction _reaction(Object? value) {
+    final json = _object(value);
+    _id(json['authorId']);
+    _id(json['entryId']);
+    return Reaction.fromJson(json);
   }
 
   static Perspective _perspective(Object? value) {

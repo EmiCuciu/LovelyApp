@@ -389,6 +389,61 @@ enum Mood { happy, calm, loved, excited, tired, sad }
 enum DayField { mood, location }
 
 const maxLocationLength = 80;
+const maxCommentLength = 500;
+
+class Comment {
+  final String id;
+  final String entryId;
+  final String authorId;
+  final String body;
+  final DateTime createdAt;
+
+  const Comment({
+    required this.id,
+    required this.entryId,
+    required this.authorId,
+    required this.body,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'entryId': entryId,
+    'authorId': authorId,
+    'body': body,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory Comment.fromJson(Map<String, dynamic> json) => Comment(
+    id: json['id'] as String,
+    entryId: json['entryId'] as String,
+    authorId: json['authorId'] as String,
+    body: json['body'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
+
+  Comment copyWith({String? authorId, String? body}) => Comment(
+    id: id,
+    entryId: entryId,
+    authorId: authorId ?? this.authorId,
+    body: body ?? this.body,
+    createdAt: createdAt,
+  );
+}
+
+class Reaction {
+  final String entryId;
+  final String authorId;
+
+  const Reaction({required this.entryId, required this.authorId});
+
+  Map<String, dynamic> toJson() => {'entryId': entryId, 'authorId': authorId};
+
+  factory Reaction.fromJson(Map<String, dynamic> json) => Reaction(
+    entryId: json['entryId'] as String,
+    authorId: json['authorId'] as String,
+  );
+}
 
 class AppData {
   final List<MemoryEntry> entries;
@@ -410,6 +465,8 @@ class AppData {
   final Map<String, String> covers;
   final Map<String, String> moods;
   final Map<String, String> locations;
+  final List<Comment> comments;
+  final List<Reaction> reactions;
 
   const AppData({
     this.entries = const [],
@@ -431,6 +488,8 @@ class AppData {
     this.covers = const {},
     this.moods = const {},
     this.locations = const {},
+    this.comments = const [],
+    this.reactions = const [],
   });
 
   MemoryEntry? get anniversaryMilestone {
@@ -529,6 +588,8 @@ class AppData {
 
   AppData copyWith({
     List<MemoryEntry>? entries,
+    List<Comment>? comments,
+    List<Reaction>? reactions,
     List<Perspective>? perspectives,
     List<Profile>? profiles,
     List<String>? openedCapsules,
@@ -549,6 +610,8 @@ class AppData {
     Map<String, String>? locations,
   }) => AppData(
     entries: entries ?? this.entries,
+    comments: comments ?? this.comments,
+    reactions: reactions ?? this.reactions,
     perspectives: perspectives ?? this.perspectives,
     profiles: profiles ?? this.profiles,
     openedCapsules: openedCapsules ?? this.openedCapsules,

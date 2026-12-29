@@ -228,6 +228,34 @@ class Perspectives extends Table with SyncColumns {
   ];
 }
 
+/// Mirrors `public.comments`. A removed comment is deleted, not tombstoned.
+@DataClassName('CommentRow')
+class Comments extends Table with SyncColumns {
+  TextColumn get entryId => text()();
+
+  TextColumn get authorId => text()();
+
+  TextColumn get body => text()();
+
+  BoolColumn get wasPushed => boolean().withDefault(const Constant(false))();
+}
+
+/// Mirrors `public.reactions`; the only reaction is a heart.
+@DataClassName('ReactionRow')
+class Reactions extends Table {
+  TextColumn get entryId => text()();
+
+  TextColumn get authorId => text()();
+
+  IntColumn get createdAt => integer().map(const UtcDateTimeConverter())();
+
+  TextColumn get syncState =>
+      text().withDefault(const Constant(SyncStates.local))();
+
+  @override
+  Set<Column> get primaryKey => {entryId, authorId};
+}
+
 /// Mirrors `public.sync_operations` (APP_DESIGN.md §12).
 ///
 /// The queue row is its own sync state, so it does not carry the [SyncColumns]

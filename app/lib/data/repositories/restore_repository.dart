@@ -15,6 +15,7 @@ import 'couple_profile_repository.dart';
 import 'day_pages_repository.dart';
 import 'entries_repository.dart';
 import 'profiles_repository.dart';
+import 'responses_repository.dart';
 import 'sync_queue_repository.dart';
 
 final _seed = AppData.seed();
@@ -33,6 +34,7 @@ class RestoreRepository {
       _entries = EntriesRepository(_db),
       _days = DayPagesRepository(_db),
       _profiles = ProfilesRepository(_db),
+      _responses = ResponsesRepository(_db),
       _couple = CoupleProfileRepository(_db),
       _queue = SyncQueueRepository(_db);
 
@@ -41,6 +43,7 @@ class RestoreRepository {
   final EntriesRepository _entries;
   final DayPagesRepository _days;
   final ProfilesRepository _profiles;
+  final ResponsesRepository _responses;
   final CoupleProfileRepository _couple;
   final SyncQueueRepository _queue;
 
@@ -81,6 +84,7 @@ class RestoreRepository {
     }
     await _markLocal(run);
     await _restoreCovers(run, own: true);
+    await _restoreResponses(run);
     for (final id in archive.openedCapsules) {
       await _entries.markCapsuleOpened(id, now: run.now);
     }
@@ -177,7 +181,12 @@ class RestoreRepository {
     MemoryEntry source,
   ) async {
     final seed = _seed.entries.where((e) => e.id == source.id).firstOrNull;
-    if (seed == null || row == null || row.wasPushed) return false;
+    if (seed == null ||
+        row == null ||
+        row.wasPushed ||
+        await _responses.hasResponses(source.id)) {
+      return false;
+    }
     final stored = (await _entries.byIds([source.id])).single;
     return _sameContent(stored, seed) && !_sameContent(source, seed);
   }
@@ -336,6 +345,45 @@ class RestoreRepository {
     await (_db.update(_db.mediaAttachments)
           ..where((t) => t.id.isIn(run.localOnly)))
         .write(const MediaAttachmentsCompanion(syncState: local));
+  }
+
+  Future<void> _restoreResponses(_Run run) async {
+    final entryIds = {
+      for (final row in await _db.select(_db.memoryEntries).get()) row.id,
+    };
+    bool wanted(String entryId, String authorId) =>
+        entryIds.contains(entryId) && !run.leftToServer(authorId);
+
+    final present = {for (final c in await _responses.comments()) c.id};
+    for (final comment in run.archive.comments) {
+      if (!wanted(comment.entryId, comment.authorId) ||
+          present.contains(comment.id)) {
+        continue;
+      }
+      await _responses.saveComment(
+        comment.copyWith(authorId: run.authorOf(comment.authorId)),
+        now: run.now,
+        queue: run.isOwn(comment.authorId),
+      );
+    }
+    final hearts = {
+      for (final r in await _responses.reactions())
+        (r.entryId, run.isOwn(r.authorId)),
+    };
+    for (final reaction in run.archive.reactions) {
+      final own = run.isOwn(reaction.authorId);
+      if (!wanted(reaction.entryId, reaction.authorId) ||
+          !hearts.add((reaction.entryId, own))) {
+        continue;
+      }
+      await _responses.setReaction(
+        reaction.entryId,
+        run.authorOf(reaction.authorId),
+        reacted: true,
+        now: run.now,
+        queue: own,
+      );
+    }
   }
 
   Future<void> _restoreCovers(_Run run, {required bool own}) async {

@@ -5,19 +5,26 @@ import '../local/database.dart';
 import '../models.dart';
 import '../sync/sync_account.dart';
 import 'day_pages_repository.dart';
+import 'responses_repository.dart';
 
 const keptOnDeviceFailure = 'kept_on_device';
 
 Set<String> keptOnDeviceIds(Iterable<SyncOperation> operations) => {
   for (final operation in operations)
-    if (operation.failure == keptOnDeviceFailure) operation.entityId,
+    if (operation.failure == keptOnDeviceFailure &&
+        operation.entityType != ResponsesRepository.reactionEntityType)
+      operation.entityId,
 };
+
+bool _isKeptAlone(String entityType) =>
+    entityType == ResponsesRepository.reactionEntityType ||
+    DayPagesRepository.entityTypes.contains(entityType);
 
 List<SyncOperation> sendableOperations(List<SyncOperation> operations) {
   final keptOnDevice = keptOnDeviceIds(operations);
   return [
     for (final operation in operations)
-      if (DayPagesRepository.entityTypes.contains(operation.entityType)
+      if (_isKeptAlone(operation.entityType)
           ? operation.failure != keptOnDeviceFailure
           : !keptOnDevice.contains(operation.entityId))
         operation,
@@ -157,6 +164,8 @@ class SyncQueueRepository {
           'milestone': 'SELECT id FROM milestones',
           'perspective': 'SELECT id FROM perspectives',
           'media_attachment': 'SELECT id FROM media_attachments',
+          'comment': 'SELECT id FROM comments',
+          'reaction': 'SELECT entry_id AS id FROM reactions',
           'day_cover':
               'SELECT local_date AS id FROM day_pages '
               'WHERE cover_media_id IS NOT NULL',

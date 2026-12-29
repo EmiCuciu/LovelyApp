@@ -8,6 +8,7 @@ import '../core/memory_access.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import 'add_sheet.dart';
+import 'entry_responses.dart';
 import 'photo_viewer.dart';
 import 'sync_state_label.dart';
 import 'widgets.dart';
@@ -183,6 +184,8 @@ class DayDetail extends ConsumerWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   SyncStateLabel.entry(entry.id),
+                  if (readable(entry))
+                    EntryResponses(entry: entry, authorName: profileLabel),
                   const SizedBox(height: 10),
                 ],
             ],
@@ -262,7 +265,7 @@ class DayDetail extends ConsumerWidget {
         ),
         for (final capsule in capsules) ...[
           const SizedBox(height: 16),
-          _CapsuleCard(capsule: capsule),
+          _CapsuleCard(capsule: capsule, authorName: profileLabel),
         ],
         if (capsules.isEmpty) ...[
           const SizedBox(height: 16),
@@ -667,7 +670,9 @@ class _PerspectiveDialogState extends State<_PerspectiveDialog> {
 class _CapsuleCard extends ConsumerWidget {
   final MemoryEntry capsule;
 
-  const _CapsuleCard({required this.capsule});
+  final String Function(String authorId) authorName;
+
+  const _CapsuleCard({required this.capsule, required this.authorName});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -698,6 +703,7 @@ class _CapsuleCard extends ConsumerWidget {
             ],
             const SizedBox(height: 8),
             Text(l10n.capsuleRevealed, style: textTheme.bodySmall),
+            EntryResponses(entry: capsule, authorName: authorName),
           ] else ...[
             Text(
               revealDate == null

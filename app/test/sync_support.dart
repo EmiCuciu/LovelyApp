@@ -41,6 +41,39 @@ class FakeRemote implements SyncRemote {
   final remoteCovers = <String, RemoteDayCover>{};
   final cursors = <RemoteCursor?>[];
   final remoteDetails = <String, RemoteDayDetail>{};
+  final remoteComments = <String, RemoteComment>{};
+  final remoteReactions = <String, RemoteReaction>{};
+
+  void _storeResponse(PushMutation mutation, SyncSession session) {
+    switch (mutation) {
+      case CommentUpsert(isEdit: true)
+          when !remoteComments.containsKey(mutation.id):
+        return;
+      case CommentUpsert():
+        remoteComments[mutation.id] = RemoteComment(
+          id: mutation.id,
+          entryId: mutation.entryId,
+          authorId: session.userId,
+          body: mutation.body,
+          createdAt: mutation.createdAt,
+        );
+      case CommentDelete():
+        remoteComments.remove(mutation.id);
+      case ReactionSet():
+        final id = '${mutation.id}/${session.userId}';
+        if (!mutation.reacted) {
+          remoteReactions.remove(id);
+          return;
+        }
+        remoteReactions[id] = RemoteReaction(
+          id: id,
+          entryId: mutation.id,
+          authorId: session.userId,
+          createdAt: DateTime.utc(2026, 12, 20),
+        );
+      default:
+    }
+  }
 
   void _storeCover(PushMutation mutation) {
     if (mutation is! DayCoverUpsert) return;
@@ -163,6 +196,28 @@ class FakeRemote implements SyncRemote {
       .toList();
 
   @override
+  Future<List<RemoteComment>> comments(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteComments.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
+
+  @override
+  Future<List<RemoteReaction>> reactions(
+    SyncSession session,
+    String? afterId,
+    int limit,
+  ) async =>
+      (remoteReactions.values.toList()..sort((a, b) => a.id.compareTo(b.id)))
+          .where((row) => afterId == null || row.id.compareTo(afterId) > 0)
+          .take(limit)
+          .toList();
+
+  @override
   Future<List<RemoteDayCover>> dayCovers(
     SyncSession session,
     String? afterId,
@@ -220,6 +275,7 @@ class FakeRemote implements SyncRemote {
       server[mutation.id] = mutation;
       _storeMedia(mutation, session);
       _storeCover(mutation);
+      _storeResponse(mutation, session);
       await after?.call(mutation);
     } finally {
       active--;

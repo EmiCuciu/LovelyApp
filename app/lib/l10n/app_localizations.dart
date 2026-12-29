@@ -2192,6 +2192,54 @@ abstract class AppLocalizations {
   /// **'Use this only if the previous account was deleted or you no longer want it on this device. Its memories stay on this device and are never uploaded to another account. Anything it had not synced yet stays only here.'**
   String get forgetAccountWarning;
 
+  /// No description provided for @addComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get addComment;
+
+  /// No description provided for @writeComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment'**
+  String get writeComment;
+
+  /// No description provided for @editComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment'**
+  String get editComment;
+
+  /// No description provided for @deleteComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get deleteComment;
+
+  /// No description provided for @deleteCommentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this comment?'**
+  String get deleteCommentConfirm;
+
+  /// No description provided for @addHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a heart'**
+  String get addHeart;
+
+  /// No description provided for @removeHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your heart'**
+  String get removeHeart;
+
+  /// No description provided for @heartsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearts from {names}'**
+  String heartsFrom(String names);
+
   /// No description provided for @leftSpace.
   ///
   /// In en, this message translates to:
