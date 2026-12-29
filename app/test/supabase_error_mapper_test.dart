@@ -207,6 +207,23 @@ void main() {
     });
   });
 
+  test('maps the code a function answers with', () {
+    AppErrorCode code(int status, Object? details) => mapSupabaseError(
+      FunctionException(status: status, details: details),
+    ).code;
+
+    expect(
+      code(403, {'code': 'invalid_credentials'}),
+      AppErrorCode.invalidCredentials,
+    );
+    expect(
+      code(429, {'code': 'over_request_rate_limit'}),
+      AppErrorCode.rateLimited,
+    );
+    expect(code(404, 'Function not found'), AppErrorCode.unknown);
+    expect(code(500, {'code': 'unknown'}), AppErrorCode.backendUnreachable);
+  });
+
   test('a storage quota refusal is reported as full', () {
     for (final status in ['402', '507']) {
       expect(

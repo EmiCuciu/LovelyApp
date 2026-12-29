@@ -341,6 +341,7 @@ class SupabaseSyncRemote implements SyncRemote {
           displayName: row['display_name'] as String,
           locale: row['locale'] as String,
           avatar: row['avatar_path'] as String?,
+          former: row['deleted_at'] != null,
         ),
     ];
   });

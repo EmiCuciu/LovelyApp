@@ -269,6 +269,7 @@ void main() {
     await _tap(tester, _l10n.coupleJoin);
     await _tap(tester, _l10n.coupleKeepLocal);
     await tester.runAsync(() => sync(db));
+    await tester.pumpAndSettle();
     final remote = (await tester.runAsync(() => sync(db)))!;
 
     expect(remote.attempts.whereType<CoupleUpsert>(), isEmpty);

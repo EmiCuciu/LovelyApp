@@ -227,7 +227,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 18),
           if (ref.watch(authRepositoryProvider) != null) ...[
-            const AccountCard(),
+            AccountCard(onExport: exportArchive),
             const SizedBox(height: 14),
           ],
           const ProfileCard(),

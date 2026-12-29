@@ -46,4 +46,8 @@ abstract class AuthRepository {
   Future<void> changeEmail(String email);
 
   Future<void> signOut();
+
+  Future<void> deleteAccount(String password);
+
+  Future<bool> accountExists();
 }
