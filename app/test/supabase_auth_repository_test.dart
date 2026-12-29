@@ -242,6 +242,28 @@ void main() {
     expect(events.last.user, isNull);
   });
 
+  test('account deletion sends the password to the function', () async {
+    await repository.deleteAccount('secret-password');
+
+    expect(server.requests.single.url.path, '/functions/v1/delete-account');
+    expect(server.body(0), {'password': 'secret-password'});
+  });
+
+  test('a refused account deletion becomes a typed error', () async {
+    server.answers['delete-account'] = (403, {'code': 'invalid_credentials'});
+
+    await expectLater(
+      repository.deleteAccount('nope'),
+      throwsA(
+        isA<AppException>().having(
+          (error) => error.code,
+          'code',
+          AppErrorCode.invalidCredentials,
+        ),
+      ),
+    );
+  });
+
   test('a failed link reaches the stream as linkInvalid', () async {
     final errors = await _streamErrors([
       const AuthException(

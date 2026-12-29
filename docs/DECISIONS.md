@@ -265,3 +265,11 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Avatar:** the 320 px thumbnail from the photo pipeline is stored as base64 in `profiles.avatar_path` (locally `profiles.avatar_media_id`). The partner can read it through the existing profile policy, so it needs no storage path, policy or migration.
 - **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
 - **Leaving:** `leave_couple`, then the device forgets the space's name, timezone and anniversary. All content on the device is marked `kept_on_device`: it is never sent and pulls leave it alone, also after rejoining the same space. The former partner's profile is kept, soft-deleted, only for author names. A queued profile change follows the user to the next space.
+
+## Account deletion (issue #13)
+
+- **Shared entries:** live shared entries and their photos stay for an active partner, under an anonymised profile (`profiles.deleted_at`, empty name, no photo). This is the reversible default until the owner chooses otherwise; deleting them too is a change to `delete_account_data`. With no active partner they are removed.
+- **Removed:** private, sealed (also revealed), capsule and trashed entries, the account's comments, reactions, invites and other photos. Shared milestones and couple details belong to the couple and stay. A space with no other account left is deleted.
+- **Function:** `supabase/functions/delete-account` checks the password again, then deletes the data, the files and the auth user, in that order, so a failed run can be repeated. The SQL functions behind it are executable by `service_role` only.
+- **This device:** memories stay and are marked kept on device, and the account binding is cleared so another account can sign in.
+- **Web instructions:** `docs/ACCOUNT_DELETION.md`, to be published on the privacy page (#46).

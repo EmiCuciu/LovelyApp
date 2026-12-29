@@ -114,6 +114,11 @@ jobs:
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
         with:
           version: 3.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Edge Function tests
+        run: node --test "supabase/functions/**/*.test.ts"
       - run: supabase start
       - run: supabase test db
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc

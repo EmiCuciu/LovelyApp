@@ -65,7 +65,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-final _start = find.widgetWithText(TextButton, _l10n.deleteAccount);
+final _start = find.text(_l10n.deleteAccount);
 final _continue = find.byKey(const ValueKey('continueDelete'));
 final _confirm = find.byKey(const ValueKey('confirmDelete'));
 
@@ -121,7 +121,7 @@ void main() {
   ) async {
     final ro = AppLocalizationsRo();
     await _pump(tester, locale: 'ro');
-    await _tap(tester, find.widgetWithText(TextButton, ro.deleteAccount));
+    await _tap(tester, find.text(ro.deleteAccount));
     await _tap(tester, _continue);
     await _fill(tester, 'sterge', 'secret');
 
