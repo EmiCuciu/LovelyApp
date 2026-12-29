@@ -1055,4 +1055,38 @@ class AppLocalizationsRo extends AppLocalizations {
   String aboutVersion(String version) {
     return 'Versiunea $version';
   }
+
+  @override
+  String get restoreImport => 'Restaurează din export';
+
+  @override
+  String get restoreTitle => 'Al cui este exportul?';
+
+  @override
+  String get restoreBody =>
+      'Nimic din ce ai deja nu se modifică și nu se șterge. Amintirile partenerului rămân doar pe acest dispozitiv și nu sunt încărcate niciodată ca ale tale.';
+
+  @override
+  String get restoreMine => 'Eu l-am făcut';
+
+  @override
+  String get restoreOther => 'Altcineva';
+
+  @override
+  String restoreDone(int added, int skipped, int photos) {
+    return 'Restaurate: $added. Existente deja sau omise: $skipped. Fotografii lipsă: $photos.';
+  }
+
+  @override
+  String get restoreInvalid => 'Fișierul nu este un export Lovely valid.';
+
+  @override
+  String get restoreTooLarge => 'Fișierul este prea mare pentru restaurare.';
+
+  @override
+  String get restoreNewer =>
+      'Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.';
+
+  @override
+  String get restoreFailed => 'Exportul nu a putut fi restaurat.';
 }

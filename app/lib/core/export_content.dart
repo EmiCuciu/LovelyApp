@@ -13,7 +13,7 @@ class ExportCancelled implements Exception {
   const ExportCancelled();
 }
 
-String buildExportData(AppData data) {
+String buildExportData(AppData data, {String? exportedBy}) {
   final photos = {for (final entry in data.entries) ...entry.photos};
   final entryIds = {for (final entry in data.entries) entry.id};
   final covers = {
@@ -27,6 +27,7 @@ String buildExportData(AppData data) {
   }.toList()..sort();
   return jsonEncode({
     'schemaVersion': exportSchemaVersion,
+    'exportedBy': ?exportedBy,
     'couple': {
       'memberIds': [for (final profile in data.profiles) profile.id],
       'anniversaryDate': data.anniversaryDate,

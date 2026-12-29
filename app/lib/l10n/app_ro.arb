@@ -328,5 +328,16 @@
   "leftSpace": "Ai părăsit spațiul.",
   "licences": "Licențe",
   "aboutVersion": "Versiunea {version}",
-  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}}
+  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}},
+  "restoreImport": "Restaurează din export",
+  "restoreTitle": "Al cui este exportul?",
+  "restoreBody": "Nimic din ce ai deja nu se modifică și nu se șterge. Amintirile partenerului rămân doar pe acest dispozitiv și nu sunt încărcate niciodată ca ale tale.",
+  "restoreMine": "Eu l-am făcut",
+  "restoreOther": "Altcineva",
+  "restoreDone": "Restaurate: {added}. Existente deja sau omise: {skipped}. Fotografii lipsă: {photos}.",
+  "@restoreDone": {"placeholders": {"added": {"type": "int"}, "skipped": {"type": "int"}, "photos": {"type": "int"}}},
+  "restoreInvalid": "Fișierul nu este un export Lovely valid.",
+  "restoreTooLarge": "Fișierul este prea mare pentru restaurare.",
+  "restoreNewer": "Exportul a fost creat cu o versiune mai nouă de Lovely. Actualizează mai întâi aplicația.",
+  "restoreFailed": "Exportul nu a putut fi restaurat."
 }

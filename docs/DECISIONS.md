@@ -265,3 +265,13 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Avatar:** the 320 px thumbnail from the photo pipeline is stored as base64 in `profiles.avatar_path` (locally `profiles.avatar_media_id`). The partner can read it through the existing profile policy, so it needs no storage path, policy or migration.
 - **Couple details:** name, anniversary and timezone are last write wins. An unset name or timezone is not sent, so it cannot overwrite the server value.
 - **Leaving:** `leave_couple`, then the device forgets the space's name, timezone and anniversary. All content on the device is marked `kept_on_device`: it is never sent and pulls leave it alone, also after rejoining the same space. The former partner's profile is kept, soft-deleted, only for author names. A queued profile change follows the user to the next space.
+
+## 2026-12-29 — Restore from an export (issue #32)
+
+- **Add only:** restore never changes or deletes an existing entry, perspective, cover, anniversary, timezone or name. Untouched demo content is the one exception. Ids are kept, so a second import adds nothing.
+- **Whose content:** the person importing says whether they made the export. If so, the exporter's content (`exportedBy` in `data.json`, or the local profile) becomes theirs and is queued for sync. Content carrying the signed-in user's own id is theirs either way.
+- **Partner content:** kept on this device only, under the partner placeholder id. It is read-only, never queued, and pulls do not remove it. The server does not let one member write as the other.
+- **Older exports** have no `exportedBy`: content the exporter wrote under an account id that differs from the importer's is restored as the partner's.
+- **Untrusted input:** the ZIP is read in memory only, with limits on archive, file and total unpacked size, checked paths, stored or deflate entries with CRC, strict JSON fields, image signatures, and no foreign photo links. A newer `schemaVersion` is refused.
+- **Signed in:** restore pulls first, so rows the server already has are skipped. Restoring offline can queue an older copy of a row the server has; differing text is kept as a conflict copy, but visibility and trash state are last write wins.
+- **Dependency:** `file_selector` (flutter.dev) to pick the ZIP on Android, web and Windows.

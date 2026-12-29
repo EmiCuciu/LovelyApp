@@ -1,0 +1,396 @@
+import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/date_logic.dart';
+import '../../core/restore_archive.dart';
+import '../app_state.dart';
+import '../local/converters.dart';
+import '../local/database.dart';
+import '../models.dart';
+import 'couple_profile_repository.dart';
+import 'day_pages_repository.dart';
+import 'entries_repository.dart';
+import 'profiles_repository.dart';
+import 'sync_queue_repository.dart';
+
+typedef RestoreSummary = ({int added, int skipped, int missingPhotos});
+
+/// Adds the content of a [RestoreArchive] to the local database.
+///
+/// Existing rows are never changed or removed, except untouched demo
+/// placeholders. Only the importing user's own content is queued for upload;
+/// everything else stays on this device, authored by the partner placeholder,
+/// which sync neither pushes nor removes.
+class RestoreRepository {
+  RestoreRepository(this._db, {Uuid uuid = const Uuid()})
+    : _uuid = uuid,
+      _entries = EntriesRepository(_db),
+      _days = DayPagesRepository(_db),
+      _profiles = ProfilesRepository(_db),
+      _couple = CoupleProfileRepository(_db),
+      _queue = SyncQueueRepository(_db);
+
+  final AppDatabase _db;
+  final Uuid _uuid;
+  final EntriesRepository _entries;
+  final DayPagesRepository _days;
+  final ProfilesRepository _profiles;
+  final CoupleProfileRepository _couple;
+  final SyncQueueRepository _queue;
+
+  Future<RestoreSummary> restore(
+    RestoreArchive archive, {
+    required String currentUserId,
+    required bool mine,
+    DateTime? now,
+  }) => _db.transaction(() async {
+    final run = _Run(
+      archive,
+      currentUserId: currentUserId,
+      mine: mine,
+      now: (now ?? DateTime.now()).toUtc(),
+    );
+    for (final entry in archive.entries) {
+      if (run.isOwn(entry.authorId)) await _restoreEntry(run, entry);
+    }
+    for (final perspective in archive.perspectives) {
+      if (run.isOwn(perspective.authorId)) {
+        await _restorePerspective(run, perspective);
+      }
+    }
+    final queued = {for (final op in await _queue.pending()) op.id};
+    for (final entry in archive.entries) {
+      if (!run.isOwn(entry.authorId)) await _restoreEntry(run, entry);
+    }
+    for (final perspective in archive.perspectives) {
+      if (!run.isOwn(perspective.authorId)) {
+        await _restorePerspective(run, perspective);
+      }
+    }
+    await _restoreCovers(run, own: false);
+    for (final op in await _queue.pending()) {
+      if (!queued.contains(op.id)) await _queue.acknowledge(op.id);
+    }
+    await _markLocal(run);
+    await _restoreCovers(run, own: true);
+    for (final id in archive.openedCapsules) {
+      await _entries.markCapsuleOpened(id, now: run.now);
+    }
+    if (mine) {
+      await _restoreUnattached(run);
+      await _restoreCoupleAndProfile(run);
+    }
+    return (
+      added: run.added,
+      skipped: run.skipped,
+      missingPhotos: run.missingPhotos,
+    );
+  });
+
+  Future<void> _restoreEntry(_Run run, MemoryEntry source) async {
+    final own = run.isOwn(source.authorId);
+    final deletedAt = source.deletedAt;
+    if (deletedAt != null &&
+        (!own || !deletedAt.isAfter(run.now.subtract(trashRetention)))) {
+      run.skipped++;
+      return;
+    }
+    final row = await (_db.select(
+      _db.memoryEntries,
+    )..where((t) => t.id.equals(source.id))).getSingleOrNull();
+    final milestone = await (_db.select(
+      _db.milestones,
+    )..where((t) => t.id.equals(source.id))).getSingleOrNull();
+    if (row != null || milestone != null) {
+      if (!_isPlaceholder(row, source)) {
+        run.skipped++;
+        return;
+      }
+      await _entries.removeRows(source.id);
+    }
+    if (source.authorId.isEmpty && source.kind == EntryKind.milestone) {
+      await _insertMilestone(run, source);
+      run.added++;
+      return;
+    }
+    final photos = <String>[];
+    for (final photo in source.photos) {
+      final restored = await _restorePhoto(run, source, photo, own);
+      if (restored == null) {
+        run.missingPhotos++;
+      } else {
+        photos.add(restored);
+        run.photos[photo] = (ref: restored, day: source.day, own: own);
+      }
+    }
+    await _entries.save(
+      MemoryEntry(
+        id: source.id,
+        day: source.day,
+        authorId: run.authorOf(source.authorId),
+        kind: source.kind,
+        visibility: source.visibility,
+        body: source.body,
+        bodyKey: source.bodyKey,
+        title: source.title,
+        titleKey: source.titleKey,
+        revealDate: source.revealDate,
+        capsuleVisibleToPartner: source.capsuleVisibleToPartner,
+        recurrence: source.recurrence,
+        photos: photos,
+        photoUrls: source.photoUrls.where(run.knownUrls.contains).toList(),
+        createdAt: source.createdAt,
+        deletedAt: deletedAt,
+      ),
+      now: run.now,
+    );
+    if (!own) run.localOnly.add(source.id);
+    run.added++;
+  }
+
+  bool _isPlaceholder(MemoryEntryRow? row, MemoryEntry source) =>
+      row != null &&
+      row.id.startsWith('seed-') &&
+      !row.wasPushed &&
+      (row.bodyKey != null || row.titleKey != null) &&
+      source.bodyKey == null &&
+      source.titleKey == null;
+
+  Future<void> _insertMilestone(_Run run, MemoryEntry entry) => _db
+      .into(_db.milestones)
+      .insert(
+        MilestonesCompanion.insert(
+          id: entry.id,
+          createdAt: entry.createdAt.toUtc(),
+          updatedAt: run.now,
+          coupleId: localCoupleId,
+          title: entry.title,
+          localDate: entry.day,
+          recurrence: Value(entry.recurrence),
+        ),
+      );
+
+  Future<String?> _restorePhoto(
+    _Run run,
+    MemoryEntry entry,
+    String photo,
+    bool own,
+  ) async {
+    final id = mediaIdOf(photo);
+    if (id == null) {
+      return run.archive.inlinePhoto(photo) == null ? null : photo;
+    }
+    final bytes = run.archive.photo('media/${entry.day}/${entry.id}-$id');
+    if (bytes == null) return null;
+    final taken = await _hasMedia(id);
+    final restoredId = taken ? _uuid.v4() : id;
+    await _insertMedia(
+      run,
+      restoredId,
+      bytes,
+      description: run.archive.descriptions[photo],
+      ownerId: own ? null : localPartnerProfileId,
+      syncState: SyncStates.local,
+    );
+    if (!own) run.localOnly.add(restoredId);
+    return mediaRef(restoredId);
+  }
+
+  Future<bool> _hasMedia(String id) async =>
+      await (_db.select(
+        _db.mediaAttachments,
+      )..where((t) => t.id.equals(id))).getSingleOrNull() !=
+      null;
+
+  Future<void> _insertMedia(
+    _Run run,
+    String id,
+    Uint8List bytes, {
+    required String syncState,
+    String? description,
+    String? ownerId,
+  }) async {
+    await _db
+        .into(_db.mediaAttachments)
+        .insert(
+          MediaAttachmentsCompanion.insert(
+            id: id,
+            createdAt: run.now,
+            updatedAt: run.now,
+            syncState: Value(syncState),
+            coupleId: localCoupleId,
+            ownerId: Value(ownerId),
+            checksum: Value(sha256.convert(bytes).toString()),
+            description: Value(description ?? ''),
+          ),
+        );
+    await _db
+        .into(_db.mediaBlobs)
+        .insert(
+          MediaBlobsCompanion.insert(
+            mediaId: id,
+            variant: MediaVariant.original.name,
+            bytes: bytes,
+            byteSize: bytes.length,
+            lastUsedAt: run.now,
+          ),
+        );
+  }
+
+  Future<void> _restorePerspective(_Run run, Perspective source) async {
+    final own = run.isOwn(source.authorId);
+    final dayId = await _days.ensureDay(source.day, now: run.now);
+    final rows = await (_db.select(
+      _db.perspectives,
+    )..where((t) => t.dayId.equals(dayId))).get();
+    final existing = rows
+        .where(
+          (row) =>
+              (row.authorId == localProfileId ||
+                  row.authorId == run.currentUserId) ==
+              own,
+        )
+        .firstOrNull;
+    if (existing != null &&
+        (existing.bodyKey == null || source.bodyKey != null)) {
+      run.skipped++;
+      return;
+    }
+    final authorId = existing?.authorId ?? run.authorOf(source.authorId);
+    await _entries.savePerspective(
+      Perspective(
+        day: source.day,
+        authorId: authorId,
+        body: source.body,
+        bodyKey: source.bodyKey,
+        ready: source.ready,
+        revealedEarly: source.revealedEarly,
+      ),
+      now: run.now,
+    );
+    if (!own) {
+      final saved =
+          await (_db.select(_db.perspectives)..where(
+                (t) => t.dayId.equals(dayId) & t.authorId.equals(authorId),
+              ))
+              .getSingle();
+      run.localOnly.add(saved.id);
+    }
+    run.added++;
+  }
+
+  Future<void> _markLocal(_Run run) async {
+    const local = Value(SyncStates.local);
+    await (_db.update(_db.memoryEntries)
+          ..where((t) => t.id.isIn(run.localOnly)))
+        .write(const MemoryEntriesCompanion(syncState: local));
+    await (_db.update(_db.milestones)..where((t) => t.id.isIn(run.localOnly)))
+        .write(const MilestonesCompanion(syncState: local));
+    await (_db.update(_db.perspectives)..where((t) => t.id.isIn(run.localOnly)))
+        .write(const PerspectivesCompanion(syncState: local));
+    await (_db.update(_db.mediaAttachments)
+          ..where((t) => t.id.isIn(run.localOnly)))
+        .write(const MediaAttachmentsCompanion(syncState: local));
+  }
+
+  Future<void> _restoreCovers(_Run run, {required bool own}) async {
+    for (final MapEntry(key: day, value: cover) in run.archive.covers.entries) {
+      final photo = run.photos[cover];
+      if (photo == null || photo.day != day || photo.own != own) continue;
+      final page =
+          await (_db.select(_db.dayPages)
+                ..where((t) => t.localDate.equals(localDateText(day))))
+              .getSingleOrNull();
+      if (page?.coverMediaId != null) continue;
+      await _days.setCover(day, photo.ref, now: run.now);
+    }
+  }
+
+  Future<void> _restoreUnattached(_Run run) async {
+    for (final (:id, :path) in run.archive.unattached) {
+      if (await _hasMedia(id)) continue;
+      final bytes = run.archive.photo(path);
+      if (bytes == null) continue;
+      await _insertMedia(
+        run,
+        id,
+        bytes,
+        description: run.archive.descriptions[mediaRef(id)],
+        syncState: SyncStates.detached,
+      );
+    }
+  }
+
+  Future<void> _restoreCoupleAndProfile(_Run run) async {
+    final archive = run.archive;
+    final date = archive.anniversaryDate;
+    if (date != null && await _couple.anniversaryDate() == null) {
+      await _couple.saveAnniversaryDate(date, now: run.now);
+    }
+    final timezone = archive.timezone;
+    final currentTimezone = await _couple.timezone();
+    if (coupleLocation(timezone) != null &&
+        timezone != currentTimezone &&
+        (currentTimezone == null || currentTimezone == 'UTC')) {
+      await _couple.saveDetails(timezone: timezone, now: run.now);
+    }
+    final exported = archive.profiles
+        .where((p) => run.isOwn(p.id) && p.displayName.isNotEmpty)
+        .firstOrNull;
+    if (exported == null) return;
+    final current = (await _profiles.all())
+        .where((p) => p.id == run.currentUserId)
+        .firstOrNull;
+    if (current != null && current.displayName.isNotEmpty) return;
+    final avatar = exported.avatar;
+    await _profiles.save(
+      Profile(
+        id: run.currentUserId,
+        displayName: exported.displayName,
+        avatar:
+            current?.avatar ??
+            (avatar != null && archive.inlinePhoto(avatar) != null
+                ? avatar
+                : null),
+        locale: current?.locale ?? exported.locale,
+      ),
+      now: run.now,
+    );
+  }
+}
+
+class _Run {
+  _Run(
+    this.archive, {
+    required this.currentUserId,
+    required this.mine,
+    required this.now,
+  });
+
+  final RestoreArchive archive;
+  final String currentUserId;
+  final bool mine;
+  final DateTime now;
+
+  final knownUrls = {
+    for (final entry in AppData.seed().entries) ...entry.photoUrls,
+  };
+  final photos = <String, ({String ref, String day, bool own})>{};
+  final localOnly = <String>{};
+  var added = 0;
+  var skipped = 0;
+  var missingPhotos = 0;
+
+  bool isOwn(String authorId) =>
+      (currentUserId != localProfileId && authorId == currentUserId) ||
+      (mine &&
+          (authorId.isEmpty ||
+              authorId == localProfileId ||
+              authorId == archive.exportedBy));
+
+  String authorOf(String authorId) {
+    if (!isOwn(authorId)) return localPartnerProfileId;
+    return authorId == currentUserId && !mine ? currentUserId : localProfileId;
+  }
+}
