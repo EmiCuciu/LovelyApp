@@ -88,7 +88,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   final _descriptions = <String, String>{};
   late String _revealDate;
   String _recurrence = 'none';
-  String? _milestoneId;
+  final _loadedEntries = <EntryKind, MemoryEntry>{};
   bool _visibleToPartner = true;
   EntryKind? _pickingKind;
 
@@ -113,6 +113,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
 
   void _load(MemoryEntry entry) {
     final kind = entry.kind;
+    _loadedEntries[kind] = entry;
     _bodies[kind]!.text = entry.body;
     _visibilities[kind] = entry.visibility == Visibility.secretCapsule
         ? Visibility.shared
@@ -128,7 +129,6 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       _visibleToPartner = entry.capsuleVisibleToPartner;
     }
     if (kind == EntryKind.milestone) {
-      _milestoneId = entry.id;
       _title.text = entry.title;
       _recurrence = entry.recurrence;
     }
@@ -188,13 +188,17 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   }
 
   DateTime get _tomorrow {
-    final today = ref.read(todayProvider);
+    final device = ref.read(todayProvider);
+    final couple = ref.read(coupleTodayProvider);
+    final today = couple.isAfter(device) ? couple : device;
     return DateTime(today.year, today.month, today.day + 1);
   }
 
+  bool get _revealsTooSoon => parseDay(_revealDate).isBefore(_tomorrow);
+
   void _setVisibleToPartner(bool visible) => setState(() {
     _visibleToPartner = visible;
-    if (!visible && parseDay(_revealDate).isBefore(_tomorrow)) {
+    if (!visible && _revealsTooSoon) {
       _revealDate = dayKey(_tomorrow);
     }
   });
@@ -219,7 +223,12 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   Future<void> _save() async {
     if (_pickingKind != null) return;
     final l10n = AppLocalizations.of(context);
-    final existing = _existingEntryFor(_kind);
+    final loaded = _loadedEntries[_kind];
+    var existing = _currentEntry(loaded);
+    if (loaded != null && existing?.visibility != loaded.visibility) {
+      await _explain(l10n.entryChangedElsewhere);
+      return;
+    }
     if (_kind == EntryKind.milestone && _title.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -250,10 +259,22 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         : _visibleToPartner
         ? Visibility.sealed
         : Visibility.secretCapsule;
-    if (existing?.visibility == Visibility.private &&
-        visibility != Visibility.private &&
-        !(await confirmShare(context) && mounted)) {
+    if (visibility == Visibility.secretCapsule &&
+        existing?.visibility != Visibility.secretCapsule &&
+        _revealsTooSoon) {
+      setState(() => _revealDate = dayKey(_tomorrow));
+      await _explain(l10n.surpriseNeedsFutureDate);
       return;
+    }
+    if (existing?.visibility == Visibility.private &&
+        visibility != Visibility.private) {
+      if (!await confirmShare(context) || !mounted) return;
+      final confirmed = _currentEntry(existing);
+      if (confirmed == null || !sameEntry(confirmed, existing!)) {
+        await _explain(l10n.entryChangedElsewhere);
+        return;
+      }
+      existing = confirmed;
     }
     final body = _body.text.trim();
     final title = _title.text.trim();
@@ -322,13 +343,23 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     ];
   }
 
-  MemoryEntry? _existingEntryFor(EntryKind kind) {
-    final existing = _editableEntries()
-        .where((entry) => entry.kind == kind)
-        .toList();
-    return existing.where((entry) => entry.id == _milestoneId).firstOrNull ??
-        existing.firstOrNull;
-  }
+  MemoryEntry? _currentEntry(MemoryEntry? loaded) => ref
+      .read(dayEntriesProvider(widget.day))
+      .where((entry) => entry.id == loaded?.id)
+      .firstOrNull;
+
+  Future<void> _explain(String message) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -343,7 +374,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         }.contains(defaultTargetPlatform);
 
     final currentUserId = ref.watch(currentUserIdProvider);
-    final existing = _existingEntryFor(_kind);
+    final existing = _loadedEntries[_kind];
     final milestones = _editableEntries()
         .where((entry) => entry.kind == EntryKind.milestone)
         .toList();

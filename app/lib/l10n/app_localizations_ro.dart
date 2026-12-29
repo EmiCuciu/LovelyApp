@@ -1386,4 +1386,12 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get surpriseHint =>
       'Surpriză: partenerul nu vede că există până la data dezvăluirii.';
+
+  @override
+  String get entryChangedElsewhere =>
+      'Însemnarea s-a schimbat între timp, așa că nu s-a salvat nimic. Deschide-o din nou.';
+
+  @override
+  String get surpriseNeedsFutureDate =>
+      'Data dezvăluirii a fost mutată pe mâine, ca să rămână surpriză. Salvează din nou pentru a continua.';
 }

@@ -2527,6 +2527,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Surprise: your partner cannot see that it exists until the reveal date.'**
   String get surpriseHint;
+
+  /// No description provided for @entryChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry changed in the meantime, so nothing was saved. Open it again.'**
+  String get entryChangedElsewhere;
+
+  /// No description provided for @surpriseNeedsFutureDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.'**
+  String get surpriseNeedsFutureDate;
 }
 
 class _AppLocalizationsDelegate

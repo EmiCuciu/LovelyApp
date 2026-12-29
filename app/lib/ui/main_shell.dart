@@ -94,6 +94,7 @@ class MainShell extends ConsumerWidget {
         context,
         targetDay ?? memoryDay ?? dayKey(ref.read(todayProvider)),
         kind: EntryKind.note,
+        journal: path == '/journal',
       );
     }
 

@@ -40,6 +40,9 @@ String visibilityLabel(Visibility value, AppLocalizations l10n) =>
       Visibility.secretCapsule => l10n.visibilitySecret,
     };
 
+bool sameEntry(MemoryEntry a, MemoryEntry b) =>
+    jsonEncode(a.toJson()) == jsonEncode(b.toJson());
+
 Future<bool> confirmShare(BuildContext context) async {
   final l10n = AppLocalizations.of(context);
   final confirmed = await showDialog<bool>(

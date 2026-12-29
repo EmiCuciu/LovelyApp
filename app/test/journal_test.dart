@@ -39,8 +39,9 @@ MemoryEntry _entry(
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   List<MemoryEntry> entries,
-  Widget home,
-) async {
+  Widget home, {
+  DateTime Function()? coupleToday,
+}) async {
   final data = AppData(entries: entries);
   final db = await openMemoryDatabase(seed: data);
   final container = ProviderContainer(
@@ -48,6 +49,8 @@ Future<ProviderContainer> _pump(
       databaseProvider.overrideWithValue(db),
       initialAppDataProvider.overrideWithValue(data),
       todayProvider.overrideWith(_FixedToday.new),
+      if (coupleToday != null)
+        coupleTodayProvider.overrideWith((ref) => coupleToday()),
     ],
   );
   addTearDown(container.dispose);
@@ -69,6 +72,7 @@ Future<ProviderContainer> _pumpEditor(
   WidgetTester tester,
   List<MemoryEntry> entries, {
   EntryKind? kind,
+  DateTime Function()? coupleToday,
 }) async {
   final container = await _pump(
     tester,
@@ -81,6 +85,7 @@ Future<ProviderContainer> _pumpEditor(
         ),
       ),
     ),
+    coupleToday: coupleToday,
   );
   await tester.tap(find.text('Open editor'));
   await tester.pumpAndSettle();
@@ -226,4 +231,136 @@ void main() {
     expect(surprise.visibility, Visibility.secretCapsule);
     expect(surprise.revealDate, '2026-12-13');
   });
+
+  testWidgets('a surprise is dated from a couple day ahead of the device', (
+    tester,
+  ) async {
+    final container = await _pumpEditor(
+      tester,
+      [],
+      kind: EntryKind.capsule,
+      coupleToday: () => DateTime(2026, 12, 13),
+    );
+
+    await _tap(tester, find.byType(CheckboxListTile));
+    await _tap(tester, find.text('Save memory'));
+
+    expect(_saved(container).values.single.revealDate, '2026-12-14');
+  });
+
+  testWidgets('saving rechecks the date of a new surprise', (tester) async {
+    var coupleDay = DateTime(2026, 12, 12);
+    final container = await _pumpEditor(
+      tester,
+      [],
+      kind: EntryKind.capsule,
+      coupleToday: () => coupleDay,
+    );
+
+    await _tap(tester, find.byType(CheckboxListTile));
+    coupleDay = DateTime(2026, 12, 13);
+    container.invalidate(coupleTodayProvider);
+    await _tap(tester, find.text('Save memory'));
+    expect(_saved(container), isEmpty);
+
+    await _tap(tester, find.text('OK'));
+    await _tap(tester, find.text('Save memory'));
+    expect(_saved(container).values.single.revealDate, '2026-12-14');
+  });
+
+  testWidgets('a revealed surprise keeps its date when edited', (tester) async {
+    final container = await _pumpEditor(tester, [
+      _entry(
+        'old',
+        kind: EntryKind.capsule,
+        visibility: Visibility.secretCapsule,
+      ).copyWith(revealDate: _day, capsuleVisibleToPartner: false),
+    ], kind: EntryKind.capsule);
+
+    await tester.enterText(find.byType(TextField), 'fixed typo');
+    await _tap(tester, find.text('Save memory'));
+
+    expect(_saved(container)['old']!.body, 'fixed typo');
+    expect(_saved(container)['old']!.revealDate, _day);
+  });
+
+  for (final gone in [false, true]) {
+    testWidgets('the editor saves nothing once its entry is '
+        '${gone ? 'gone' : 'private'}', (tester) async {
+      final entry = _entry(
+        'date',
+        kind: EntryKind.milestone,
+        visibility: Visibility.shared,
+        title: 'Ours',
+      );
+      final container = await _pumpEditor(tester, [
+        entry,
+      ], kind: EntryKind.milestone);
+      final notifier = container.read(appDataProvider.notifier);
+
+      gone
+          ? notifier.deleteEntry('date')
+          : notifier.addEntry(entry.copyWith(visibility: Visibility.private));
+      await tester.enterText(find.byType(TextField).last, 'stale words');
+      await _tap(tester, find.text('Save memory'));
+
+      expect(find.textContaining('nothing was saved'), findsOneWidget);
+      final saved = _saved(container).values.single;
+      expect(saved.body, 'date text');
+      expect(saved.isDeleted, gone);
+      expect(saved.visibility, gone ? Visibility.shared : Visibility.private);
+    });
+  }
+
+  for (final fromJournal in [false, true]) {
+    for (final gone in [false, true]) {
+      testWidgets('a share confirmed after the entry '
+          '${gone ? 'was deleted' : 'changed'} is dropped, '
+          'from the journal: $fromJournal', (tester) async {
+        final entry = _entry('date', kind: EntryKind.milestone, title: 'Ours');
+        final container = fromJournal
+            ? await _pump(tester, [entry], const JournalScreen())
+            : await _pumpEditor(tester, [entry], kind: EntryKind.milestone);
+        if (fromJournal) {
+          await _tap(tester, find.text('Share with partner'));
+        } else {
+          await _tap(tester, find.widgetWithText(ChoiceChip, 'Shared'));
+          await _tap(tester, find.text('Save memory'));
+        }
+        final notifier = container.read(appDataProvider.notifier);
+
+        gone
+            ? notifier.deleteEntry('date')
+            : notifier.addEntry(entry.copyWith(body: 'newer words'));
+        await _tap(tester, find.text('Share'));
+
+        expect(find.textContaining('nothing was saved'), findsOneWidget);
+        final saved = _saved(container)['date']!;
+        expect(saved.visibility, Visibility.private);
+        expect(saved.body, gone ? 'date text' : 'newer words');
+        expect(saved.isDeleted, gone);
+      });
+    }
+  }
+
+  for (final (visibleToPartner, expected) in [
+    (true, Visibility.sealed),
+    (false, Visibility.secretCapsule),
+  ]) {
+    testWidgets('a private capsule is shared as ${expected.name}', (
+      tester,
+    ) async {
+      final container = await _pump(tester, [
+        _entry('capsule', kind: EntryKind.capsule).copyWith(
+          revealDate: '2027-01-01',
+          capsuleVisibleToPartner: visibleToPartner,
+        ),
+      ], const JournalScreen());
+
+      await _tap(tester, find.text('Share with partner'));
+      await _tap(tester, find.text('Share'));
+
+      expect(_saved(container)['capsule']!.visibility, expected);
+    });
+  }
 }

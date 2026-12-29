@@ -1373,4 +1373,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get surpriseHint =>
       'Surprise: your partner cannot see that it exists until the reveal date.';
+
+  @override
+  String get entryChangedElsewhere =>
+      'This entry changed in the meantime, so nothing was saved. Open it again.';
+
+  @override
+  String get surpriseNeedsFutureDate =>
+      'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.';
 }

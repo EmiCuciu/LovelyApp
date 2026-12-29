@@ -14,6 +14,13 @@ import 'widgets.dart';
 class JournalScreen extends ConsumerWidget {
   const JournalScreen({super.key});
 
+  Visibility _sharedAs(MemoryEntry entry) {
+    if (entry.kind != EntryKind.capsule) return Visibility.shared;
+    return entry.capsuleVisibleToPartner || entry.revealDate == null
+        ? Visibility.sealed
+        : Visibility.secretCapsule;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -32,9 +39,18 @@ class JournalScreen extends ConsumerWidget {
     final notifier = ref.read(appDataProvider.notifier);
 
     Future<void> share(MemoryEntry entry) async {
-      if (await confirmShare(context)) {
-        notifier.addEntry(entry.copyWith(visibility: Visibility.shared));
+      if (!await confirmShare(context) || !context.mounted) return;
+      final current = ref
+          .read(liveEntriesProvider)
+          .where((e) => e.id == entry.id)
+          .firstOrNull;
+      if (current == null || !sameEntry(current, entry)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.entryChangedElsewhere)));
+        return;
       }
+      notifier.addEntry(current.copyWith(visibility: _sharedAs(current)));
     }
 
     Future<void> delete(MemoryEntry entry) async {
