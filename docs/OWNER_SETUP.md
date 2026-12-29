@@ -170,19 +170,38 @@ Filtrarea din interfață nu înlocuiește aceste verificări la nivel de server
 
 Exportul actual include doar fotografiile locale demo. Descărcarea originalelor cloud va fi adăugată după Storage și sync.
 
-## 7. Notificări — locale acum, remote mai târziu
+## 7. Notificări — locale și remote (Android)
 
-Notificările locale programate și notificările trimise de un server sunt etape diferite. V1 folosește notificări locale; Firebase Cloud Messaging nu este configurat în aplicație acum.
+Notificările locale funcționează fără configurare. Pe Android, partenerul primește în plus o notificare remote (Firebase Cloud Messaging) când cealaltă perspectivă este gata, chiar dacă aplicația lui nu s-a sincronizat. Windows și web folosesc doar mementourile locale.
 
-Dacă alegi notificări remote pentru Android:
+Mesajul FCM nu conține text, nume sau date: doar tipul `perspective`. Textul („Te așteaptă ceva în Lovely”) este al telefonului, în limba aplicației, și respectă comutatorul *Perspective gata*, orele de liniște și modul discret (ascuns de pe ecranul blocat).
 
-1. Creează un proiect Firebase și înregistrează aplicația Android cu application ID-ul final.
-2. Descarcă `google-services.json` după ce integrarea Firebase este adăugată; nu folosi un fișier din alt proiect.
-3. FCM este no-cost pe Spark și nu cere metodă de plată; nu există o cotă numerică documentată, deci nu promite volum.
-4. Configurează cheile/serverul necesar pentru trimitere; cheile administrative nu ajung în aplicație.
-5. Decide textul discret implicit: „Something is waiting for you in Lovely”, fără nume, fotografii sau conținut al notelor.
-6. Alege fusul orar, orele de liniște și comportamentul la repornirea dispozitivului.
-7. Testează pe dispozitive Android reale permisiunea, bateria optimizată, fusul orar și redeschiderea capsulelor.
+### 7.1 Pași pe fiecare proiect Supabase (întâi TEST, apoi PRODUCTION)
+
+1. Proiectul Firebase există, cu aplicația Android `com.lovely.lovely_app`. FCM este no-cost pe Spark.
+2. Aplică migrația `0028_push_notifications.sql`: `supabase link --project-ref <REF>`, apoi `supabase db push` (`docs/MIGRATIONS.md`).
+3. Secretul funcției `FCM_SERVICE_ACCOUNT_B64` (JSON-ul unui service account din Firebase → Project settings → Service accounts, codificat base64). Pe TEST există deja; pe PRODUCTION: `supabase secrets set FCM_SERVICE_ACCOUNT_B64=<valoare>`. Nu îl pune în Git sau în aplicație.
+4. Publică funcția: `supabase functions deploy notify-partner`.
+
+Nu sunt necesare secrete Vault, triggere sau joburi: aplicația care marchează perspectiva apelează funcția după sincronizare, iar serverul stabilește singur cine și ce anunță. Fără secret, funcția nu trimite nimic.
+
+### 7.2 Buildurile
+
+- Local: pune `google-services.json` în `app/android/app/` (ignorat de Git). Fără el, aplicația se construiește normal, doar fără notificări remote.
+- Release din GitHub: adaugă în environment-ul `production` secretul `GOOGLE_SERVICES_JSON_B64`, altfel APK-ul publicat nu primește notificări remote:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('app\android\app\google-services.json')) | gh secret set GOOGLE_SERVICES_JSON_B64 --env production
+```
+
+### 7.3 Verificare pe telefoane reale
+
+- [ ] Două conturi partenere pe TEST, permisiunea de notificări acordată.
+- [ ] A marchează perspectiva gata, cu aplicația lui B închisă (swipe din recente, nu *Force stop*): B primește notificarea.
+- [ ] Modul discret: notificarea nu apare pe ecranul blocat.
+- [ ] Comutatorul *Perspective gata* oprit: nu apare nimic.
+- [ ] După deconectare, telefonul nu mai primește nimic.
+- [ ] Orele de liniște: notificarea apare la sfârșitul lor.
 
 FlutterFire FCM nu suportă Windows. Pe Windows folosește notificări locale toast; notificările repetitive nu sunt suportate și identitatea MSIX este recomandată.
 

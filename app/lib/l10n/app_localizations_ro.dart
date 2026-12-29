@@ -663,6 +663,9 @@ class AppLocalizationsRo extends AppLocalizations {
       'Ambele perspective sunt gata';
 
   @override
+  String get notificationPartnerPerspectiveBody => 'Ceva te așteaptă în Lovely';
+
+  @override
   String get notificationMilestoneUpcomingBody => 'O zi specială se apropie';
 
   @override

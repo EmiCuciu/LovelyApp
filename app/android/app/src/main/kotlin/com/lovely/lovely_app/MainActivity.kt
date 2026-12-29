@@ -40,6 +40,10 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PushNotifications.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                PushNotifications.handle(applicationContext, call, result)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXPORT_CHANNEL)
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
@@ -61,6 +65,11 @@ class MainActivity : FlutterFragmentActivity() {
                     openSaveDialog(PendingExport(File(path), name, result))
                 }
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        PushNotifications.cancelDeferred(applicationContext)
     }
 
     private fun openSaveDialog(export: PendingExport) {

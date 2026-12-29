@@ -10,7 +10,7 @@ In the app (Android, Windows or web):
 
 No support request is needed. The deletion cannot be undone.
 
-Removed from the server: your account and profile, your private, sealed and capsule memories, your trash, your comments and reactions, and your photos.
+Removed from the server: your account and profile, your private, sealed and capsule memories, your trash, your comments and reactions, your photos, and the identifiers used to send notifications to your phones.
 
 Kept for your partner while they are still in your space: the memories you shared, with their photos, without your name or profile photo. Shared dates and the couple's details stay too. If nobody else is in the space, everything online is removed.
 
@@ -26,7 +26,7 @@ Copies on your own devices and in your exports are not touched. Uninstall the ap
 
 Nu trebuie să contactezi suportul. Ștergerea nu poate fi anulată.
 
-Se șterg de pe server: contul și profilul, amintirile private, sigilate și capsulele, coșul, comentariile și reacțiile și fotografiile tale.
+Se șterg de pe server: contul și profilul, amintirile private, sigilate și capsulele, coșul, comentariile și reacțiile, fotografiile tale și identificatorii folosiți pentru a trimite notificări pe telefoanele tale.
 
 Rămân la partener cât timp e în spațiul vostru: amintirile partajate, cu fotografiile lor, fără numele sau fotografia ta de profil. Rămân și datele comune și detaliile cuplului. Dacă nu mai e nimeni în spațiu, tot ce e online se șterge.
 

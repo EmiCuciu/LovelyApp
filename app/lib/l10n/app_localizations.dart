@@ -1238,6 +1238,12 @@ abstract class AppLocalizations {
   /// **'Both perspectives are ready'**
   String get notificationPerspectivesReadyBody;
 
+  /// No description provided for @notificationPartnerPerspectiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is waiting for you in Lovely'**
+  String get notificationPartnerPerspectiveBody;
+
   /// No description provided for @notificationMilestoneUpcomingBody.
   ///
   /// In en, this message translates to:

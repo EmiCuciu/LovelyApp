@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_error.dart';
 import '../../core/auth_config.dart';
+import '../../core/push_notifications.dart';
 import '../app_state.dart';
 import '../media/media_providers.dart';
 import '../remote/supabase_couple_repository.dart';
@@ -98,6 +99,7 @@ class AuthController extends Notifier<AuthStatus> {
   }
 
   Future<void> signOut() async {
+    await ref.read(pushRegistrationProvider).unregister();
     await ref.read(authRepositoryProvider)!.signOut();
     await _enqueue(const AuthEvent(null));
   }

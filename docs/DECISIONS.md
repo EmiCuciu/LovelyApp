@@ -364,3 +364,10 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Discreet mode and app lock:** with either on, the stored snapshot holds no dates and the widget says it is hidden.
 - **Staleness:** the app stores the texts for the next 60 days and the widget picks today's, about hourly. Partner changes appear after the app is next opened; after 60 days unopened the widget asks to open the app.
 - **Not built:** the "on this day" photograph.
+
+## 2026-12-30 — Remote Android notifications (issue #59)
+
+- **Scope:** one event, the partner's perspective becoming ready. The message holds only its type; the phone supplies the text, language, quiet hours, lock-screen visibility and the *Perspectives ready* switch.
+- **Client:** native `firebase-messaging` behind a method channel, not `firebase_core`/`firebase_messaging`: those would link the Firebase C++ SDK into the Windows build. No analytics; FCM auto-init is off until the switch and membership allow a token.
+- **Trigger:** the author's app calls `notify-partner` with its own session after pushing a ready perspective. The server picks the recipient and announces each author and day once. No database trigger, `pg_net` or Vault secret. If that call fails, no push is sent for it until the app next makes the call; the partner still gets the local reminder after syncing. If every FCM send fails, the claim is released so the next call retries.
+- **Token rotation limit:** `onNewToken` is not handled. If FCM rotates a token while the app is closed, that phone gets no push until the app is next opened and registers the new one; the old row is deleted when FCM reports it unregistered.
