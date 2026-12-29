@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
@@ -12,6 +13,7 @@ import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
+import 'package:lovely_app/ui/add_sheet.dart';
 import 'package:lovely_app/ui/app_lock_gate.dart';
 import 'package:lovely_app/ui/app_lock_setting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -286,11 +288,63 @@ void main() {
 
     await tester.tap(find.text('Turn off app lock and continue'));
     await tester.pumpAndSettle();
+    expect(auth.prompts.length, 2);
     expect(find.text('private'), findsOneWidget);
     expect(container.read(appLockProvider).enabled, isFalse);
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getInt(appLockKey), isNull);
   });
+
+  for (final (answer, visible) in [
+    (DeviceAuthResult.success, findsOneWidget),
+    (DeviceAuthResult.failed, findsNothing),
+  ]) {
+    testWidgets('keeps the lock on when verification answers $answer again', (
+      tester,
+    ) async {
+      final auth = _FakeAuth(DeviceAuthResult.unavailable);
+      final container = await _pump(
+        tester,
+        auth: auth,
+        timeout: AppLockTimeout.oneMinute,
+      );
+      auth.result = answer;
+      await tester.tap(find.text('Turn off app lock and continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('private'), visible);
+      expect(container.read(appLockProvider).enabled, isTrue);
+      expect(container.read(appLockProvider).cannotVerify, isFalse);
+    });
+  }
+
+  for (final timeout in [
+    AppLockTimeout.immediately,
+    AppLockTimeout.oneMinute,
+  ]) {
+    testWidgets('locks $timeout if focus never returns after the prompt', (
+      tester,
+    ) async {
+      final auth = _FakeAuth()..pending = Completer();
+      await _pump(
+        tester,
+        auth: auth,
+        timeout: timeout,
+        platform: TargetPlatform.windows,
+      );
+      await _lifecycle(tester, AppLifecycleState.inactive);
+      auth.pending!.complete(DeviceAuthResult.success);
+      await tester.pumpAndSettle();
+      expect(find.text('private'), findsOneWidget);
+
+      await tester.pump(
+        timeout.duration > focusReturnGrace
+            ? timeout.duration
+            : focusReturnGrace,
+      );
+      expect(find.text('private'), findsNothing);
+      await _lifecycle(tester, AppLifecycleState.resumed);
+    });
+  }
 
   testWidgets('the lock screen is translated', (tester) async {
     await _pump(
@@ -388,6 +442,118 @@ void main() {
       expect(privacy.calls, [true]);
     },
   );
+
+  group('the running app', () {
+    late _FakeAuth auth;
+    late _RecordingPrivacy privacy;
+
+    Future<ProviderContainer> start(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({appLockKey: 60});
+      auth = _FakeAuth(DeviceAuthResult.success);
+      privacy = _RecordingPrivacy();
+      final data = AppData.seed().copyWith(welcomeSeen: true);
+      final db = await openMemoryDatabase(seed: data);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            initialAppDataProvider.overrideWithValue(data),
+            initialAppLockProvider.overrideWithValue(AppLockTimeout.oneMinute),
+            clockProvider.overrideWithValue(() => _now),
+            deviceAuthGatewayProvider.overrideWithValue(auth),
+            screenPrivacyGatewayProvider.overrideWithValue(privacy),
+          ],
+          child: const LovelyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      auth.result = DeviceAuthResult.failed;
+      return ProviderScope.containerOf(tester.element(find.byType(LovelyApp)));
+    }
+
+    Future<void> unlock(WidgetTester tester) async {
+      auth.result = DeviceAuthResult.success;
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pressCtrlN(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('system back cannot close a sheet behind the lock', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+      await start(tester);
+      await pressCtrlN(tester);
+      expect(find.byType(AddSheet), findsOneWidget);
+      await _awayFor(tester, const Duration(minutes: 1));
+      expect(find.byType(AddSheet), findsNothing);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      await unlock(tester);
+      expect(find.byType(AddSheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+    });
+
+    testWidgets('keyboard shortcuts do nothing while locked', (tester) async {
+      await start(tester);
+      await _awayFor(tester, const Duration(minutes: 1));
+      await pressCtrlN(tester);
+      await unlock(tester);
+      expect(find.byType(AddSheet), findsNothing);
+
+      await pressCtrlN(tester);
+      expect(find.byType(AddSheet), findsOneWidget);
+    });
+
+    testWidgets('keyboard shortcuts work again after a later lock', (
+      tester,
+    ) async {
+      await start(tester);
+      await _awayFor(tester, const Duration(minutes: 1));
+      await unlock(tester);
+      await pressCtrlN(tester);
+      expect(find.byType(AddSheet), findsOneWidget);
+    });
+
+    testWidgets('an open dialog stays hidden and cannot be dismissed', (
+      tester,
+    ) async {
+      await start(tester);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold).first),
+          builder: (_) => const AlertDialog(content: Text('secret dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _awayFor(tester, const Duration(minutes: 1));
+      expect(find.text('secret dialog'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await unlock(tester);
+      expect(find.text('secret dialog'), findsOneWidget);
+    });
+
+    testWidgets('turning the lock off clears the secure flag', (tester) async {
+      final container = await start(tester);
+      expect(privacy.calls, [true]);
+      auth.result = DeviceAuthResult.success;
+      await container.read(appLockProvider.notifier).change(null, _prompt);
+      await tester.pumpAndSettle();
+      expect(privacy.calls, [true, false]);
+    });
+  });
 
   group('PlatformDeviceAuthGateway', () {
     Future<DeviceAuthResult> run(_FakeLocalAuthentication auth) =>

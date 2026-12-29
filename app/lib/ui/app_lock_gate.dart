@@ -27,6 +27,9 @@ class AppLockGate extends ConsumerStatefulWidget {
 
 class _AppLockGateState extends ConsumerState<AppLockGate>
     with WidgetsBindingObserver {
+  FocusNode? _focusBeforeLock;
+  bool _revealed = false;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +62,9 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     }
   }
 
+  @override
+  Future<bool> didPopRoute() async => ref.read(appLockProvider).locked;
+
   void _promptIfPending() {
     if (!mounted) return;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
@@ -68,15 +74,32 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     }
   }
 
+  void _restoreFocus() {
+    final node = _focusBeforeLock;
+    _focusBeforeLock = null;
+    if (mounted && node?.context != null) node!.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     final locked = ref.watch(appLockProvider.select((lock) => lock.locked));
+    ref.listen(appLockProvider.select((lock) => lock.locked), (_, next) {
+      if (next) {
+        _focusBeforeLock = FocusManager.instance.primaryFocus;
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _restoreFocus());
+      }
+    });
+    _revealed = _revealed || !locked;
     return Stack(
       fit: StackFit.passthrough,
       children: [
         ExcludeFocus(
           excluding: locked,
-          child: Offstage(offstage: locked, child: widget.child),
+          child: Offstage(
+            offstage: locked,
+            child: _revealed ? widget.child : const SizedBox.shrink(),
+          ),
         ),
         if (locked) const Positioned.fill(child: AppLockScreen()),
       ],
@@ -89,6 +112,13 @@ Future<void> _unlock(BuildContext context, WidgetRef ref) {
   return ref
       .read(appLockProvider.notifier)
       .unlock(deviceAuthPrompt(l10n, l10n.appLockUnlockReason));
+}
+
+Future<void> _turnOff(BuildContext context, WidgetRef ref) {
+  final l10n = AppLocalizations.of(context);
+  return ref
+      .read(appLockProvider.notifier)
+      .turnOffUnverifiable(deviceAuthPrompt(l10n, l10n.appLockChangeReason));
 }
 
 class AppLockScreen extends ConsumerWidget {
@@ -139,9 +169,7 @@ class AppLockScreen extends ConsumerWidget {
                   autofocus: true,
                   onPressed: () => unawaited(
                     cannotVerify
-                        ? ref
-                              .read(appLockProvider.notifier)
-                              .turnOffUnverifiable()
+                        ? _turnOff(context, ref)
                         : _unlock(context, ref),
                   ),
                   child: Text(

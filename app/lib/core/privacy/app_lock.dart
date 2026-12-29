@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +8,7 @@ import '../../data/app_state.dart';
 import 'device_auth_gateway.dart';
 
 const appLockKey = 'lovely_app_lock_seconds';
+const focusReturnGrace = Duration(seconds: 2);
 
 enum AppLockTimeout {
   immediately(Duration.zero),
@@ -51,6 +53,7 @@ final initialAppLockProvider = Provider<AppLockTimeout?>((ref) => null);
 /// again. Turning the lock on, off or changing it needs a verified owner.
 class AppLockController extends Notifier<AppLockState> {
   DateTime? _awaySince;
+  Duration _allowedAway = Duration.zero;
   Timer? _timer;
   bool _promptPending = false;
   bool _authenticating = false;
@@ -68,21 +71,20 @@ class AppLockController extends Notifier<AppLockState> {
     if (timeout == null || state.locked || (focusOnly && _authenticating)) {
       return;
     }
-    _awaySince ??= ref.read(clockProvider)();
     if (timeout.duration == Duration.zero) {
       _lock();
     } else {
-      _timer ??= Timer(timeout.duration, _lock);
+      _startAway(timeout.duration);
     }
   }
 
   void comeBack() {
     final since = _awaySince;
-    final timeout = state.timeout;
+    final allowed = _allowedAway;
     _clearAway();
-    if (since == null || timeout == null) return;
+    if (since == null) return;
     final away = ref.read(clockProvider)().difference(since);
-    if (away.isNegative || away >= timeout.duration) _lock();
+    if (away.isNegative || away >= allowed) _lock();
   }
 
   bool takePendingPrompt() {
@@ -92,17 +94,8 @@ class AppLockController extends Notifier<AppLockState> {
   }
 
   Future<void> unlock(DeviceAuthPrompt prompt) async {
-    final result = await _verify(prompt);
-    if (result == DeviceAuthResult.success) {
-      _clearAway();
-      state = AppLockState(timeout: state.timeout);
-    } else if (result == DeviceAuthResult.unavailable) {
-      state = AppLockState(
-        timeout: state.timeout,
-        locked: true,
-        cannotVerify: true,
-      );
-    }
+    _settle(await _verify(prompt));
+    _watchFocusAfterPrompt();
   }
 
   Future<DeviceAuthResult?> change(
@@ -114,11 +107,50 @@ class AppLockController extends Notifier<AppLockState> {
         (result == DeviceAuthResult.unavailable && timeout == null)) {
       await _save(timeout);
     }
+    _watchFocusAfterPrompt();
     return result;
   }
 
-  Future<void> turnOffUnverifiable() async {
-    if (state.cannotVerify) await _save(null);
+  Future<void> turnOffUnverifiable(DeviceAuthPrompt prompt) async {
+    if (!state.cannotVerify) return;
+    final result = await _verify(prompt);
+    if (result == DeviceAuthResult.unavailable) {
+      await _save(null);
+    } else {
+      _settle(result);
+    }
+    _watchFocusAfterPrompt();
+  }
+
+  void _settle(DeviceAuthResult? result) {
+    if (result == null) return;
+    if (result == DeviceAuthResult.success) {
+      _clearAway();
+      state = AppLockState(timeout: state.timeout);
+    } else {
+      state = AppLockState(
+        timeout: state.timeout,
+        locked: true,
+        cannotVerify: result == DeviceAuthResult.unavailable,
+      );
+    }
+  }
+
+  void _watchFocusAfterPrompt() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final timeout = state.timeout;
+    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) return;
+    if (timeout == null || state.locked) return;
+    _startAway(
+      timeout.duration > focusReturnGrace ? timeout.duration : focusReturnGrace,
+    );
+  }
+
+  void _startAway(Duration allowed) {
+    if (_awaySince != null) return;
+    _awaySince = ref.read(clockProvider)();
+    _allowedAway = allowed;
+    _timer = Timer(allowed, _lock);
   }
 
   Future<DeviceAuthResult?> _verify(DeviceAuthPrompt prompt) async {
