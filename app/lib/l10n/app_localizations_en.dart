@@ -1058,6 +1058,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountDeleted => 'Your account was deleted.';
 
   @override
+  String get forgetAccount => 'Forget previous account';
+
+  @override
+  String get forgetAccountWarning =>
+      'Use this only if the previous account was deleted or you no longer want it on this device. Its memories stay on this device and are never uploaded to another account. Anything it had not synced yet stays only here.';
+
+  @override
   String get leftSpace => 'You left the space.';
 
   @override

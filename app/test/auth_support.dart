@@ -82,7 +82,21 @@ class FakeAuthRepository implements AuthRepository {
     emit(null);
   }
 
+  AppException? deleteFailure;
+  Completer<void>? deleteGate;
+  bool exists = true;
+  AppException? existsFailure;
+
   @override
-  Future<void> deleteAccount(String password) async =>
-      _record('delete $password');
+  Future<void> deleteAccount(String password) async {
+    _record('delete $password');
+    await deleteGate?.future;
+    if (deleteFailure case final error?) throw error;
+  }
+
+  @override
+  Future<bool> accountExists() async {
+    if (existsFailure case final error?) throw error;
+    return exists;
+  }
 }

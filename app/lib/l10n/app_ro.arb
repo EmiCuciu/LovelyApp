@@ -333,6 +333,8 @@
   "@deleteAccountType": {"placeholders": {"word": {"type": "String"}}},
   "deleteAccountConfirm": "Șterge definitiv",
   "accountDeleted": "Contul tău a fost șters.",
+  "forgetAccount": "Uită contul anterior",
+  "forgetAccountWarning": "Folosește doar dacă contul anterior a fost șters sau nu îl mai vrei pe acest dispozitiv. Amintirile lui rămân pe dispozitiv și nu sunt încărcate niciodată în alt cont. Ce nu s-a sincronizat rămâne doar aici.",
   "leftSpace": "Ai părăsit spațiul.",
   "licences": "Licențe",
   "aboutVersion": "Versiunea {version}",

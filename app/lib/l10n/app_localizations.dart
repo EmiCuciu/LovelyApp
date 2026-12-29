@@ -1982,6 +1982,18 @@ abstract class AppLocalizations {
   /// **'Your account was deleted.'**
   String get accountDeleted;
 
+  /// No description provided for @forgetAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget previous account'**
+  String get forgetAccount;
+
+  /// No description provided for @forgetAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this only if the previous account was deleted or you no longer want it on this device. Its memories stay on this device and are never uploaded to another account. Anything it had not synced yet stays only here.'**
+  String get forgetAccountWarning;
+
   /// No description provided for @leftSpace.
   ///
   /// In en, this message translates to:

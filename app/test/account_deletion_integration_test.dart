@@ -90,6 +90,23 @@ void main() {
             fileOptions: const FileOptions(contentType: 'image/jpeg'),
           );
 
+      const mediaId = '00000000-0000-4000-8000-000000000013';
+      final kept = '$coupleId/$emiId/$mediaId/display.jpg';
+      await emi.storage
+          .from(SupabaseGateway.mediaBucket)
+          .uploadBinary(
+            kept,
+            Uint8List.fromList([4, 5, 6]),
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          );
+      await emi.from('media_attachments').insert({
+        'id': mediaId,
+        'couple_id': coupleId,
+        'entry_id': shared,
+        'owner_id': emiId,
+        'storage_path': kept,
+      });
+
       final account = SupabaseAuthRepository(SupabaseGateway(emi));
       await expectLater(
         account.deleteAccount('not-the-password'),
@@ -101,7 +118,13 @@ void main() {
           ),
         ),
       );
+      expect(await account.accountExists(), isTrue);
       await account.deleteAccount(_password);
+      expect(await account.accountExists(), isFalse);
+      expect(
+        await mia.storage.from(SupabaseGateway.mediaBucket).download(kept),
+        [4, 5, 6],
+      );
 
       await expectLater(
         _client(
@@ -109,8 +132,8 @@ void main() {
         ).auth.signInWithPassword(email: emiEmail, password: _password),
         throwsA(isA<AuthException>()),
       );
-      final kept = await mia.from('memory_entries').select('id');
-      expect([for (final row in kept) row['id']], [shared]);
+      final visible = await mia.from('memory_entries').select('id');
+      expect([for (final row in visible) row['id']], [shared]);
       final profile = (await SupabaseSyncRemote(
         SupabaseGateway(mia),
       ).profiles()).singleWhere((p) => p.id == emiId);

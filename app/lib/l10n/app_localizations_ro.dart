@@ -1070,6 +1070,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get accountDeleted => 'Contul tău a fost șters.';
 
   @override
+  String get forgetAccount => 'Uită contul anterior';
+
+  @override
+  String get forgetAccountWarning =>
+      'Folosește doar dacă contul anterior a fost șters sau nu îl mai vrei pe acest dispozitiv. Amintirile lui rămân pe dispozitiv și nu sunt încărcate niciodată în alt cont. Ce nu s-a sincronizat rămâne doar aici.';
+
+  @override
   String get leftSpace => 'Ai părăsit spațiul.';
 
   @override

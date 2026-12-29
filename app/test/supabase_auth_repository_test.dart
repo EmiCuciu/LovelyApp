@@ -264,6 +264,23 @@ void main() {
     );
   });
 
+  test('a deleted account no longer exists', () async {
+    server.answers['token'] = (200, _session);
+    await repository.signIn(email: 'emi@example.com', password: 'password');
+
+    server.answers['user'] = (200, _session['user'] as Object);
+    expect(await repository.accountExists(), isTrue);
+
+    server.answers['user'] = (
+      403,
+      {'code': 'user_not_found', 'msg': 'User does not exist'},
+    );
+    expect(await repository.accountExists(), isFalse);
+
+    server.answers['user'] = (500, {'msg': 'down'});
+    await expectLater(repository.accountExists(), throwsA(isA<AppException>()));
+  });
+
   test('a failed link reaches the stream as linkInvalid', () async {
     final errors = await _streamErrors([
       const AuthException(

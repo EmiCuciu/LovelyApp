@@ -302,6 +302,39 @@ void main() {
     expect(await db.select(db.memoryEntries).get(), before);
   });
 
+  testWidgets('the previous account can be forgotten after confirming', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    final (container, db) = await _pumpApp(tester, auth, owner: 'first');
+    await _go(tester, container, AuthRoutes.signIn);
+    auth.emit(const AuthUser(id: 'second'));
+    await tester.pumpAndSettle();
+    final forget = find.widgetWithText(TextButton, 'Forget previous account');
+
+    await tester.tap(forget);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect((await db.select(db.syncAccounts).getSingle()).userId, 'first');
+
+    await tester.tap(forget);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirmForget')));
+    await tester.pumpAndSettle();
+
+    expect(forget, findsNothing);
+    expect(await db.select(db.syncAccounts).get(), isEmpty);
+    final entries = await db.select(db.memoryEntries).get();
+    final queued = await SyncQueueRepository(db).pending();
+    expect(entries, isNotEmpty);
+    expect(keptOnDeviceIds(queued), containsAll(entries.map((e) => e.id)));
+
+    auth.emit(const AuthUser(id: 'second'));
+    await tester.pumpAndSettle();
+    expect(container.read(authControllerProvider).signedIn, isTrue);
+  });
+
   testWidgets('forgot password asks for the email and then the code', (
     tester,
   ) async {

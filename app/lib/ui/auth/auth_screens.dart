@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovely_app/l10n/app_localizations.dart';
 
+import '../../core/app_error.dart';
 import '../../core/app_error_messages.dart';
 import '../../core/auth_config.dart';
 import '../../core/auth_redirect.dart';
@@ -12,6 +13,7 @@ import '../../data/app_state.dart';
 import '../../data/auth/auth_controller.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_form.dart';
+import 'forget_account.dart';
 
 String _codeLocation(AuthCodePurpose purpose, [String email = '']) => Uri(
   path: AuthRoutes.enterCode,
@@ -90,6 +92,7 @@ class _AccountPage extends ConsumerWidget {
         if (hint case final text?) ...[Text(text), const SizedBox(height: 16)],
         if (notice != null) ...[
           AuthErrorText(appErrorMessage(notice, l10n)),
+          if (notice == AppErrorCode.otherAccount) const ForgetAccountButton(),
           const SizedBox(height: 12),
         ],
         ...children,
