@@ -1,2 +1,4 @@
 tags:
   integration:
+  benchmark:
+    skip: Timing report, run with --run-skipped --tags benchmark

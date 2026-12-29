@@ -483,6 +483,27 @@ void main() {
     });
   });
 
+  test('reading by id returns only that entry with its own photos', () async {
+    final db = await openMemoryDatabase();
+    final entries = EntriesRepository(db);
+    for (final id in ['first', 'second']) {
+      await entries.save(
+        MemoryEntry(
+          id: id,
+          day: '2026-12-12',
+          authorId: localProfileId,
+          kind: EntryKind.note,
+          photos: ['$id-a', '$id-b'],
+          createdAt: DateTime(2026, 12, 12),
+        ),
+      );
+    }
+
+    final found = await entries.byIds(['second']);
+
+    expect(found.single.photos, ['second-a', 'second-b']);
+  });
+
   test('media and day page repositories round trip', () async {
     final db = await openMemoryDatabase();
     final days = DayPagesRepository(db);

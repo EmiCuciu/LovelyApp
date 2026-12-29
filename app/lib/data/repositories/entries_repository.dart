@@ -55,7 +55,7 @@ class EntriesRepository {
     final list = ids.toSet();
     if (list.isEmpty) return const [];
     return [
-      ...await _queryEntries(_db.memoryEntries.id.isIn(list)),
+      ...await _queryEntries(list),
       ...await _milestonesWithoutEntry(list),
     ];
   }
@@ -286,7 +286,7 @@ class EntriesRepository {
         );
   }
 
-  Future<List<MemoryEntry>> _queryEntries(Expression<bool>? predicate) async {
+  Future<List<MemoryEntry>> _queryEntries(Set<String>? ids) async {
     final query = _db.select(_db.memoryEntries).join([
       innerJoin(
         _db.dayPages,
@@ -301,14 +301,14 @@ class EntriesRepository {
         _db.milestones.id.equalsExp(_db.memoryEntries.id),
       ),
     ]);
-    if (predicate != null) query.where(predicate);
+    if (ids != null) query.where(_db.memoryEntries.id.isIn(ids));
     query.orderBy([
       OrderingTerm.asc(_db.memoryEntries.createdAt),
       OrderingTerm.asc(_db.memoryEntries.id),
     ]);
 
     final rows = await query.get();
-    final media = await _mediaByEntry();
+    final media = await _mediaByEntry(ids);
     return [
       for (final row in rows)
         _toEntry(
@@ -349,10 +349,13 @@ class EntriesRepository {
     deletedAt: row.deletedAt,
   );
 
-  Future<Map<String, List<MediaAttachmentRow>>> _mediaByEntry() async {
-    final rows = await (_db.select(
-      _db.mediaAttachments,
-    )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+  Future<Map<String, List<MediaAttachmentRow>>> _mediaByEntry(
+    Set<String>? entryIds,
+  ) async {
+    final query = _db.select(_db.mediaAttachments)
+      ..orderBy([(t) => OrderingTerm.asc(t.position)]);
+    if (entryIds != null) query.where((t) => t.entryId.isIn(entryIds));
+    final rows = await query.get();
     final grouped = <String, List<MediaAttachmentRow>>{};
     for (final row in rows) {
       final entryId = row.entryId;

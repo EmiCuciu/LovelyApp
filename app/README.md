@@ -71,6 +71,15 @@ flutter test --tags integration --dart-define=LOCAL_SUPABASE_URL=<API_URL> --dar
 
 Without them, or with a host other than this machine, they are skipped. The `supabase` CI job runs them on Linux. Before each release also run the [manual two-device script](../docs/MANUAL_SYNC_TEST.md).
 
+## Performance benchmark
+
+Times the data layer and calendar against a generated three-year history (1,500 entries, 4,000 thumbnails).
+It reports numbers from a debug build on this machine, not device frame rates.
+
+```
+flutter test --run-skipped --tags benchmark
+```
+
 ## What works now (local demo)
 
 - Month calendar without fixed year limits, real Today behavior, and photo/milestone/capsule markers.
