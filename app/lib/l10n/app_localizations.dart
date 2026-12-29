@@ -2113,6 +2113,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not restore the export.'**
   String get restoreFailed;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to version {version} to keep using Varvara & Emi with your shared space.'**
+  String updateRequired(String version);
+
+  /// No description provided for @updateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get updateDownload;
+
+  /// No description provided for @updateOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser. Download it from {url}'**
+  String updateOpenFailed(String url);
 }
 
 class _AppLocalizationsDelegate

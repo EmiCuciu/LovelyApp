@@ -294,6 +294,14 @@ Aprobă rularea în Actions (*Review deployments*). Nu muta și nu refolosi un t
 
 Local (cu Inno Setup 6 instalat și `OPENSSL_ROOT_DIR` setat ca în `app/windows/setup-openssl.ps1`): `flutter build windows --release --dart-define-from-file=<fișier>`, apoi `./windows/installer/build-installer.ps1` din `app/`.
 
+### Anunțul de versiune nouă (APK și installer)
+
+Buildurile din workflow-ul `release` întreabă cel mult o dată pe zi care este ultimul GitHub Release și afișează un anunț cu link spre pagina lui. Aplicația nu descarcă și nu instalează nimic și nu trimite date despre utilizator (serverul vede doar adresa IP, ca la orice cerere web). Release-urile *pre-release* nu sunt anunțate.
+
+- Funcționează cât timp repository-ul este public. Dacă devine privat, publică un `latest.json` public de forma `{"tag_name": "v1.2.0", "body": ""}` și setează variabilele Actions `UPDATE_FEED_URL` (adresa fișierului) și `UPDATE_PAGE_URL` (pagina de descărcare), ambele HTTPS, fără redirecționări pentru feed.
+- Dacă o migrație strică versiunile vechi, adaugă în secțiunea din `CHANGELOG.md` a release-ului o linie `min-supported-version: 1.2.0`. Versiunile mai mici primesc un anunț care nu poate fi închis (aplicația rămâne utilizabilă, sincronizarea nu este blocată). Păstrează linia și în release-urile următoare.
+- Un build pentru magazin (Play Store) sau unul local nu trebuie să primească `UPDATE_FEED_URL` și `UPDATE_PAGE_URL`: fără ele verificarea este oprită. Pe web este oprită mereu.
+
 ### 9.2 Installerul nu este semnat
 
 Nu există certificat de semnare (unul cumpărat are cost), deci Windows SmartScreen afișează **„Windows protected your PC”** cu editor necunoscut. Continuarea se face din **More info → Run anyway**. Browserul poate marca și el descărcarea ca neobișnuită. Spune-i asta partenerului dinainte și verifică suma de control înainte de rulare:
