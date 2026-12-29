@@ -269,59 +269,41 @@ List<ScheduledNotification> buildScheduledNotifications(
 
   void add(NotificationCategory category, String key, DateTime at) {
     if (!config.isEnabled(category)) return;
-    notifications.add(
-      ScheduledNotification(
-        id: notificationId(category, key),
-        category: category,
-        title: l10n.appTitle,
-        body: discreetNotificationBody(category, l10n),
-        scheduledAt: applyQuietHours(at, config),
-        payload: '${category.name}:$key',
-      ),
-    );
+    notifications.add(_notification(category, key, at, config, l10n));
+  }
+
+  if (config.isEnabled(NotificationCategory.capsuleReady)) {
+    for (final entry in data.entries) {
+      final reveal = DateTime.tryParse(entry.revealDate ?? '');
+      if (entry.isDeleted ||
+          entry.kind != EntryKind.capsule ||
+          reveal == null ||
+          reveal.isBefore(today) ||
+          data.openedCapsules.contains(entry.id) ||
+          entryAccess(
+                entry,
+                currentUserId: currentUserId,
+                openedCapsuleIds: data.openedCapsules,
+                today: reveal,
+              ) !=
+              MemoryAccess.readable) {
+        continue;
+      }
+      add(
+        NotificationCategory.capsuleReady,
+        entry.id,
+        DateTime(reveal.year, reveal.month, reveal.day, hour),
+      );
+    }
   }
 
   for (var offset = 0; offset <= horizonDays; offset++) {
     final day = DateTime(today.year, today.month, today.day + offset);
-    final dayText = dateOnlyText(day);
     final visible = visibleAppData(
       data,
       currentUserId: currentUserId,
       today: day,
     );
-
-    if (config.isEnabled(NotificationCategory.capsuleReady)) {
-      for (final entry in visible.entries) {
-        if (entry.isDeleted ||
-            entry.kind != EntryKind.capsule ||
-            data.openedCapsules.contains(entry.id)) {
-          continue;
-        }
-        final reveal = entry.revealDate;
-        if (reveal == null || dateOnlyText(DateTime.parse(reveal)) != dayText) {
-          continue;
-        }
-        add(
-          NotificationCategory.capsuleReady,
-          entry.id,
-          DateTime(day.year, day.month, day.day, hour),
-        );
-      }
-    }
-
-    if (config.isEnabled(NotificationCategory.perspectivesReady)) {
-      final readyAuthors = data.perspectives
-          .where((p) => p.day == dayText && p.ready)
-          .map((p) => p.authorId)
-          .toSet();
-      if (readyAuthors.length >= 2) {
-        add(
-          NotificationCategory.perspectivesReady,
-          dayText,
-          DateTime(day.year, day.month, day.day, hour),
-        );
-      }
-    }
 
     if (config.isEnabled(NotificationCategory.milestoneUpcoming)) {
       final milestones = visible.entries.where(
@@ -385,6 +367,74 @@ List<ScheduledNotification> buildScheduledNotifications(
       final byTime = a.scheduledAt.compareTo(b.scheduledAt);
       return byTime != 0 ? byTime : a.id.compareTo(b.id);
     });
+}
+
+ScheduledNotification _notification(
+  NotificationCategory category,
+  String key,
+  DateTime at,
+  NotificationSettings config,
+  AppLocalizations l10n,
+) => ScheduledNotification(
+  id: notificationId(category, key),
+  category: category,
+  title: l10n.appTitle,
+  body: discreetNotificationBody(category, l10n),
+  scheduledAt: applyQuietHours(at, config),
+  payload: '${category.name}:$key',
+);
+
+/// What this device only finds out when the partner's changes arrive, so it
+/// could not be scheduled ahead: the second perspective of a day, and a
+/// capsule that opens today and was not known before the reminder hour.
+List<ScheduledNotification> learnedNotifications(
+  AppData previous,
+  AppData next, {
+  required DateTime now,
+  required AppLocalizations l10n,
+  String currentUserId = localProfileId,
+  int reminderHour = 9,
+}) {
+  final config = next.settings.notifications;
+  bool own(String authorId) => isOwnMemory(authorId, currentUserId);
+  Set<String> readyDays(AppData data, {required bool mine}) => {
+    for (final perspective in data.perspectives)
+      if (perspective.ready && own(perspective.authorId) == mine)
+        perspective.day,
+  };
+
+  final alreadyMine = readyDays(previous, mine: true);
+  final alreadyTheirs = readyDays(previous, mine: false);
+  final known = {for (final entry in previous.entries) entry.id};
+  final today = dateOnlyText(now);
+
+  return [
+    if (config.isEnabled(NotificationCategory.perspectivesReady))
+      for (final day in readyDays(next, mine: false))
+        if (alreadyMine.contains(day) && !alreadyTheirs.contains(day))
+          _notification(
+            NotificationCategory.perspectivesReady,
+            day,
+            now,
+            config,
+            l10n,
+          ),
+    if (config.isEnabled(NotificationCategory.capsuleReady) &&
+        now.hour >= reminderHour)
+      for (final entry in next.entries)
+        if (entry.kind == EntryKind.capsule &&
+            !entry.isDeleted &&
+            entry.revealDate == today &&
+            !own(entry.authorId) &&
+            !known.contains(entry.id))
+          _notification(
+            NotificationCategory.capsuleReady,
+            entry.id,
+            now,
+            config,
+            l10n,
+          ),
+  ];
 }
 
 /// Reminders that should be surfaced in-app while the app is running on

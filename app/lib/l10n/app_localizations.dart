@@ -236,12 +236,6 @@ abstract class AppLocalizations {
   /// **'Create one to hide a note or photo until a future date.'**
   String get noCapsuleSub;
 
-  /// No description provided for @createCapsule.
-  ///
-  /// In en, this message translates to:
-  /// **'Create (demo)'**
-  String get createCapsule;
-
   /// No description provided for @openCapsule.
   ///
   /// In en, this message translates to:
@@ -860,17 +854,59 @@ abstract class AppLocalizations {
   /// **'A note is waiting for {date}'**
   String capsuleWaiting(String date);
 
+  /// No description provided for @writing.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get writing;
+
+  /// No description provided for @revealed.
+  ///
+  /// In en, this message translates to:
+  /// **'Revealed'**
+  String get revealed;
+
+  /// No description provided for @waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get waiting;
+
+  /// No description provided for @writePerspective.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get writePerspective;
+
+  /// No description provided for @revealEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal mine now'**
+  String get revealEarly;
+
+  /// No description provided for @partnerReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready. It opens when you both are.'**
+  String partnerReady(String name);
+
+  /// No description provided for @arrivesWithSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with the next sync.'**
+  String get arrivesWithSync;
+
+  /// No description provided for @capsuleFromDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the time capsule from {date}'**
+  String capsuleFromDay(String date);
+
   /// No description provided for @capsuleRevealed.
   ///
   /// In en, this message translates to:
-  /// **'Capsule opened (demo).'**
+  /// **'Capsule opened.'**
   String get capsuleRevealed;
-
-  /// No description provided for @capsuleRevealedPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Capsule opened (demo). Photo revealed.'**
-  String get capsuleRevealedPhoto;
 
   /// No description provided for @wifiOnlyUploads.
   ///

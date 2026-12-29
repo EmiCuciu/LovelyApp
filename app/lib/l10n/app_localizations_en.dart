@@ -80,9 +80,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create one to hide a note or photo until a future date.';
 
   @override
-  String get createCapsule => 'Create (demo)';
-
-  @override
   String get openCapsule => 'Open capsule';
 
   @override
@@ -431,10 +428,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get capsuleRevealed => 'Capsule opened (demo).';
+  String get writing => 'Writing';
 
   @override
-  String get capsuleRevealedPhoto => 'Capsule opened (demo). Photo revealed.';
+  String get revealed => 'Revealed';
+
+  @override
+  String get waiting => 'Waiting';
+
+  @override
+  String get writePerspective => 'Write';
+
+  @override
+  String get revealEarly => 'Reveal mine now';
+
+  @override
+  String partnerReady(String name) {
+    return '$name is ready. It opens when you both are.';
+  }
+
+  @override
+  String get arrivesWithSync => 'Arrives with the next sync.';
+
+  @override
+  String capsuleFromDay(String date) {
+    return 'Open the time capsule from $date';
+  }
+
+  @override
+  String get capsuleRevealed => 'Capsule opened.';
 
   @override
   String get wifiOnlyUploads => 'Upload photos on Wi-Fi only';

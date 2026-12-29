@@ -63,7 +63,16 @@ class DayDetail extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final entries = ref.watch(dayEntriesProvider(day));
     final perspectives = ref.watch(perspectivesProvider(day));
-    final capsule = ref.watch(dayCapsuleProvider(day));
+    final capsules = ref.watch(dayCapsulesProvider(day));
+    final openingToday = ref
+        .watch(capsulesProvider)
+        .where(
+          (e) =>
+              e.revealDate == day &&
+              e.day != day &&
+              isCapsuleRevealed(e, data.openedCapsules, today),
+        )
+        .toList();
     final currentUserId = ref.watch(currentUserIdProvider);
     final currentProfile = ref.watch(currentProfileProvider);
     final partnerProfile = ref.watch(partnerProfileProvider);
@@ -108,12 +117,6 @@ class DayDetail extends ConsumerWidget {
     final partnerName = partnerAuthor == null
         ? l10n.partner
         : profileLabel(partnerAuthor);
-
-    final capsuleOpen = capsule != null && readable(capsule);
-    final capsuleSealed =
-        capsule != null &&
-        !capsuleOpen &&
-        isCapsuleRevealed(capsule, data.openedCapsules, today);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,92 +235,56 @@ class DayDetail extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              _PerspectiveCard(
+              _OwnPerspective(
+                day: day,
                 author: myName,
-                text: myP == null
-                    ? l10n.emptyDay
-                    : localizedEntryText(myP.body, myP.bodyKey, l10n),
-                ready: myP?.ready ?? false,
-                visible: true,
-                onReveal: myP?.ready == true
-                    ? null
-                    : () => ref
-                          .read(appDataProvider.notifier)
-                          .markPerspectiveReady(day, currentUserId),
-                revealLabel: l10n.markReady,
+                partner: partnerName,
+                mine: myP,
+                theirs: partnerP,
               ),
               if (myP != null) SyncStateLabel.perspective((day, myP.authorId)),
               const SizedBox(height: 10),
-              _PerspectiveCard(
+              _PartnerPerspective(
                 author: partnerName,
-                text: partnerP == null
-                    ? l10n.waitingForPartner(partnerName)
-                    : localizedEntryText(partnerP.body, partnerP.bodyKey, l10n),
-                ready: partnerP?.ready ?? false,
-                visible: isPartnerPerspectiveVisible(myP, partnerP),
+                mine: myP,
+                theirs: partnerP,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SoftCard(
-          color: capsuleOpen ? scheme.primaryContainer : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionTitle(l10n.capsule),
-              const SizedBox(height: 10),
-              if (capsule != null) SyncStateLabel.entry(capsule.id),
-              if (capsule == null)
+        for (final capsule in capsules) ...[
+          const SizedBox(height: 16),
+          _CapsuleCard(capsule: capsule),
+        ],
+        if (capsules.isEmpty) ...[
+          const SizedBox(height: 16),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionTitle(l10n.capsule),
+                const SizedBox(height: 10),
                 Text(
                   l10n.noCapsuleSub,
                   style: Theme.of(context).textTheme.bodyMedium,
-                )
-              else if (capsuleOpen) ...[
-                SensitiveText(
-                  localizedEntryText(capsule.body, capsule.bodyKey, l10n),
                 ),
-                if (capsule.photos.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  MemoryPhoto(data: capsule.photos.first, height: 120),
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  l10n.capsuleRevealed,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ] else if (capsuleSealed)
-                Text(l10n.sealed, style: Theme.of(context).textTheme.bodyMedium)
-              else ...[
-                Text(
-                  capsule.revealDate == null
-                      ? l10n.capsuleHidden
-                      : l10n.capsuleHiddenWithDate(
-                          formatDay(capsule.revealDate!, l10n.localeName),
-                        ),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                if (capsule.revealDate != null)
-                  Text(
-                    l10n.capsuleWaiting(
-                      formatDay(capsule.revealDate!, l10n.localeName),
-                    ),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  )
-                else ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () => ref
-                        .read(appDataProvider.notifier)
-                        .openCapsule(capsule.id),
-                    icon: const Icon(Icons.lock_open_outlined),
-                    label: Text(l10n.openCapsule),
-                  ),
-                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
+        for (final capsule in openingToday) ...[
+          const SizedBox(height: 16),
+          SoftCard(
+            color: scheme.primaryContainer,
+            child: TextButton.icon(
+              onPressed: () => context.go('/day/${capsule.day}'),
+              icon: const Icon(Icons.hourglass_bottom),
+              label: Text(
+                l10n.capsuleFromDay(formatDay(capsule.day, l10n.localeName)),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         Align(
           alignment: Alignment.centerRight,
@@ -332,26 +299,137 @@ class DayDetail extends ConsumerWidget {
   }
 }
 
-class _PerspectiveCard extends StatelessWidget {
-  final String author;
-  final String text;
-  final bool ready;
-  final bool visible;
-  final VoidCallback? onReveal;
-  final String? revealLabel;
+bool _perspectivesOpen(Perspective? mine, Perspective? theirs) =>
+    (mine?.ready ?? false) && (theirs?.ready ?? false);
 
-  const _PerspectiveCard({
+class _OwnPerspective extends ConsumerWidget {
+  final String day;
+  final String author;
+  final String partner;
+  final Perspective? mine;
+  final Perspective? theirs;
+
+  const _OwnPerspective({
+    required this.day,
     required this.author,
-    required this.text,
-    required this.ready,
-    required this.visible,
-    this.onReveal,
-    this.revealLabel,
+    required this.partner,
+    required this.mine,
+    required this.theirs,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final currentUserId = ref.watch(currentUserIdProvider);
+    final text = mine == null
+        ? ''
+        : localizedEntryText(mine!.body, mine!.bodyKey, l10n);
+    final ready = mine?.ready ?? false;
+    final revealed =
+        (mine?.revealedEarly ?? false) || _perspectivesOpen(mine, theirs);
+    final notifier = ref.read(appDataProvider.notifier);
+
+    Future<void> write() async {
+      final written = await showDialog<String>(
+        context: context,
+        builder: (context) => _PerspectiveDialog(text),
+      );
+      if (written == null || written.trim() == text) return;
+      notifier.upsertPerspective(
+        (mine ?? Perspective(day: day, authorId: currentUserId)).copyWith(
+          body: written.trim(),
+        ),
+      );
+    }
+
+    return _PerspectiveCard(
+      author: author,
+      status: revealed
+          ? l10n.revealed
+          : ready
+          ? l10n.ready
+          : l10n.writing,
+      highlighted: ready,
+      text: text.isEmpty ? l10n.emptyDay : text,
+      caption: ready && !revealed ? l10n.waitingForPartner(partner) : null,
+      actions: [
+        if (!ready)
+          TextButton(onPressed: write, child: Text(l10n.writePerspective)),
+        if (!ready && text.isNotEmpty)
+          TextButton(
+            onPressed: () => notifier.markPerspectiveReady(day, mine!.authorId),
+            child: Text(l10n.markReady),
+          ),
+        if (ready && !revealed)
+          TextButton(
+            onPressed: () =>
+                notifier.upsertPerspective(mine!.copyWith(revealedEarly: true)),
+            child: Text(l10n.revealEarly),
+          ),
+      ],
+    );
+  }
+}
+
+class _PartnerPerspective extends StatelessWidget {
+  final String author;
+  final Perspective? mine;
+  final Perspective? theirs;
+
+  const _PartnerPerspective({
+    required this.author,
+    required this.mine,
+    required this.theirs,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final visible = isPartnerPerspectiveVisible(mine, theirs);
+    final ready = theirs?.ready ?? false;
+    final text = theirs == null
+        ? ''
+        : localizedEntryText(theirs!.body, theirs!.bodyKey, l10n);
+    return _PerspectiveCard(
+      author: author,
+      status: visible
+          ? l10n.revealed
+          : ready
+          ? l10n.ready
+          : theirs == null
+          ? l10n.waiting
+          : l10n.writing,
+      highlighted: visible || ready,
+      text: !visible
+          ? ready
+                ? l10n.partnerReady(author)
+                : l10n.waitingForPartner(author)
+          : text.isEmpty
+          ? l10n.arrivesWithSync
+          : text,
+    );
+  }
+}
+
+class _PerspectiveCard extends StatelessWidget {
+  final String author;
+  final String status;
+  final bool highlighted;
+  final String text;
+  final String? caption;
+  final List<Widget> actions;
+
+  const _PerspectiveCard({
+    required this.author,
+    required this.status,
+    required this.highlighted,
+    required this.text,
+    this.caption,
+    this.actions = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -373,23 +451,130 @@ class _PerspectiveCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Chip(
-                label: Text(ready ? l10n.ready : l10n.sealed),
-                backgroundColor: ready
+                label: Text(status),
+                backgroundColor: highlighted
                     ? scheme.primaryContainer
                     : scheme.surface,
                 labelStyle: TextStyle(
                   fontSize: 11,
-                  color: ready ? scheme.primary : scheme.onSurfaceVariant,
+                  color: highlighted ? scheme.primary : scheme.onSurfaceVariant,
                 ),
                 visualDensity: VisualDensity.compact,
               ),
             ],
           ),
           const SizedBox(height: 8),
-          SensitiveText(visible ? text : l10n.waitingForPartner(author)),
-          if (onReveal != null) ...[
+          SensitiveText(text),
+          if (caption != null) ...[
+            const SizedBox(height: 6),
+            Text(caption!, style: Theme.of(context).textTheme.bodySmall),
+          ],
+          if (actions.isNotEmpty) ...[
             const SizedBox(height: 8),
-            TextButton(onPressed: onReveal, child: Text(revealLabel ?? '')),
+            Wrap(spacing: 8, children: actions),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PerspectiveDialog extends StatefulWidget {
+  final String initial;
+
+  const _PerspectiveDialog(this.initial);
+
+  @override
+  State<_PerspectiveDialog> createState() => _PerspectiveDialogState();
+}
+
+class _PerspectiveDialogState extends State<_PerspectiveDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.perspectives),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        minLines: 3,
+        maxLines: 6,
+        decoration: InputDecoration(hintText: l10n.notePlaceholder),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _CapsuleCard extends ConsumerWidget {
+  final MemoryEntry capsule;
+
+  const _CapsuleCard({required this.capsule});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final open =
+        ref.watch(entryAccessProvider)(capsule) == MemoryAccess.readable;
+    final text = localizedEntryText(capsule.body, capsule.bodyKey, l10n);
+    final revealDate = capsule.revealDate == null
+        ? null
+        : formatDay(capsule.revealDate!, l10n.localeName);
+    return SoftCard(
+      color: open ? Theme.of(context).colorScheme.primaryContainer : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(l10n.capsule),
+          const SizedBox(height: 10),
+          SyncStateLabel.entry(capsule.id),
+          if (open) ...[
+            if (text.isNotEmpty)
+              SensitiveText(text)
+            else if (capsule.photos.isEmpty)
+              Text(l10n.arrivesWithSync, style: textTheme.bodyMedium),
+            if (capsule.photos.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              MemoryPhoto(data: capsule.photos.first, height: 120),
+            ],
+            const SizedBox(height: 8),
+            Text(l10n.capsuleRevealed, style: textTheme.bodySmall),
+          ] else ...[
+            Text(
+              revealDate == null
+                  ? l10n.capsuleHidden
+                  : l10n.capsuleHiddenWithDate(revealDate),
+              style: textTheme.bodyMedium,
+            ),
+            if (revealDate != null)
+              Text(l10n.capsuleWaiting(revealDate), style: textTheme.bodySmall)
+            else ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    ref.read(appDataProvider.notifier).openCapsule(capsule.id),
+                icon: const Icon(Icons.lock_open_outlined),
+                label: Text(l10n.openCapsule),
+              ),
+            ],
           ],
         ],
       ),

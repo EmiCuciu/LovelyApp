@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_state.dart';
+import '../../data/models.dart';
 import '../notification_logic.dart';
 import 'local_notification_gateway.dart';
 
@@ -64,6 +65,8 @@ class NotificationCoordinator {
 
   final Ref _ref;
   final List<ProviderSubscription<dynamic>> _subscriptions = [];
+  final List<ScheduledNotification> _deferred = [];
+  final Set<int> _announced = {};
   Timer? _debounce;
   Timer? _minuteTimer;
   bool _started = false;
@@ -78,7 +81,12 @@ class NotificationCoordinator {
     await _syncTimezone();
     await _permissionNotifier.refresh();
 
-    _subscriptions.add(_ref.listen(appDataProvider, (_, _) => _scheduleSoon()));
+    _subscriptions.add(
+      _ref.listen(appDataProvider, (previous, next) {
+        if (previous != null) unawaited(_announce(previous, next));
+        _scheduleSoon();
+      }),
+    );
     _subscriptions.add(_ref.listen(todayProvider, (_, _) => _scheduleSoon()));
     _subscriptions.add(
       _ref.listen(syncNeedsAttentionProvider, (_, _) => _scheduleSoon()),
@@ -134,7 +142,8 @@ class NotificationCoordinator {
       currentUserId: _ref.read(currentUserIdProvider),
     );
     if (!permission.platformSupported || permission.notificationsEnabled) {
-      await _gateway.replaceSchedule(notifications, l10n);
+      _deferred.removeWhere((item) => !item.scheduledAt.isAfter(now));
+      await _gateway.replaceSchedule([...notifications, ..._deferred], l10n);
     }
     refreshInAppReminder(now: now);
   }
@@ -154,6 +163,7 @@ class NotificationCoordinator {
       currentUserId: _ref.read(currentUserIdProvider),
     );
     final existing = _ref.read(inAppReminderProvider);
+    if (existing != null && _announced.contains(existing.id)) return;
     if (due.isEmpty) {
       if (existing != null) {
         _ref.read(inAppReminderProvider.notifier).set(null);
@@ -163,6 +173,28 @@ class NotificationCoordinator {
     // Keep the current banner while it is still due; otherwise show the next.
     if (existing == null || !due.any((item) => item.id == existing.id)) {
       _ref.read(inAppReminderProvider.notifier).set(due.first);
+    }
+  }
+
+  Future<void> _announce(AppData previous, AppData next) async {
+    final now = _ref.read(clockProvider)();
+    final l10n = notificationsLocalizations(next.locale);
+    final learned = learnedNotifications(
+      previous,
+      next,
+      now: now,
+      l10n: l10n,
+      currentUserId: _ref.read(currentUserIdProvider),
+    );
+    for (final notification in learned) {
+      if (!_gateway.supportsNativeNotifications) {
+        _announced.add(notification.id);
+        _ref.read(inAppReminderProvider.notifier).set(notification);
+      } else if (notification.scheduledAt.isAfter(now)) {
+        _deferred.add(notification);
+      } else if ((await _permissionNotifier.refresh()).notificationsEnabled) {
+        await _gateway.show(notification, l10n);
+      }
     }
   }
 
