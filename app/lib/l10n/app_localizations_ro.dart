@@ -804,6 +804,13 @@ class AppLocalizationsRo extends AppLocalizations {
       'Sincronizarea în cloud nu poate fi contactată acum.';
 
   @override
+  String get syncPausedBanner =>
+      'Sincronizarea este în pauză până când partenerul este confirmat. Ce scrii rămâne pe acest dispozitiv.';
+
+  @override
+  String get syncPausedConfirm => 'Confirmă partenerul';
+
+  @override
   String get cloudPausedBanner =>
       'Sincronizarea în cloud este în pauză; amintirile tale sunt în siguranță pe acest dispozitiv.';
 

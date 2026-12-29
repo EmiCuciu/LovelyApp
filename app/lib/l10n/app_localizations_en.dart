@@ -796,6 +796,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cloud sync cannot be reached right now.';
 
   @override
+  String get syncPausedBanner =>
+      'Sync is paused until your partner is confirmed. What you write stays on this device.';
+
+  @override
+  String get syncPausedConfirm => 'Confirm partner';
+
+  @override
   String get cloudPausedBanner =>
       'Cloud sync paused; your memories are safe on this device.';
 

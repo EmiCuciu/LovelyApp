@@ -14,6 +14,7 @@ import '../ui/main_shell.dart';
 import '../ui/partner_recovery.dart';
 import '../ui/memories_screen.dart';
 import '../ui/settings_screen.dart';
+import '../ui/sync_paused_notice.dart';
 import '../ui/text_versions_screen.dart';
 import '../ui/trash_screen.dart';
 import '../ui/auth/couple_setup_screen.dart';
@@ -70,8 +71,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       ShellRoute(
-        builder: (context, state, child) =>
-            PartnerRemovalNotice(child: MainShell(child: child)),
+        builder: (context, state, child) => PartnerRemovalNotice(
+          child: SyncPausedNotice(child: MainShell(child: child)),
+        ),
         routes: [
           GoRoute(
             path: '/',
