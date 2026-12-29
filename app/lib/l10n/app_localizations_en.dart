@@ -1381,4 +1381,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get surpriseNeedsFutureDate =>
       'The reveal date was moved to tomorrow so it stays a surprise. Save again to continue.';
+
+  @override
+  String get appLockTitle => 'App lock';
+
+  @override
+  String get appLockHint =>
+      'Asks for your fingerprint, face, device PIN or Windows Hello before showing anything.';
+
+  @override
+  String get appLockOff => 'Off';
+
+  @override
+  String get appLockImmediately => 'Lock immediately';
+
+  @override
+  String get appLockUnavailable =>
+      'Set up a screen lock or Windows Hello on this device first.';
+
+  @override
+  String get appLockLockedTitle => 'Locked';
+
+  @override
+  String get appLockLockedBody => 'Verify it is you to open your memories.';
+
+  @override
+  String get appLockUnlock => 'Unlock';
+
+  @override
+  String get appLockCannotVerify =>
+      'This device no longer has a screen lock or Windows Hello, so the app lock cannot work.';
+
+  @override
+  String get appLockContinueWithout => 'Turn off app lock and continue';
+
+  @override
+  String get appLockUnlockReason => 'Unlock your memories';
+
+  @override
+  String get appLockChangeReason => 'Confirm it is you to change the app lock';
+
+  @override
+  String get appLockPromptTitle => 'Verify it is you';
+
+  @override
+  String get appLockPromptHint => 'Fingerprint, face or device PIN';
+
+  @override
+  String appLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lock after $count minutes',
+      one: 'Lock after 1 minute',
+    );
+    return '$_temp0';
+  }
 }

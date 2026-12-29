@@ -438,5 +438,21 @@
   "shareConfirmBody": "Partenerul va putea citi această însemnare și va vedea fotografiile ei. Dacă o faci din nou privată, nu poți anula ce a văzut deja.",
   "surpriseHint": "Surpriză: partenerul nu vede că există până la data dezvăluirii.",
   "entryChangedElsewhere": "Însemnarea s-a schimbat între timp, așa că nu s-a salvat nimic. Deschide-o din nou.",
-  "surpriseNeedsFutureDate": "Data dezvăluirii a fost mutată pe mâine, ca să rămână surpriză. Salvează din nou pentru a continua."
+  "surpriseNeedsFutureDate": "Data dezvăluirii a fost mutată pe mâine, ca să rămână surpriză. Salvează din nou pentru a continua.",
+  "appLockTitle": "Blocarea aplicației",
+  "appLockHint": "Cere amprenta, fața, codul PIN al dispozitivului sau Windows Hello înainte de a afișa ceva.",
+  "appLockOff": "Dezactivată",
+  "appLockImmediately": "Blochează imediat",
+  "appLockUnavailable": "Configurează mai întâi blocarea ecranului sau Windows Hello pe acest dispozitiv.",
+  "appLockLockedTitle": "Blocat",
+  "appLockLockedBody": "Confirmă identitatea pentru a-ți deschide amintirile.",
+  "appLockUnlock": "Deblochează",
+  "appLockCannotVerify": "Dispozitivul nu mai are blocare de ecran sau Windows Hello, așa că blocarea aplicației nu poate funcționa.",
+  "appLockContinueWithout": "Dezactivează blocarea și continuă",
+  "appLockUnlockReason": "Deblochează amintirile",
+  "appLockChangeReason": "Confirmă identitatea pentru a schimba blocarea aplicației",
+  "appLockPromptTitle": "Confirmă identitatea",
+  "appLockPromptHint": "Amprentă, față sau codul PIN",
+  "appLockAfterMinutes": "{count, plural, =1{Blochează după 1 minut} few{Blochează după {count} minute} other{Blochează după {count} de minute}}",
+  "@appLockAfterMinutes": {"placeholders": {"count": {"type": "int"}}}
 }
