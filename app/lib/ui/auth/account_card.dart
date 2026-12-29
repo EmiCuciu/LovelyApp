@@ -58,7 +58,10 @@ class AccountCard extends ConsumerWidget {
                     ),
                   ],
           ),
-          if (status.signedIn) DeleteAccountButton(onExport: onExport),
+          if (status.signedIn) ...[
+            const SizedBox(height: 8),
+            DeleteAccountButton(onExport: onExport),
+          ],
         ],
       ),
     );

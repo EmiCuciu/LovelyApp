@@ -194,6 +194,36 @@ abstract class AppLocalizations {
   /// **'Next month'**
   String get nextMonth;
 
+  /// No description provided for @memoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 memory} other{{count} memories}}'**
+  String memoryCount(int count);
+
+  /// No description provided for @calendarAnniversary.
+  ///
+  /// In en, this message translates to:
+  /// **'anniversary'**
+  String get calendarAnniversary;
+
+  /// No description provided for @calendarMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'milestone'**
+  String get calendarMilestone;
+
+  /// No description provided for @calendarPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'has photos'**
+  String get calendarPhotos;
+
+  /// No description provided for @photoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {index} of {total}'**
+  String photoPosition(int index, int total);
+
   /// No description provided for @sharedNote.
   ///
   /// In en, this message translates to:

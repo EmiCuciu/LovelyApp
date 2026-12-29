@@ -112,6 +112,7 @@ class _ConfirmDeletionDialogState extends State<_ConfirmDeletionDialog> {
                 labelText: l10n.deleteAccountType(l10n.deleteAccountWord),
               ),
             ),
+            const SizedBox(height: 12),
             TextField(
               key: const ValueKey('deletePassword'),
               controller: _password,

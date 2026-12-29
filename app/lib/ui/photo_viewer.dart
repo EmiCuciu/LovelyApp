@@ -38,10 +38,18 @@ class _PhotoViewerState extends ConsumerState<PhotoViewer> {
     super.dispose();
   }
 
-  void _previous() =>
-      _pages.previousPage(duration: _pageTurn, curve: Curves.easeOut);
+  void _previous() => _turn(-1);
 
-  void _next() => _pages.nextPage(duration: _pageTurn, curve: Curves.easeOut);
+  void _next() => _turn(1);
+
+  void _turn(int delta) {
+    final page = _pages.page!.round() + delta;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages.animateToPage(page, duration: _pageTurn, curve: Curves.easeOut);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,13 +87,18 @@ class _PhotoViewerState extends ConsumerState<PhotoViewer> {
                   controller: _pages,
                   onPageChanged: (page) => setState(() => _index = page),
                   itemCount: photos.length,
-                  itemBuilder: (context, page) => MemoryPhoto(
-                    data: photos[page].data,
-                    url: photos[page].url,
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.contain,
-                    borderRadius: BorderRadius.zero,
+                  itemBuilder: (context, page) => Semantics(
+                    container: true,
+                    image: true,
+                    label: l10n.photoPosition(page + 1, photos.length),
+                    child: MemoryPhoto(
+                      data: photos[page].data,
+                      url: photos[page].url,
+                      width: double.infinity,
+                      height: double.infinity,
+                      fit: BoxFit.contain,
+                      borderRadius: BorderRadius.zero,
+                    ),
                   ),
                 ),
               ),

@@ -19,6 +19,9 @@ abstract final class Tokens {
   static const darkText = Color(0xFFF7EEF0);
   static const darkMuted = Color(0xFFC9B7BC);
   static const darkLine = Color(0xFF493B41);
+  static const darkError = Color(0xFFFFB4AB);
+  static const errorSoft = Color(0xFFF9DEDC);
+  static const darkErrorSoft = Color(0xFF5C2B2B);
 
   static const fontBody = 'Manrope';
   static const fontDisplay = 'Lora';
@@ -51,8 +54,10 @@ class AppTheme {
           : const Color(0xFFF8F1EE),
       onSurfaceVariant: dark ? Tokens.darkMuted : Tokens.textSecondary,
       outline: dark ? Tokens.darkLine : Tokens.line,
-      error: Tokens.error,
-      onError: Colors.white,
+      error: dark ? Tokens.darkError : Tokens.error,
+      onError: dark ? Tokens.darkBackground : Colors.white,
+      errorContainer: dark ? Tokens.darkErrorSoft : Tokens.errorSoft,
+      onErrorContainer: dark ? Tokens.darkText : Tokens.textPrimary,
     );
 
     final bodyFont = TextStyle(

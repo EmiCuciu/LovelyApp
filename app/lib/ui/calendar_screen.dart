@@ -59,52 +59,60 @@ class CalendarScreen extends ConsumerWidget {
 
     final monthName = _monthName(data.viewMonth, l10n);
 
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final monthTitle = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$monthName ${data.viewYear}',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          data.viewMonth == 1 ? l10n.monthHintJan : l10n.monthHintDec,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+    final monthActions = [
+      IconButton(
+        tooltip: l10n.prevMonth,
+        onPressed: () => changeMonth(ref, -1),
+        icon: const Icon(Icons.chevron_left),
+      ),
+      IconButton(
+        tooltip: l10n.nextMonth,
+        onPressed: () => changeMonth(ref, 1),
+        icon: const Icon(Icons.chevron_right),
+      ),
+      TextButton(onPressed: () => showToday(ref), child: Text(l10n.today)),
+    ];
+
     Widget calendar(bool twoPane) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$monthName ${data.viewYear}',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.viewMonth == 1 ? l10n.monthHintJan : l10n.monthHintDec,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: l10n.prevMonth,
-              onPressed: () => changeMonth(ref, -1),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            IconButton(
-              tooltip: l10n.nextMonth,
-              onPressed: () => changeMonth(ref, 1),
-              icon: const Icon(Icons.chevron_right),
-            ),
-            TextButton(
-              onPressed: () => showToday(ref),
-              child: Text(l10n.today),
-            ),
-          ],
-        ),
+        if (largeText) ...[
+          monthTitle,
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: monthActions),
+        ] else
+          Row(
+            children: [
+              Expanded(child: monthTitle),
+              ...monthActions,
+            ],
+          ),
         const SizedBox(height: 12),
         Row(
           children: [1, 2, 3, 4, 5, 6, 7]
               .map(
                 (w) => Expanded(
                   child: Center(
-                    child: Text(
-                      _weekday(w, l10n),
-                      style: Theme.of(context).textTheme.bodySmall,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _weekday(w, l10n),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   ),
                 ),
@@ -114,10 +122,9 @@ class CalendarScreen extends ConsumerWidget {
         const SizedBox(height: 6),
         GridView.count(
           crossAxisCount: 7,
+          childAspectRatio: largeText ? _largeTextCellRatio : 1,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 6,
-          crossAxisSpacing: 6,
           children: [
             for (var i = 0; i < offset; i++) const SizedBox.shrink(),
             for (var day = 1; day <= daysInMonth; day++) ...[
@@ -204,6 +211,8 @@ class CalendarScreen extends ConsumerWidget {
 }
 
 const _mondayReferenceYear = 2001;
+const _cellInset = 3.0;
+const _largeTextCellRatio = 0.6;
 
 String _monthName(int month, AppLocalizations l10n) =>
     toBeginningOfSentenceCase(
@@ -253,11 +262,29 @@ class _DayCell extends StatelessWidget {
     final date = DateTime.parse(keyString);
     final hasMilestone = milestones.any((e) => occursOn(e, date));
     final hasCapsule = dayEntries.any((e) => e.kind == EntryKind.capsule);
+    final l10n = AppLocalizations.of(context);
+    final memories = dayEntries
+        .where((e) => e.kind != EntryKind.milestone)
+        .length;
+    final dayMilestones = milestones.where((e) => occursOn(e, date));
+    final description = [
+      DateFormat('d MMMM', l10n.localeName).format(date),
+      if (isToday) l10n.today,
+      if (memories > 0) l10n.memoryCount(memories),
+      if (hasPhoto) l10n.calendarPhotos,
+      if (hasCapsule) l10n.capsule,
+      if (dayMilestones.any((e) => e.id == anniversaryMilestoneId))
+        l10n.calendarAnniversary,
+      if (dayMilestones.any((e) => e.id != anniversaryMilestoneId))
+        l10n.calendarMilestone,
+    ].join(', ');
 
     return FocusableTap(
       onTap: onTap,
       selected: selected,
+      label: description,
       child: Container(
+        margin: const EdgeInsets.all(_cellInset),
         decoration: BoxDecoration(
           color: selected ? scheme.primaryContainer : scheme.surface,
           borderRadius: BorderRadius.circular(14),
@@ -266,37 +293,39 @@ class _DayCell extends StatelessWidget {
             width: isToday ? 2 : 1,
           ),
         ),
-        child: Stack(
-          children: [
-            Center(
-              child: Text(
-                '$day',
-                style: TextStyle(
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+        child: ExcludeSemantics(
+          child: Stack(
+            children: [
+              Center(
+                child: Text(
+                  '$day',
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              bottom: 7,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (hasPhoto)
-                    Icon(Icons.photo, size: 10, color: scheme.primary),
-                  if (hasMilestone)
-                    Icon(Icons.star, size: 10, color: scheme.secondary),
-                  if (hasCapsule)
-                    Icon(
-                      Icons.hourglass_top,
-                      size: 10,
-                      color: scheme.secondary,
-                    ),
-                ],
+              Positioned(
+                bottom: 7,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (hasPhoto)
+                      Icon(Icons.photo, size: 10, color: scheme.primary),
+                    if (hasMilestone)
+                      Icon(Icons.star, size: 10, color: scheme.secondary),
+                    if (hasCapsule)
+                      Icon(
+                        Icons.hourglass_top,
+                        size: 10,
+                        color: scheme.secondary,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

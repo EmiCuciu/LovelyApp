@@ -128,9 +128,12 @@ class AuthErrorText extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Text(
-    message,
-    style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      message,
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
   );
 }
 

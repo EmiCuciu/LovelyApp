@@ -89,37 +89,40 @@ class _FocusableTapState extends State<FocusableTap> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: widget.label,
-      selected: widget.selected,
-      onTap: widget.onTap,
-      child: FocusableActionDetector(
-        enabled: widget.onTap != null,
-        mouseCursor: SystemMouseCursors.click,
-        onShowFocusHighlight: (value) => setState(() => _highlighted = value),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => _activate(),
-          ),
-          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
-            onInvoke: (_) => _activate(),
-          ),
-        },
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: widget.borderRadius,
-              border: _highlighted
-                  ? Border.all(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      width: 3,
-                    )
-                  : null,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        selected: widget.selected,
+        onTap: widget.onTap,
+        child: FocusableActionDetector(
+          enabled: widget.onTap != null,
+          mouseCursor: SystemMouseCursors.click,
+          onShowFocusHighlight: (value) => setState(() => _highlighted = value),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) => _activate(),
             ),
-            child: widget.child,
+            ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+              onInvoke: (_) => _activate(),
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: widget.borderRadius,
+                border: _highlighted
+                    ? Border.all(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        width: 3,
+                      )
+                    : null,
+              ),
+              child: widget.child,
+            ),
           ),
         ),
       ),

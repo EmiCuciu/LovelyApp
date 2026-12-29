@@ -111,6 +111,7 @@ class _ProfileCardState extends ConsumerState<ProfileCard> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
             TextFormField(
               key: ValueKey('displayName:$name'),
               initialValue: name,
@@ -182,6 +183,7 @@ class _CoupleDetailsFormState extends ConsumerState<CoupleDetailsForm> {
             decoration: InputDecoration(labelText: l10n.coupleName),
             onSaved: (value) => _name = value!.trim(),
           ),
+          const SizedBox(height: 12),
           TextFormField(
             key: ValueKey('coupleTimezone:$timezone'),
             initialValue: timezone,

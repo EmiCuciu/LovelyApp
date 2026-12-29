@@ -58,6 +58,32 @@ class AppLocalizationsRo extends AppLocalizations {
   String get nextMonth => 'Luna următoare';
 
   @override
+  String memoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de amintiri',
+      few: '$count amintiri',
+      one: 'o amintire',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarAnniversary => 'aniversare';
+
+  @override
+  String get calendarMilestone => 'moment important';
+
+  @override
+  String get calendarPhotos => 'are fotografii';
+
+  @override
+  String photoPosition(int index, int total) {
+    return 'Fotografia $index din $total';
+  }
+
+  @override
   String get sharedNote => 'Notă partajată';
 
   @override
