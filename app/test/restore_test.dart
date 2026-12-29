@@ -14,6 +14,7 @@ import 'package:lovely_app/data/local/bootstrap.dart';
 import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/media/media_library.dart';
 import 'package:lovely_app/data/models.dart';
+import 'package:lovely_app/data/repositories/profiles_repository.dart';
 import 'package:lovely_app/data/repositories/restore_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
@@ -315,6 +316,34 @@ void main() {
     );
     expect(data.anniversaryDate, isNull);
     expect(await MediaLibrary(db).unattachedRefs(), isEmpty);
+  });
+
+  test('a date idea is left to the server in the same live space', () async {
+    final db = await _emptyDatabase();
+    await ProfilesRepository(db).save(const Profile(id: _partnerId));
+    await db.delete(db.syncOperations).go();
+    final source = _source().copyWith(
+      profiles: const [Profile(id: _partnerId)],
+    );
+
+    await _restore(
+      db,
+      bytes: _export(_json(source)),
+      userId: testUserId,
+      live: true,
+    );
+
+    expect((await loadAppData(db))!.dateIdeas, isEmpty);
+    expect(await _queued(db), isNot(contains(_ideaId)));
+  });
+
+  test('a date idea from someone else stays on this device', () async {
+    final db = await _emptyDatabase();
+
+    await _restore(db, mine: false, userId: testUserId);
+
+    expect((await loadAppData(db))!.dateIdeas.single.id, _ideaId);
+    expect(await _queued(db), isNot(contains(_ideaId)));
   });
 
   test('content with the signed-in user\'s id is theirs', () async {

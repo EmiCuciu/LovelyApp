@@ -337,4 +337,5 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Calendar:** a planned idea shows on its day and as a calendar marker. No reminder.
 - **Random pick:** only ideas that are neither done nor planned.
 - **Deleting:** permanent, without trash. An edit of an already sent idea only updates it, so a deletion wins over an older edit. Concurrent edits are last write wins for the whole idea.
+- **Restore:** into the same live space, ideas are left to the server, so one that exists only in the backup is skipped, as authorless milestones are.
 - **Ideas that never upload** (kept on device, restored for this device only) stay there; deleting one the server already holds is still sent.
