@@ -248,6 +248,8 @@
   "clearFilters": "Clear filters",
   "noResults": "No memories match your search.",
   "errorBackendUnreachable": "Cloud sync cannot be reached right now.",
+  "syncPausedBanner": "Sync is paused until your partner is confirmed. What you write stays on this device.",
+  "syncPausedConfirm": "Confirm partner",
   "cloudPausedBanner": "Cloud sync paused; your memories are safe on this device.",
   "storageTitle": "Storage",
   "storageOnDevice": "On this device",

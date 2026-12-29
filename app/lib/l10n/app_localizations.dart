@@ -1496,6 +1496,18 @@ abstract class AppLocalizations {
   /// **'Cloud sync cannot be reached right now.'**
   String get errorBackendUnreachable;
 
+  /// No description provided for @syncPausedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused until your partner is confirmed. What you write stays on this device.'**
+  String get syncPausedBanner;
+
+  /// No description provided for @syncPausedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm partner'**
+  String get syncPausedConfirm;
+
   /// No description provided for @cloudPausedBanner.
   ///
   /// In en, this message translates to:

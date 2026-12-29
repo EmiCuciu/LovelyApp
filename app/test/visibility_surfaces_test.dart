@@ -154,13 +154,7 @@ void main() {
   ) async {
     await _pump(tester, '/day/$_day');
 
-    await _tap(
-      tester,
-      find.descendant(
-        of: find.byType(DayDetail),
-        matching: find.text('Add memory'),
-      ),
-    );
+    await _tap(tester, find.byType(FloatingActionButton));
     for (final kind in const ['Time capsule', 'Milestone', 'Note']) {
       await _tap(
         tester,
@@ -254,13 +248,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('My capsule'), findsOneWidget);
-    await _tap(
-      tester,
-      find.descendant(
-        of: find.byType(DayDetail),
-        matching: find.text('Add memory'),
-      ),
-    );
+    await _tap(tester, find.byType(FloatingActionButton));
     expect(find.widgetWithText(TextField, 'My capsule'), findsOneWidget);
     await container.read(appDataProvider.notifier).pendingWrites;
   });

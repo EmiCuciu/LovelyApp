@@ -41,22 +41,28 @@ class DayScreen extends ConsumerWidget {
 
 class DayPane extends StatelessWidget {
   final String day;
+  final bool withAddButton;
 
-  const DayPane({super.key, required this.day});
+  const DayPane({super.key, required this.day, this.withAddButton = false});
 
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-      child: DayDetail(key: ValueKey(day), day: day),
+      child: DayDetail(
+        key: ValueKey(day),
+        day: day,
+        withAddButton: withAddButton,
+      ),
     ),
   );
 }
 
 class DayDetail extends ConsumerWidget {
   final String day;
+  final bool withAddButton;
 
-  const DayDetail({super.key, required this.day});
+  const DayDetail({super.key, required this.day, this.withAddButton = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -298,15 +304,17 @@ class DayDetail extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: 18),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: () => showAddSheet(context, day),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.addMemory),
+        if (withAddButton) ...[
+          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: () => showAddSheet(context, day),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addMemory),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
