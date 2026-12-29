@@ -1453,4 +1453,31 @@ class AppLocalizationsRo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accentColour => 'Culoare de accent';
+
+  @override
+  String get accentRose => 'Trandafiriu';
+
+  @override
+  String get accentOcean => 'Ocean';
+
+  @override
+  String get accentForest => 'Pădure';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get homeWidgetSpecialDate => 'O zi specială';
+
+  @override
+  String get homeWidgetNoDates => 'Nicio dată în curând';
+
+  @override
+  String get homeWidgetOpen => 'Deschide aplicația pentru actualizare';
+
+  @override
+  String get homeWidgetHidden => 'Ascuns pentru confidențialitate';
 }

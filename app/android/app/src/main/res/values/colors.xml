@@ -4,4 +4,7 @@
     <color name="launcher_background">#FFF9F5</color>
     <color name="heart_gradient_start">#F78FB3</color>
     <color name="heart_gradient_end">#D6336C</color>
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_text">#2D2528</color>
+    <color name="widget_muted">#685A60</color>
 </resources>

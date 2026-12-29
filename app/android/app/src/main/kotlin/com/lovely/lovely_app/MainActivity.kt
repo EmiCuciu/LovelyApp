@@ -30,6 +30,16 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOME_WIDGET_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val snapshot = call.arguments as? String
+                if (call.method == PUBLISH_METHOD && snapshot != null) {
+                    CountdownWidget.publish(this, snapshot)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXPORT_CHANNEL)
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
@@ -199,5 +209,7 @@ class MainActivity : FlutterFragmentActivity() {
         const val EXPORT_ERROR = "export_failed"
         const val SCREEN_PRIVACY_CHANNEL = "com.lovely.lovely_app/screen_privacy"
         const val SET_SECURE_METHOD = "setSecure"
+        const val HOME_WIDGET_CHANNEL = "com.lovely.lovely_app/home_widget"
+        const val PUBLISH_METHOD = "publish"
     }
 }

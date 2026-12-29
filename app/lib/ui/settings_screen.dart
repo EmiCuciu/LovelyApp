@@ -12,6 +12,7 @@ import '../core/export_content.dart';
 import '../core/notification_logic.dart';
 import '../core/notifications/notification_coordinator.dart';
 import '../core/storage_quota.dart';
+import '../core/theme.dart';
 import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
 import '../data/local/ids.dart';
@@ -438,6 +439,8 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
+                const _AccentPicker(),
                 const PartnerRecovery(),
                 LeaveSpaceButton(onExport: exportArchive),
               ],
@@ -730,6 +733,48 @@ class _SettingRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: Theme.of(context).textTheme.titleSmall,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccentPicker extends ConsumerWidget {
+  const _AccentPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final selected = ref.watch(accentProvider);
+    final dark = theme.brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.accentColour, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final accent in AccentColor.values)
+              ChoiceChip(
+                key: ValueKey('accent-${accent.name}'),
+                avatar: CircleAvatar(
+                  backgroundColor: dark ? accent.dark : accent.light,
+                ),
+                showCheckmark: false,
+                label: Text(switch (accent) {
+                  AccentColor.rose => l10n.accentRose,
+                  AccentColor.ocean => l10n.accentOcean,
+                  AccentColor.forest => l10n.accentForest,
+                  AccentColor.violet => l10n.accentViolet,
+                }),
+                selected: accent == selected,
+                onSelected: (_) =>
+                    unawaited(ref.read(accentProvider.notifier).set(accent)),
+              ),
+          ],
         ),
       ],
     );
