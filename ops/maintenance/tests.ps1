@@ -58,6 +58,7 @@ Test-Case 'opens the issue of the month' {
   Reset-Gh -Existing 'Maintenance 2027-01'
   Publish-MaintenanceIssue ([datetime]'2027-02-01') 'someone'
   Assert-Equal 2 $script:calls.Count
+  Assert-Equal @('issue', 'list', '--state', 'all', '--label', 'area:ops') $script:calls[0][0..5]
   Assert-Equal @('issue', 'create', '--title', 'Maintenance 2027-02', '--label', 'area:ops', '--label', 'type:owner', '--assignee', 'someone', '--body-file', '-') $script:calls[1]
   Assert-Equal (Get-MaintenanceIssue ([datetime]'2027-02-01')).Body $script:bodies
 }

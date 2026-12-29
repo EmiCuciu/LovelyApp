@@ -48,7 +48,7 @@ The app keeps working: it reads and writes its local database. Once sign-in exis
 
 ## Monthly check
 
-On the 1st of each month the `maintenance` workflow opens a *Maintenance YYYY-MM* issue (#52) with the checklist from `ops/maintenance/`; January, April, July and October add the longer-interval items. Run `gh workflow run maintenance.yml` to open the current month by hand. Tick the boxes and close the issue. Any hit is a review trigger (`docs/DECISIONS.md`, *Review triggers*).
+In the first week of each month (it runs daily from the 1st to the 7th, so a missed run is retried) the `maintenance` workflow opens a *Maintenance YYYY-MM* issue (#52) with the checklist from `ops/maintenance/`; January, April, July and October add the longer-interval items. Run `gh workflow run maintenance.yml` to open the current month by hand. Tick the boxes and close the issue. Any hit is a review trigger (`docs/DECISIONS.md`, *Review triggers*).
 
 | Check | Where | Trigger |
 |---|---|---|
