@@ -7,11 +7,13 @@ class SyncSession {
     required this.userId,
     required this.coupleId,
     this.pairing,
+    this.joinedAt,
   });
 
   final String userId;
   final String coupleId;
   final String? pairing;
+  final String? joinedAt;
 }
 
 class PushRevisions {

@@ -13,6 +13,7 @@ import 'package:lovely_app/data/local/database.dart';
 import 'package:lovely_app/data/models.dart';
 import 'package:lovely_app/data/remote/supabase_couple_repository.dart';
 import 'package:lovely_app/data/repositories/couple_repository.dart';
+import 'package:lovely_app/data/repositories/entries_repository.dart';
 import 'package:lovely_app/data/repositories/sync_queue_repository.dart';
 import 'package:lovely_app/data/repositories/sync_remote.dart';
 import 'package:lovely_app/data/sync/sync_account.dart';
@@ -342,6 +343,77 @@ void main() {
     expect(
       keptOnDeviceIds(await SyncQueueRepository(db).pending()),
       containsAll([entry, photo]),
+    );
+  });
+
+  test('a rejoin from another device keeps the old memories here', () async {
+    const entry = 'eeeeeeee-0000-4000-8000-000000000001';
+    const before = SyncSession(
+      userId: testUserId,
+      coupleId: testCoupleId,
+      pairing: 'a@monday',
+      joinedAt: 'monday',
+    );
+    const after = SyncSession(
+      userId: testUserId,
+      coupleId: testCoupleId,
+      pairing: 'a@monday',
+      joinedAt: 'friday',
+    );
+    final db = await openMemoryDatabase();
+    await SyncAccount(db).confirm(before);
+    final remote = FakeRemote()..currentSession = before;
+    remote.rows[entry] = RemoteEntry(
+      id: entry,
+      authorId: '22222222-2222-4222-8222-222222222222',
+      localDate: '2026-06-01',
+      createdAt: _now,
+      updatedAt: _now,
+      body: 'from A',
+    );
+    final auth = FakeAuthRepository(currentUser: testUser)
+      ..coupleId = testCoupleId
+      ..pairingKey = 'a@monday'
+      ..joined = 'monday';
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialAppDataProvider.overrideWithValue(AppData.seed()),
+        authRepositoryProvider.overrideWithValue(auth),
+        syncRemoteProvider.overrideWithValue(remote),
+        connectivityMonitorProvider.overrideWithValue(FakeConnectivity()),
+      ],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+    CoupleLink link() => container.read(authControllerProvider).couple;
+    Future<bool> hasEntry() async =>
+        (await EntriesRepository(db).all()).any((e) => e.id == entry);
+    container.listen(authControllerProvider, (_, _) {});
+    await eventually(() => link() == CoupleLink.member);
+    final engine = container.read(syncEngineProvider)!;
+    await engine.start();
+    await eventually(hasEntry);
+
+    auth.joined = 'friday';
+    remote
+      ..currentSession = after
+      ..rows.clear();
+    remote.realtime.add(null);
+    await eventually(() => link() == CoupleLink.pending);
+    await engine.settled();
+    await container
+        .read(authControllerProvider.notifier)
+        .confirmCouple(uploadLocal: true, pairing: 'a@monday');
+    await engine.pull();
+    await engine.settled();
+
+    expect(await hasEntry(), isTrue);
+    expect(
+      keptOnDeviceIds(await SyncQueueRepository(db).pending()),
+      contains(entry),
     );
   });
 

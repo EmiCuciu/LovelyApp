@@ -8,6 +8,7 @@ const _recoveryId = 'recovery';
 const _confirmedId = 'confirmed';
 const _deletionId = 'deletion';
 const _pairingId = 'pairing';
+const _membershipId = 'membership';
 
 /// Binds the local database to the first account that signs in on it, so
 /// another account can neither upload this content nor remove it. Queued
@@ -90,7 +91,12 @@ class SyncAccount {
 
   Future<String?> userId() async => (await _binding())?.userId;
 
-  Future<bool> isConfirmed(String coupleId, {String? pairing}) async {
+  Future<bool> isConfirmed(
+    String coupleId, {
+    String? pairing,
+    String? joinedAt,
+  }) async {
+    if (await isEarlierMembership(joinedAt)) return false;
     if ((await _marker(_confirmedId))?.coupleId != coupleId) return false;
     return pairing == null || (await _marker(_pairingId))?.coupleId == pairing;
   }
@@ -98,7 +104,17 @@ class SyncAccount {
   Future<void> confirm(SyncSession session) => _db.transaction(() async {
     await _mark(_confirmedId, session.userId, session.coupleId);
     await _mark(_pairingId, session.userId, session.pairing);
+    await _mark(_membershipId, session.userId, session.joinedAt);
   });
+
+  Future<bool> isEarlierMembership(String? joinedAt) async {
+    final confirmed = (await _marker(_membershipId))?.coupleId;
+    return confirmed != null && joinedAt != null && confirmed != joinedAt;
+  }
+
+  Future<void> forgetMembership() => (_db.delete(
+    _db.syncAccounts,
+  )..where((t) => t.id.equals(_membershipId))).go();
 
   Future<void> unconfirm() => (_db.delete(
     _db.syncAccounts,

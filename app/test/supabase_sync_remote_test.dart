@@ -71,6 +71,9 @@ class _FakeGateway extends SupabaseGateway {
   Future<String?> activeCoupleId(String userId) async => coupleId;
 
   @override
+  Future<String?> joinedAt(String userId, String coupleId) async => null;
+
+  @override
   Future<String?> pairing(String userId, String coupleId) async => null;
 
   @override

@@ -247,6 +247,17 @@ class SupabaseGateway {
     return (rows as List).cast<Map<String, dynamic>>().firstOrNull;
   }
 
+  Future<String?> joinedAt(String userId, String coupleId) async {
+    final own = await _client
+        .from('memberships')
+        .select('joined_at')
+        .eq('couple_id', coupleId)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+    return own?['joined_at'] as String?;
+  }
+
   Future<String?> pairing(String userId, String coupleId) async {
     final partner = await _client
         .from('memberships')

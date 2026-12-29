@@ -149,7 +149,8 @@ class SyncPull {
 
   Future<void> _requireMembership(SyncSession session) async {
     final current = await _bounded(_remote.session());
-    if (current?.coupleId != session.coupleId) {
+    if (current?.coupleId != session.coupleId ||
+        current?.joinedAt != session.joinedAt) {
       throw const AppException(AppErrorCode.notAMember);
     }
   }

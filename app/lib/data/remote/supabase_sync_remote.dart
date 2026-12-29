@@ -36,6 +36,7 @@ class SupabaseSyncRemote implements SyncRemote {
       userId: userId,
       coupleId: coupleId,
       pairing: await _gateway.pairing(userId, coupleId),
+      joinedAt: await _gateway.joinedAt(userId, coupleId),
     );
   });
 

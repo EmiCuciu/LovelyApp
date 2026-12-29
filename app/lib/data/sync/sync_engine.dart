@@ -250,8 +250,11 @@ class SyncEngine {
     }
   }
 
-  Future<bool> _isConfirmed(SyncSession session) =>
-      _account.isConfirmed(session.coupleId, pairing: session.pairing);
+  Future<bool> _isConfirmed(SyncSession session) => _account.isConfirmed(
+    session.coupleId,
+    pairing: session.pairing,
+    joinedAt: session.joinedAt,
+  );
 
   void _subscribe(SyncSession session) {
     if (_subscribedCouple == session.coupleId) return;

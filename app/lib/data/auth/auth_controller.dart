@@ -131,6 +131,7 @@ class AuthController extends Notifier<AuthStatus> {
         ref.read(databaseProvider),
       ).discard(CoupleProfileRepository.entityType);
     }
+    await _dropEarlierMembership(user.id, await _joinedAt(user.id, coupleId));
     await _account.claim(SyncSession(userId: user.id, coupleId: coupleId));
     final couple = await _linkOf(coupleId, asGuest ? await pairing() : null);
     if (ref.mounted) state = state.copyWith(couple: couple);
@@ -274,6 +275,7 @@ class AuthController extends Notifier<AuthStatus> {
       await ProfilesRepository(database).retirePartners(keptProfileId);
       await CoupleProfileRepository(database).forgetDetails();
       await _account.unconfirm();
+      await _account.forgetMembership();
       await _account.forgetCouple();
     });
     await appData.reload();
@@ -289,6 +291,7 @@ class AuthController extends Notifier<AuthStatus> {
       throw const AppException(AppErrorCode.notAMember);
     }
     await ref.read(appDataProvider.notifier).pendingWrites;
+    final joinedAt = await _joinedAt(user.id, coupleId);
     final database = ref.read(databaseProvider);
     await database.transaction(() async {
       if (!uploadLocal) {
@@ -297,12 +300,28 @@ class AuthController extends Notifier<AuthStatus> {
         await queue.discard(CoupleProfileRepository.entityType);
       }
       await _account.confirm(
-        SyncSession(userId: user.id, coupleId: coupleId, pairing: pairing),
+        SyncSession(
+          userId: user.id,
+          coupleId: coupleId,
+          pairing: pairing,
+          joinedAt: joinedAt,
+        ),
       );
     });
     if (!ref.mounted) return;
     state = state.copyWith(couple: CoupleLink.member);
     unawaited(ref.read(syncEngineProvider)?.pull());
+  }
+
+  Future<String?> _joinedAt(String userId, String coupleId) => ref
+      .read(authRepositoryProvider)!
+      .joinedAt(userId, coupleId)
+      .timeout(ref.read(authConfigProvider).requestTimeout);
+
+  Future<void> _dropEarlierMembership(String userId, String? joinedAt) async {
+    if (await _account.isEarlierMembership(joinedAt)) {
+      await _forgetSpace(userId);
+    }
   }
 
   Future<CoupleLink> _linkOf(String coupleId, [String? pairing]) async =>
@@ -389,6 +408,7 @@ class AuthController extends Notifier<AuthStatus> {
       if (coupleId == null) {
         if (await _account.coupleId() != null) await _forgetSpace(userId);
       } else {
+        await _dropEarlierMembership(userId, await _joinedAt(userId, coupleId));
         await _account.claim(SyncSession(userId: userId, coupleId: coupleId));
       }
       if (coupleId != null) partner = await pairing();
