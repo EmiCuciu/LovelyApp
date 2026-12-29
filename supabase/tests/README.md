@@ -29,6 +29,7 @@ The `supabase` job in `.github/workflows/checks.yml` runs on every change to `su
 - `supabase/tests/0014_shared_milestones_test.sql` — either partner edits, trashes and purges a shared milestone, outsiders cannot, a private or purged milestone cannot be republished.
 - `supabase/tests/0019_trash_purge_job_test.sql` — the scheduled 30-day trash purge and the orphan photo cleanup: only expired trash is removed, referenced, avatar and fresh objects stay, members cannot run either job.
 - `supabase/tests/0020_account_deletion_test.sql` — account deletion: what is removed and what stays for the partner, anonymised profile, emptied spaces, `service_role`-only functions. The Edge Function has its own tests: `node --test "supabase/functions/**/*.test.ts"` (Node 22.18 or newer).
+- `supabase/tests/0022_sealed_capsule_reveal_test.sql` — a sealed time capsule opens to the partner on its reveal date; sealed perspectives, undated and trashed capsules stay closed.
 
 ## Manual checks (TEST project only, optional)
 

@@ -14,11 +14,14 @@ import '../core/notifications/notification_coordinator.dart';
 import '../core/storage_quota.dart';
 import '../data/app_state.dart';
 import '../data/auth/auth_controller.dart';
+import '../data/local/ids.dart';
 import '../data/media/media_providers.dart';
+import '../data/sync/sync_account.dart';
 import '../data/sync/sync_providers.dart';
 import '../data/models.dart';
 import '../data/repositories/storage_usage_repository.dart';
 import 'auth/account_card.dart';
+import 'restore_button.dart';
 import 'us_cards.dart';
 import 'widgets.dart';
 
@@ -55,12 +58,17 @@ class ExportNotifier extends Notifier<ExportProgress?> {
     var missing = 0;
     try {
       final data = ref.read(exportDataProvider);
-      final path =
-          await ref.read(exportSaverProvider)(buildExportData(data), data, (
-            onMissing: (count) => missing = count,
-            onProgress: (done, total) => state = (done: done, total: total),
-            isCancelled: () => _cancelled,
-          ));
+      final content = buildExportData(
+        data,
+        exportedBy:
+            await SyncAccount(ref.read(databaseProvider)).userId() ??
+            localProfileId,
+      );
+      final path = await ref.read(exportSaverProvider)(content, data, (
+        onMissing: (count) => missing = count,
+        onProgress: (done, total) => state = (done: done, total: total),
+        isCancelled: () => _cancelled,
+      ));
       if (path == null) return null;
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(
@@ -461,6 +469,8 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     null => l10n.neverExported,
                   }),
+                const SizedBox(height: 8),
+                const RestoreButton(),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: confirmReset,

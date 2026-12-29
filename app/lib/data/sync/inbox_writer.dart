@@ -99,6 +99,25 @@ class InboxWriter {
     ];
   }
 
+  Future<List<String>> unreadSealedCapsules(SyncSession session) async {
+    final capsules =
+        await (_db.select(_db.memoryEntries)..where(
+              (t) =>
+                  t.kind.equalsValue(EntryKind.capsule) &
+                  t.visibility.equalsValue(Visibility.sealed),
+            ))
+            .get();
+    final withBody = {
+      for (final row in await _db.select(_db.entryBodies).get()) row.entryId,
+    };
+    return [
+      for (final row in capsules)
+        if (!isOwnMemory(row.authorId, session.userId) &&
+            !withBody.contains(row.id))
+          serverEntityId(row.id, session),
+    ];
+  }
+
   Future<bool> removeHidden(
     Set<String> visible,
     SyncSession session,
@@ -448,24 +467,32 @@ class InboxWriter {
       id,
       remote.revision,
     );
-    if (existing != null && _isCurrent(existing.updatedAt, remote)) {
+    final withheld =
+        remote.authorId != session.userId &&
+        remote.visibility == Visibility.sealed &&
+        remote.body == null;
+    if (withheld) await _versions.removeHistory(id);
+    final body = remote.body ?? '';
+    final stored = await (_db.select(
+      _db.entryBodies,
+    )..where((t) => t.entryId.equals(id))).getSingleOrNull();
+    if (existing != null &&
+        _isCurrent(existing.updatedAt, remote) &&
+        !(stored == null && body.isNotEmpty)) {
       return false;
     }
 
-    final body = remote.body ?? '';
     final isDemo = id != remote.id;
     final keepText = isDemo && existing != null && body.isEmpty;
     final keepTitle =
         existing != null &&
         (remote.title.isEmpty ? isDemo : remote.title == existing.title);
-    if (existing != null) {
-      final stored = await (_db.select(
-        _db.entryBodies,
-      )..where((t) => t.entryId.equals(id))).getSingleOrNull();
+    if (existing != null && !withheld) {
       final oldBody = stored?.body ?? '';
       final newBody = keepText ? oldBody : body;
       final newTitle = keepTitle ? existing.title : remote.title;
       if (existing.bodyKey == null &&
+          (oldBody.isNotEmpty || existing.title.isNotEmpty) &&
           (oldBody != newBody || existing.title != newTitle)) {
         await _versions.add(
           TextVersionKind.history,

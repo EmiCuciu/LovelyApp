@@ -19,6 +19,10 @@
     "schemaVersion": {
       "type": "integer"
     },
+    "exportedBy": {
+      "description": "Profile id of the member who made the export; restore uses it to recognise their content.",
+      "type": "string"
+    },
     "couple": {
       "type": "object",
       "required": [

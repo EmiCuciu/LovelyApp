@@ -209,9 +209,12 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       Navigator.pop(context);
       return;
     }
-    final visibility = _kind == EntryKind.capsule && !_visibleToPartner
-        ? Visibility.secretCapsule
-        : _visibility;
+    final visibility =
+        _kind != EntryKind.capsule || _visibility == Visibility.private
+        ? _visibility
+        : _visibleToPartner
+        ? Visibility.sealed
+        : Visibility.secretCapsule;
     final body = _body.text.trim();
     final title = _title.text.trim();
     final entry =
@@ -396,30 +399,33 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                     '${l10n.revealDate}: ${formatDay(_revealDate, l10n.localeName)}',
                   ),
                 ),
-                CheckboxListTile(
-                  value: _visibleToPartner,
-                  onChanged: (value) =>
-                      setState(() => _visibleToPartner = value ?? true),
-                  title: Text(l10n.visibleToPartner),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                ),
+                if (_visibility != Visibility.private)
+                  CheckboxListTile(
+                    value: _visibleToPartner,
+                    onChanged: (value) =>
+                        setState(() => _visibleToPartner = value ?? true),
+                    title: Text(l10n.visibleToPartner),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                  ),
               ],
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: Visibility.values
-                    .where((v) => v != Visibility.secretCapsule)
-                    .map((v) {
-                      return ChoiceChip(
-                        label: Text(visibilityLabel(v, l10n)),
-                        selected: _visibility == v,
-                        onSelected: (_) => setState(() => _visibility = v),
-                      );
-                    })
-                    .toList(),
-              ),
-              const SizedBox(height: 14),
+              if (_kind != EntryKind.capsule) ...[
+                Wrap(
+                  spacing: 8,
+                  children: Visibility.values
+                      .where((v) => v != Visibility.secretCapsule)
+                      .map((v) {
+                        return ChoiceChip(
+                          label: Text(visibilityLabel(v, l10n)),
+                          selected: _visibility == v,
+                          onSelected: (_) => setState(() => _visibility = v),
+                        );
+                      })
+                      .toList(),
+                ),
+                const SizedBox(height: 14),
+              ],
               Text(
                 l10n.photoOptional,
                 style: Theme.of(context).textTheme.titleSmall,

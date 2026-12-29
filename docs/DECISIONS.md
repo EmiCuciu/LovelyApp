@@ -40,7 +40,7 @@
 
 ### Free-tier risks and controls
 
-- **Supabase inactivity pause:** a Free project can pause after 7 days of low activity. Keep local exports current, test restore, and accept that a paused project is not available until restored. Do not rely on the free tier as an SLA. The `supabase-keepalive` workflow calls the `keepalive` RPC on TEST and PRODUCTION every 3 days, opens a GitHub issue when a call or the re-enable fails and re-enables its own schedule against the 60-day inactivity disable.
+- **Supabase inactivity pause:** a Free project can pause after 7 days of low activity. Keep local exports current, test restore, and accept that a paused project is not available until restored. Do not rely on the free tier as an SLA. The `supabase-keepalive` workflow calls the `keepalive` RPC on TEST and PRODUCTION every day, opens a GitHub issue when a call or the re-enable fails and re-enables its own schedule against the 60-day inactivity disable.
 - **Storage and database quotas:** 1 GB Storage and 500 MB database can be exhausted by original photos. Compress before upload, enforce per-file limits, keep video out of V1 and monitor usage in the dashboard.
 - **Email delivery:** free SMTP is best-effort and has daily/hourly limits. Verify the sending domain and test confirmation/recovery before release. Do not disable email confirmation just to avoid SMTP setup.
 - **Build and CI limits:** Cloudflare Pages builds and private GitHub Actions minutes are finite. Build web artifacts once and reuse them; do not create a deployment per commit unless needed.
@@ -273,3 +273,14 @@ None. Every V1 owner decision is recorded above; setup-time values (support mail
 - **Function:** `supabase/functions/delete-account` checks the password again, then deletes the data, the files and the auth user, in that order, so a failed run can be repeated. The SQL functions behind it are executable by `service_role` only.
 - **This device:** memories stay and are marked kept on device, and the account binding is cleared so another account can sign in.
 - **Web instructions:** `docs/ACCOUNT_DELETION.md`, to be published on the privacy page (#46).
+
+## 2026-12-29 — Restore from an export (issue #32)
+
+- **Add only:** restore never changes or deletes an existing entry, perspective, cover, anniversary, timezone or name. A demo entry or perspective that still matches the seed exactly is the one exception. Ids are kept, so a second import adds nothing.
+- **Whose content:** the person importing says whether they made the export. If so, the exporter's content (`exportedBy` in `data.json`, or the local profile) becomes theirs and is queued for sync. Content carrying the signed-in user's own id is theirs either way.
+- **Partner content:** kept on this device only, under the partner placeholder id. It is read-only, never queued, and pulls do not remove it. The server does not let one member write as the other.
+- **Older exports** have no `exportedBy`: content the exporter wrote under an account id that differs from the importer's is restored as the partner's.
+- **Untrusted input:** the ZIP is read in memory only, with limits on archive, file and total unpacked size, checked paths, stored or deflate entries with CRC, strict JSON fields, image signatures, and no foreign photo links. A newer `schemaVersion` is refused.
+- **Signed in:** once an account has used the device, restore needs a confirmed pull and stops otherwise, so rows the server has are skipped. In the same space (a current member appears in the export) partner entries and ownerless milestones are left to the server. A device that never signed in restores without a pull; connecting it to a space later uploads under the normal first-connect choice.
+- **Who is me:** the account bound to the device; own content is stored under the local profile id, like pulled rows.
+- **Dependency:** `file_selector` (flutter.dev) to pick the ZIP on web and Windows. Android copies it to the cache through the app's own channel, size-capped, because the plugin loads the whole file into the Java heap.

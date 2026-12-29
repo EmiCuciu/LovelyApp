@@ -22,7 +22,9 @@ MemoryAccess entryAccess(
       (entry.visibility == Visibility.private || (secret && !revealed))) {
     return MemoryAccess.hidden;
   }
-  return revealed && (own || entry.visibility != Visibility.sealed)
+  final opensByDate =
+      entry.visibility != Visibility.sealed || entry.kind == EntryKind.capsule;
+  return revealed && (own || opensByDate)
       ? MemoryAccess.readable
       : MemoryAccess.locked;
 }

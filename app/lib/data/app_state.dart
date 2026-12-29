@@ -187,20 +187,16 @@ final dayCoverProvider = Provider.autoDispose.family<DayPhoto?, String>((
   return photos.where((p) => (p.data ?? p.url) == cover).firstOrNull ??
       photos.firstOrNull;
 });
-final dayCapsuleProvider = Provider.autoDispose.family<MemoryEntry?, String>((
-  ref,
-  day,
-) {
-  final currentUserId = ref.watch(currentUserIdProvider);
-  final list = ref
-      .watch(dayEntriesProvider(day))
-      .where((e) => e.kind == EntryKind.capsule)
-      .toList();
-  return list
-          .where((e) => isOwnMemory(e.authorId, currentUserId))
-          .firstOrNull ??
-      list.firstOrNull;
-});
+final dayCapsulesProvider = Provider.autoDispose
+    .family<List<MemoryEntry>, String>((ref, day) {
+      final currentUserId = ref.watch(currentUserIdProvider);
+      final list = ref
+          .watch(dayEntriesProvider(day))
+          .where((e) => e.kind == EntryKind.capsule)
+          .toList();
+      bool own(MemoryEntry e) => isOwnMemory(e.authorId, currentUserId);
+      return [...list.where(own), ...list.where((e) => !own(e))];
+    });
 final perspectivesProvider = Provider.autoDispose
     .family<List<Perspective>, String>(
       (ref, day) => ref
@@ -309,7 +305,7 @@ class AppDataNotifier extends Notifier<AppData> {
       Object error,
       StackTrace stack,
     ) {
-      debugPrint('Lovely: local write failed: $error');
+      debugPrint('Lovely: local write failed: ${error.runtimeType}');
     });
   }
 

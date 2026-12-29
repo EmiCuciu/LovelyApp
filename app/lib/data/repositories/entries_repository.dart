@@ -62,7 +62,11 @@ class EntriesRepository {
 
   /// Inserts or updates [entry] together with its body, photos and milestone
   /// projection, and queues the sync operation.
-  Future<void> save(MemoryEntry entry, {DateTime? now}) async {
+  Future<void> save(
+    MemoryEntry entry, {
+    DateTime? now,
+    bool attachTrashedMedia = false,
+  }) async {
     final stamp = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
       final stored = await _entryRow(entry.id);
@@ -73,7 +77,9 @@ class EntriesRepository {
         return;
       }
       final revision = await _writeEntry(entry, stamp);
-      if (entry.deletedAt == null) await _replaceMedia(entry, stamp);
+      if (entry.deletedAt == null || attachTrashedMedia) {
+        await _replaceMedia(entry, stamp);
+      }
       await _writeMilestone(entry, stamp);
       await _sync.enqueue(
         entityType: entityType,

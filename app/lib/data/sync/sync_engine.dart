@@ -103,6 +103,7 @@ class SyncEngine {
   bool _again = false;
   bool _disposed = false;
   bool _pullRequested = false;
+  int _completedPulls = 0;
   StreamSubscription<void>? _changes;
   String? _subscribedCouple;
 
@@ -131,6 +132,15 @@ class SyncEngine {
   Future<void> pull() {
     _pullRequested = true;
     return push();
+  }
+
+  Future<bool> confirmPull() async {
+    while (_running != null) {
+      await _running;
+    }
+    final before = _completedPulls;
+    await pull();
+    return _completedPulls > before;
   }
 
   Future<void> retryFailed() async {
@@ -221,6 +231,7 @@ class SyncEngine {
     _pullRequested = false;
     try {
       final changed = await _pull.run(session);
+      _completedPulls++;
       _clearUnreachable();
       if (!_disposed) await _onPulled?.call(changed);
     } catch (_) {
