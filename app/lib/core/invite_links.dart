@@ -14,12 +14,16 @@ final incomingLinksProvider = Provider<Stream<Uri>>(
   (ref) => const Stream.empty(),
 );
 
+final sharedLinksProvider = Provider<Stream<Uri>>(
+  (ref) => ref.watch(incomingLinksProvider).asBroadcastStream(),
+);
+
 /// The invite code of the last opened invite link, until it is used.
 class PendingInvite extends Notifier<String?> {
   @override
   String? build() {
     final config = ref.watch(authConfigProvider);
-    final subscription = ref.watch(incomingLinksProvider).listen((uri) {
+    final subscription = ref.watch(sharedLinksProvider).listen((uri) {
       if (uri.host != config.inviteHost) return;
       final code = config.inviteCode(uri.toString());
       if (code != null) state = code;

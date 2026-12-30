@@ -42,10 +42,15 @@ Future<bool> importLegacyState(AppDatabase db, SharedPreferences prefs) async {
   return true;
 }
 
-/// Runs the legacy import, then loads the database, seeding a fresh install.
-Future<AppData> openAppData(AppDatabase db, SharedPreferences prefs) async {
+/// Runs the legacy import, then loads the database, writing [firstStart] on a
+/// fresh install.
+Future<AppData> openAppData(
+  AppDatabase db,
+  SharedPreferences prefs,
+  AppData firstStart,
+) async {
   await importLegacyState(db, prefs);
-  return ensureAppData(db);
+  return ensureAppData(db, firstStart);
 }
 
 AppData? _parse(String raw) {

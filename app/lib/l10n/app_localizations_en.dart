@@ -357,6 +357,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoData => 'Demo data';
 
   @override
+  String get yourData => 'Your data';
+
+  @override
   String get exportDemo => 'Export ZIP';
 
   @override
@@ -397,7 +400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trashEmpty => 'Trash is empty.';
 
   @override
-  String get exportDone => 'Demo export saved';
+  String get exportDone => 'Export saved';
 
   @override
   String get resetDone => 'Demo data reset';
@@ -1475,4 +1478,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetHidden => 'Hidden for privacy';
+
+  @override
+  String get homeWidgetNoPhotos => 'No photos to show yet';
 }

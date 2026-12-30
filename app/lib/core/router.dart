@@ -19,6 +19,7 @@ import '../ui/text_versions_screen.dart';
 import '../ui/trash_screen.dart';
 import '../ui/auth/couple_setup_screen.dart';
 import 'auth_redirect.dart';
+import 'home_widget.dart';
 import 'invite_links.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -123,5 +124,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(pendingInviteProvider, (_, code) {
     if (code != null) router.go(AuthRoutes.coupleSetup);
   });
+  final dayLinks = ref.watch(sharedLinksProvider).listen((uri) {
+    final day = homeWidgetDay(uri);
+    if (day != null) router.go('/day/$day');
+  }, onError: (Object _) {});
+  ref.onDispose(dayLinks.cancel);
   return router;
 });

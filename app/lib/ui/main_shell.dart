@@ -213,21 +213,49 @@ class MainShell extends ConsumerWidget {
                   ],
                 ),
         ),
-        if (reminder != null)
+        if (reminder != null || notice != null)
           Positioned(
             top: MediaQuery.paddingOf(context).top + 10,
             left: MediaQuery.paddingOf(context).left + 14,
             right: MediaQuery.paddingOf(context).right + 14,
-            child: MaterialBanner(
-              backgroundColor: scheme.surfaceContainerHigh,
-              content: Semantics(liveRegion: true, child: Text(reminder.body)),
-              actions: [
-                TextButton(
-                  onPressed: () => ref
-                      .read(notificationCoordinatorProvider)
-                      .dismissInAppReminder(),
-                  child: Text(l10n.dismiss),
-                ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (reminder != null)
+                  MaterialBanner(
+                    backgroundColor: scheme.surfaceContainerHigh,
+                    content: Semantics(
+                      liveRegion: true,
+                      child: Text(reminder.body),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => ref
+                            .read(notificationCoordinatorProvider)
+                            .dismissInAppReminder(),
+                        child: Text(l10n.dismiss),
+                      ),
+                    ],
+                  ),
+                if (notice != null)
+                  MaterialBanner(
+                    backgroundColor: scheme.errorContainer,
+                    content: Semantics(
+                      liveRegion: true,
+                      child: Text(appErrorMessage(notice, l10n)),
+                    ),
+                    actions: [
+                      if (notice == AppErrorCode.otherAccount)
+                        const ForgetAccountButton(),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(authControllerProvider.notifier)
+                            .clearNotice(),
+                        child: Text(l10n.dismiss),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -248,28 +276,6 @@ class MainShell extends ConsumerWidget {
                 TextButton(
                   onPressed: () => ref.read(syncEngineProvider)?.retryFailed(),
                   child: Text(l10n.syncRetry),
-                ),
-              ],
-            ),
-          ),
-        if (notice != null)
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 10,
-            left: MediaQuery.paddingOf(context).left + 14,
-            right: MediaQuery.paddingOf(context).right + 14,
-            child: MaterialBanner(
-              backgroundColor: scheme.errorContainer,
-              content: Semantics(
-                liveRegion: true,
-                child: Text(appErrorMessage(notice, l10n)),
-              ),
-              actions: [
-                if (notice == AppErrorCode.otherAccount)
-                  const ForgetAccountButton(),
-                TextButton(
-                  onPressed: () =>
-                      ref.read(authControllerProvider.notifier).clearNotice(),
-                  child: Text(l10n.dismiss),
                 ),
               ],
             ),

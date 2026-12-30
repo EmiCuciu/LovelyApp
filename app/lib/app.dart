@@ -11,6 +11,8 @@ import 'core/push_notifications.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
+import 'data/media/media_providers.dart';
+import 'data/models.dart';
 import 'data/sync/sync_providers.dart';
 import 'ui/app_lock_gate.dart';
 import 'ui/update_notice.dart';
@@ -55,6 +57,19 @@ class _LovelyAppState extends ConsumerState<LovelyApp>
       (_, snapshot) => unawaited(gateway.publish(snapshot)),
       fireImmediately: true,
     );
+    ref.listenManual(homeWidgetPhotosProvider, (_, snapshot) {
+      if (snapshot == null) return;
+      unawaited(
+        publishHomeWidgetPhotos(
+          snapshot,
+          gateway: gateway,
+          load: (id) =>
+              ref.read(mediaLibraryProvider).bytes(id, MediaVariant.display),
+          isCurrent: () =>
+              mounted && ref.read(homeWidgetPhotosProvider) == snapshot,
+        ),
+      );
+    }, fireImmediately: true);
   }
 
   @override

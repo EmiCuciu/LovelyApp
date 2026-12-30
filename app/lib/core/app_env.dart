@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// `String.fromEnvironment` only reads the injected values in a const context,
 /// so these stay top level and are parsed at runtime.
-const appVersion = '1.0.0+1';
+const appVersion = '1.0.1+2';
 
 const _supabaseUrlDefine = String.fromEnvironment('SUPABASE_URL');
 const _supabaseAnonKeyDefine = String.fromEnvironment('SUPABASE_ANON_KEY');
