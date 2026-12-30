@@ -247,7 +247,7 @@ void main() {
     });
     final db = await openMemoryDatabase();
 
-    final loaded = await openAppData(db, prefs);
+    final loaded = await openAppData(db, prefs, AppData.seed());
 
     expect(prefs.getString(storageKey), isNull);
     _expectDataMatches(loaded, expected);
@@ -262,7 +262,7 @@ void main() {
     final operationsBefore = await db.select(db.syncOperations).get();
 
     expect(await importLegacyState(db, prefs), isFalse);
-    final again = await openAppData(db, prefs);
+    final again = await openAppData(db, prefs, AppData.seed());
     _expectDataMatches(again, expected);
     expect({
       for (final row in await db.select(db.memoryEntries).get())
@@ -294,7 +294,7 @@ void main() {
 
       expect(await importLegacyState(db, prefs), isFalse);
       expect(prefs.getString(storageKey), oldBlob);
-      final loaded = await openAppData(db, prefs);
+      final loaded = await openAppData(db, prefs, AppData.seed());
       expect(loaded.entries.map((entry) => entry.id), ['current']);
       expect(loaded.entries.single.body, 'Newer edit');
       expect(loaded.locale, 'en');
@@ -311,7 +311,7 @@ void main() {
     expect(prefs.getString(storageKey), corrupt);
     expect(await loadAppData(db), isNull);
 
-    final seeded = await openAppData(db, prefs);
+    final seeded = await openAppData(db, prefs, AppData.seed());
     expect(seeded.entries, isNotEmpty);
     expect(prefs.getString(storageKey), corrupt);
 
@@ -1175,7 +1175,7 @@ void main() {
 
     final prefs = await mockPreferences({storageKey: jsonEncode(legacy)});
     final db = await openMemoryDatabase();
-    final loaded = await openAppData(db, prefs);
+    final loaded = await openAppData(db, prefs, AppData.seed());
 
     expect(loaded.entries.single.authorId, localProfileId);
     expect(loaded.perspectives.map((p) => p.authorId), [

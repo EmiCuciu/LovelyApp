@@ -385,6 +385,18 @@ class SettingsScreen extends ConsumerWidget {
                 SectionTitle(l10n.spaceTitle),
                 const SizedBox(height: 12),
                 _SettingRow(label: l10n.members, value: members),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ProfileAvatar(profile: currentProfile, radius: 24),
+                    ProfileAvatar(
+                      key: const ValueKey('partnerAvatar'),
+                      profile: partnerProfile,
+                      radius: 24,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 14),
                 const CoupleDetailsForm(),
                 const SizedBox(height: 14),
@@ -451,7 +463,9 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionTitle(l10n.demoData),
+                SectionTitle(
+                  environment.isProduction ? l10n.yourData : l10n.demoData,
+                ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: exporting == null ? exportArchive : null,
@@ -480,12 +494,14 @@ class SettingsScreen extends ConsumerWidget {
                   }),
                 const SizedBox(height: 8),
                 const RestoreButton(),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: confirmReset,
-                  icon: const Icon(Icons.restart_alt),
-                  label: Text(l10n.resetDemo),
-                ),
+                if (!environment.isProduction) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: confirmReset,
+                    icon: const Icon(Icons.restart_alt),
+                    label: Text(l10n.resetDemo),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/journal'),

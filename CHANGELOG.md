@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- You now see your partner's profile photo on the Us screen, on their perspective and next to their comments.
+- A new install starts empty, without the sample memories.
+- The data card on the Us screen is now called "Your data" and no longer offers the demo reset.
+
 ## 1.0.0
 
 First release of Varvara & Emi for Android and Windows.

@@ -698,6 +698,18 @@ class AppData {
     locations: locations ?? this.locations,
   );
 
+  factory AppData.firstStart({
+    required bool production,
+    required DateTime now,
+  }) => production
+      ? AppData(
+          profiles: const [Profile(id: localProfileId)],
+          viewYear: now.year,
+          viewMonth: now.month,
+          selectedDay: now.day,
+        )
+      : AppData.seed();
+
   factory AppData.seed() {
     final now = DateTime.now();
     MemoryEntry entry(

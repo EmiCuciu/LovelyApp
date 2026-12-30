@@ -862,6 +862,17 @@ void main() {
     final profiles = (await loadAppData(db))!.profiles;
     expect(profiles.where((p) => p.avatar == 'photo'), hasLength(1));
   });
+  test('a partner profile photo arrives', () async {
+    remote.remoteProfiles = const [
+      Profile(id: _partnerId, displayName: 'Vee', avatar: 'photo'),
+    ];
+
+    await engineFor(db).pull();
+
+    final profiles = (await loadAppData(db))!.profiles;
+    expect(profiles.singleWhere((p) => p.id == _partnerId).avatar, 'photo');
+  });
+
   test('a new space leaves the old space content on the device', () async {
     const photo = 'eeeeeeee-0000-4000-8000-000000000009';
     remote.rows.addAll({

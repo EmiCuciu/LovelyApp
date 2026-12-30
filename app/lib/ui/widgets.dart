@@ -372,3 +372,24 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+class ProfileAvatar extends StatelessWidget {
+  final Profile? profile;
+  final double radius;
+
+  const ProfileAvatar({super.key, required this.profile, this.radius = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = profile?.avatar;
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: radius,
+        backgroundImage: avatar == null
+            ? null
+            : MemoryImage(base64Decode(avatar)),
+        child: avatar == null ? Icon(Icons.person_outline, size: radius) : null,
+      ),
+    );
+  }
+}

@@ -361,6 +361,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get demoData => 'Date demo';
 
   @override
+  String get yourData => 'Datele tale';
+
+  @override
   String get exportDemo => 'Exportă ZIP';
 
   @override
@@ -401,7 +404,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get trashEmpty => 'Coșul este gol.';
 
   @override
-  String get exportDone => 'Exportul demo a fost salvat';
+  String get exportDone => 'Exportul a fost salvat';
 
   @override
   String get resetDone => 'Datele demo au fost resetate';

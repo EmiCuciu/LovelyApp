@@ -11,10 +11,10 @@ Check this first; it changes most answers below.
 - Download (#20) and photo upload (#22) need a member of a couple.
 - So the only copy of the memories is on each device, and it can be **stuck there**: without sync there is no way to move it to another device. The weekly backup (`docs/BACKUP.md`) covers only what is on the server.
 - There is **no import**: an export ZIP cannot be loaded back into the app.
-- **Export** (*Export demo ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android the system save dialog opens and you choose where the file goes (for example Downloads or Drive). It leaves out content hidden from you, such as your partner's unrevealed capsules.
+- **Export** (*Export ZIP* on the *Us* screen) is not encrypted. On Windows it is saved in Documents. On Android the system save dialog opens and you choose where the file goes (for example Downloads or Drive). It leaves out content hidden from you, such as your partner's unrevealed capsules.
 - Pushing a `v*` tag makes the `release` workflow publish a GitHub Release with the APK, the Windows installer and `SHA256SUMS.txt` (`docs/OWNER_SETUP.md` §9.1). Running it by hand is only a dry run and gives no installable file. **No release exists yet and the signing secrets are not configured** (§8.2 is pending).
 
-Never press *Reset local demo* and never uninstall or clear app data while troubleshooting. **If a new APK will not install over the old app, stop. Never uninstall.**
+Never press *Reset local demo* (shown in non-production builds only) and never uninstall or clear app data while troubleshooting. **If a new APK will not install over the old app, stop. Never uninstall.**
 
 ## Supabase project paused
 
