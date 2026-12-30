@@ -4,6 +4,7 @@
 
 - You now see your partner's profile photo on the Us screen, on their perspective and next to their comments.
 - A new install starts empty, without the sample memories.
+- A reminder and an account message no longer cover each other.
 - The data card on the Us screen is now called "Your data" and no longer offers the demo reset.
 
 ## 1.0.0
