@@ -55,6 +55,9 @@ class PhotoWidget : AppWidgetProvider() {
             val preferences = preferences(context)
             preferences.getString(PLACEHOLDER, null)
                 ?.let { views.setTextViewText(R.id.photo_widget_placeholder, it) }
+            views.setImageViewResource(R.id.photo_widget_image, 0)
+            views.setViewVisibility(R.id.photo_widget_date, View.GONE)
+            views.setViewVisibility(R.id.photo_widget_placeholder, View.VISIBLE)
             var open = Intent(context, MainActivity::class.java)
             val photos = directory(context).listFiles().orEmpty().toList()
             val shown = preferences.getString(SHOWN, null)
