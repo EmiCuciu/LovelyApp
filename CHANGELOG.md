@@ -2,6 +2,7 @@
 
 ## 1.0.1
 
+- A new Android widget shows a photo and its date from a random day, changing about every hour.
 - You now see your partner's profile photo on the Us screen, on their perspective and next to their comments.
 - A new install starts empty, without the sample memories.
 - A reminder and an account message no longer cover each other.
