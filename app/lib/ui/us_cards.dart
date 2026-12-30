@@ -82,7 +82,6 @@ class _ProfileCardState extends ConsumerState<ProfileCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(currentProfileProvider);
-    final avatar = profile?.avatar;
     final name = profile?.displayName ?? '';
     return SoftCard(
       child: Form(
@@ -96,15 +95,7 @@ class _ProfileCardState extends ConsumerState<ProfileCard> {
               spacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundImage: avatar == null
-                      ? null
-                      : MemoryImage(base64Decode(avatar)),
-                  child: avatar == null
-                      ? const Icon(Icons.person_outline)
-                      : null,
-                ),
+                ProfileAvatar(profile: profile, radius: 28),
                 TextButton(
                   onPressed: _changeAvatar,
                   child: Text(l10n.changeAvatar),

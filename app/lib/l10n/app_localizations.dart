@@ -710,6 +710,12 @@ abstract class AppLocalizations {
   /// **'Demo data'**
   String get demoData;
 
+  /// No description provided for @yourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get yourData;
+
   /// No description provided for @exportDemo.
   ///
   /// In en, this message translates to:
@@ -785,7 +791,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportDone.
   ///
   /// In en, this message translates to:
-  /// **'Demo export saved'**
+  /// **'Export saved'**
   String get exportDone;
 
   /// No description provided for @resetDone.

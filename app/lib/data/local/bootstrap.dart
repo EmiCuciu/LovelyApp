@@ -47,19 +47,18 @@ Future<AppData?> loadAppData(AppDatabase db) async {
   return settings == null ? data : data.withSettings(settings);
 }
 
-/// Loads the stored state, or writes and returns [AppData.seed] on an empty
+/// Loads the stored state, or writes and returns [firstStart] on an empty
 /// database.
-Future<AppData> ensureAppData(AppDatabase db) async {
+Future<AppData> ensureAppData(AppDatabase db, AppData firstStart) async {
   final loaded = await loadAppData(db);
   if (loaded != null) return loaded;
-  final seed = AppData.seed();
-  await replaceAll(db, seed);
-  return seed;
+  await replaceAll(db, firstStart);
+  return firstStart;
 }
 
 /// Replaces every entry, perspective, opened capsule and setting with [data].
 ///
-/// Used by the legacy import, the demo seed and the settings reset. The rows
+/// Used by the legacy import, the first start and the settings reset. The rows
 /// are written through the repositories inside one transaction, so each row
 /// gets its revision and sync operation like any other local edit.
 Future<void> replaceAll(AppDatabase db, AppData data, {DateTime? now}) async {

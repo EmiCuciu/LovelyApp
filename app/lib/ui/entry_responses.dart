@@ -107,6 +107,10 @@ class EntryResponses extends ConsumerWidget {
           if (comment.entryId == entry.id)
             Row(
               children: [
+                ProfileAvatar(
+                  profile: ref.watch(authorProfileProvider)(comment.authorId),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: MergeSemantics(
                     child: Column(

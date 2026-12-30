@@ -18,6 +18,7 @@ import 'data/local/legacy_import.dart';
 import 'data/local/local_store.dart';
 import 'data/local/open_local_store.dart';
 import 'data/media/media_library.dart';
+import 'data/models.dart';
 import 'data/remote/supabase_auth_repository.dart';
 import 'data/remote/supabase_couple_repository.dart';
 import 'data/remote/supabase_gateway.dart';
@@ -46,9 +47,13 @@ Future<void> main() async {
     return;
   }
   final database = AppDatabase(store.executor);
+  final firstStart = AppData.firstStart(
+    production: environment.isProduction,
+    now: DateTime.now(),
+  );
   final initial = environment.isProduction
-      ? await openAppData(database, prefs)
-      : await ensureAppData(database);
+      ? await openAppData(database, prefs, firstStart)
+      : await ensureAppData(database, firstStart);
   await MediaLibrary(database).prune();
   runApp(
     ProviderScope(

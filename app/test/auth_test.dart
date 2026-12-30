@@ -8,6 +8,8 @@ import 'package:lovely_app/app.dart';
 import 'package:lovely_app/core/app_error.dart';
 import 'package:lovely_app/core/auth_config.dart';
 import 'package:lovely_app/core/auth_redirect.dart';
+import 'package:lovely_app/core/notification_logic.dart';
+import 'package:lovely_app/core/notifications/notification_coordinator.dart';
 import 'package:lovely_app/core/router.dart';
 import 'package:lovely_app/data/app_state.dart';
 import 'package:lovely_app/data/auth/auth_controller.dart';
@@ -37,6 +39,14 @@ String? _redirect(
   needsCouple: needsCouple,
   welcomeSeen: welcomeSeen,
   hasNotice: hasNotice,
+);
+
+Finder _dismissOf(String message) => find.descendant(
+  of: find.ancestor(
+    of: find.textContaining(message),
+    matching: find.byType(MaterialBanner),
+  ),
+  matching: find.text('Dismiss'),
 );
 
 Future<(ProviderContainer, AppDatabase)> _pumpApp(
@@ -389,9 +399,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('no longer valid'), findsOneWidget);
-    await tester.tap(find.text('Dismiss'));
+    await tester.tap(_dismissOf('no longer valid'));
     await tester.pumpAndSettle();
     expect(find.textContaining('no longer valid'), findsNothing);
+    await container.read(appDataProvider.notifier).pendingWrites;
+  });
+
+  testWidgets('a reminder and a failed link do not cover each other', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(currentUser: testUser)..coupleId = 'couple';
+    final (container, _) = await _pumpApp(tester, auth);
+
+    auth.controller.addError(const AppException(AppErrorCode.linkInvalid));
+    await tester.pumpAndSettle();
+
+    container
+        .read(inAppReminderProvider.notifier)
+        .set(
+          ScheduledNotification(
+            id: 1,
+            category: NotificationCategory.capsuleReady,
+            title: 'title',
+            body: 'reminder body',
+            scheduledAt: DateTime(2027),
+            payload: '/',
+          ),
+        );
+    await tester.pump();
+
+    Rect banner(String message) => tester.getRect(
+      find.ancestor(
+        of: find.textContaining(message),
+        matching: find.byType(MaterialBanner),
+      ),
+    );
+    expect(
+      banner('reminder body').overlaps(banner('no longer valid')),
+      isFalse,
+    );
     await container.read(appDataProvider.notifier).pendingWrites;
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/app_env.dart';
 import '../core/date_logic.dart';
 import '../core/memory_access.dart';
 import '../core/notification_logic.dart';
@@ -105,6 +106,15 @@ final partnerProfileProvider = Provider<Profile?>((ref) {
     if (profile.id != userId && !profile.former) return profile;
   }
   return null;
+});
+
+final authorProfileProvider = Provider<Profile? Function(String)>((ref) {
+  final currentUserId = ref.watch(currentUserIdProvider);
+  final current = ref.watch(currentProfileProvider);
+  final profiles = ref.watch(profilesProvider);
+  return (authorId) => isOwnMemory(authorId, currentUserId)
+      ? current
+      : profiles.where((profile) => profile.id == authorId).firstOrNull;
 });
 
 final entryAccessProvider = Provider<MemoryAccess Function(MemoryEntry)>((ref) {
@@ -314,9 +324,9 @@ class AppDataNotifier extends Notifier<AppData> {
   AppData build() {
     final initial = ref.read(initialAppDataProvider);
     if (initial == null) {
-      final seed = AppData.seed();
-      _schedule(() => replaceAll(_db, seed));
-      return seed;
+      final first = _firstStart();
+      _schedule(() => replaceAll(_db, first));
+      return first;
     }
     final now = ref.read(clockProvider)();
     final purged = purgeExpiredTrashForDate(initial, now);
@@ -326,6 +336,11 @@ class AppDataNotifier extends Notifier<AppData> {
     }
     return purged;
   }
+
+  AppData _firstStart() => AppData.firstStart(
+    production: ref.read(appEnvironmentProvider).isProduction,
+    now: ref.read(clockProvider)(),
+  );
 
   /// Runs a write after the previous ones, so rapid edits reach the database in
   /// the order the user made them. A failed write never stops later ones.
@@ -716,7 +731,7 @@ class AppDataNotifier extends Notifier<AppData> {
   }
 
   void reset() {
-    final fresh = AppData.seed().copyWith(
+    final fresh = _firstStart().copyWith(
       locale: state.locale,
       themeMode: state.themeMode,
       welcomeSeen: true,

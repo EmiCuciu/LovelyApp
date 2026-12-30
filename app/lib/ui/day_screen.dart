@@ -255,6 +255,7 @@ class DayDetail extends ConsumerWidget {
               const SizedBox(height: 12),
               _OwnPerspective(
                 day: day,
+                profile: currentProfile,
                 author: myName,
                 partner: partnerName,
                 mine: myP,
@@ -263,6 +264,9 @@ class DayDetail extends ConsumerWidget {
               if (myP != null) SyncStateLabel.perspective((day, myP.authorId)),
               const SizedBox(height: 10),
               _PartnerPerspective(
+                profile: partnerAuthor == null
+                    ? partnerProfile
+                    : ref.watch(authorProfileProvider)(partnerAuthor),
                 author: partnerName,
                 mine: myP,
                 theirs: partnerP,
@@ -458,6 +462,7 @@ bool _perspectivesOpen(Perspective? mine, Perspective? theirs) =>
 
 class _OwnPerspective extends ConsumerWidget {
   final String day;
+  final Profile? profile;
   final String author;
   final String partner;
   final Perspective? mine;
@@ -465,6 +470,7 @@ class _OwnPerspective extends ConsumerWidget {
 
   const _OwnPerspective({
     required this.day,
+    required this.profile,
     required this.author,
     required this.partner,
     required this.mine,
@@ -497,6 +503,7 @@ class _OwnPerspective extends ConsumerWidget {
     }
 
     return _PerspectiveCard(
+      profile: profile,
       author: author,
       status: revealed
           ? l10n.revealed
@@ -526,11 +533,13 @@ class _OwnPerspective extends ConsumerWidget {
 }
 
 class _PartnerPerspective extends StatelessWidget {
+  final Profile? profile;
   final String author;
   final Perspective? mine;
   final Perspective? theirs;
 
   const _PartnerPerspective({
+    required this.profile,
     required this.author,
     required this.mine,
     required this.theirs,
@@ -545,6 +554,7 @@ class _PartnerPerspective extends StatelessWidget {
         ? ''
         : localizedEntryText(theirs!.body, theirs!.bodyKey, l10n);
     return _PerspectiveCard(
+      profile: profile,
       author: author,
       status: visible
           ? l10n.revealed
@@ -566,6 +576,7 @@ class _PartnerPerspective extends StatelessWidget {
 }
 
 class _PerspectiveCard extends StatelessWidget {
+  final Profile? profile;
   final String author;
   final String status;
   final bool highlighted;
@@ -574,6 +585,7 @@ class _PerspectiveCard extends StatelessWidget {
   final List<Widget> actions;
 
   const _PerspectiveCard({
+    required this.profile,
     required this.author,
     required this.status,
     required this.highlighted,
@@ -596,6 +608,8 @@ class _PerspectiveCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              ProfileAvatar(profile: profile),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   author,
