@@ -466,5 +466,6 @@
   "homeWidgetSpecialDate": "O zi specială",
   "homeWidgetNoDates": "Nicio dată în curând",
   "homeWidgetOpen": "Deschide aplicația pentru actualizare",
-  "homeWidgetHidden": "Ascuns pentru confidențialitate"
+  "homeWidgetHidden": "Ascuns pentru confidențialitate",
+  "homeWidgetNoPhotos": "Încă nu există fotografii de afișat"
 }

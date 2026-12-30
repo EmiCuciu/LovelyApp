@@ -3,4 +3,6 @@
     <string name="countdown_widget_name">Countdown</string>
     <string name="countdown_widget_description">Days until your next special date</string>
     <string name="countdown_widget_empty">Open the app to refresh</string>
+    <string name="photo_widget_name">Our photos</string>
+    <string name="photo_widget_description">A photo from one of your days, changing every hour</string>
 </resources>

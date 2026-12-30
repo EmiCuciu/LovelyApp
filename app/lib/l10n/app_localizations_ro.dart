@@ -1490,4 +1490,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get homeWidgetHidden => 'Ascuns pentru confidențialitate';
+
+  @override
+  String get homeWidgetNoPhotos => 'Încă nu există fotografii de afișat';
 }

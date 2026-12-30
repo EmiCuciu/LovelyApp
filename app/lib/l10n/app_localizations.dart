@@ -2701,6 +2701,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden for privacy'**
   String get homeWidgetHidden;
+
+  /// No description provided for @homeWidgetNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos to show yet'**
+  String get homeWidgetNoPhotos;
 }
 
 class _AppLocalizationsDelegate

@@ -466,5 +466,6 @@
   "homeWidgetSpecialDate": "A special date",
   "homeWidgetNoDates": "No upcoming dates",
   "homeWidgetOpen": "Open the app to refresh",
-  "homeWidgetHidden": "Hidden for privacy"
+  "homeWidgetHidden": "Hidden for privacy",
+  "homeWidgetNoPhotos": "No photos to show yet"
 }

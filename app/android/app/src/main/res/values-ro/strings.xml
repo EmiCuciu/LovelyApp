@@ -3,4 +3,6 @@
     <string name="countdown_widget_name">Numărătoare inversă</string>
     <string name="countdown_widget_description">Zile până la următoarea zi specială</string>
     <string name="countdown_widget_empty">Deschide aplicația pentru actualizare</string>
+    <string name="photo_widget_name">Fotografiile noastre</string>
+    <string name="photo_widget_description">O fotografie dintr-o zi de-a voastră, alta în fiecare oră</string>
 </resources>

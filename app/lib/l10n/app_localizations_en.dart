@@ -1475,4 +1475,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetHidden => 'Hidden for privacy';
+
+  @override
+  String get homeWidgetNoPhotos => 'No photos to show yet';
 }

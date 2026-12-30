@@ -371,3 +371,13 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Client:** native `firebase-messaging` behind a method channel, not `firebase_core`/`firebase_messaging`: those would link the Firebase C++ SDK into the Windows build. No analytics; FCM auto-init is off until the switch and membership allow a token.
 - **Trigger:** the author's app calls `notify-partner` with its own session after pushing a ready perspective. The server picks the recipient and announces each author and day once. No database trigger, `pg_net` or Vault secret. If that call fails, no push is sent for it until the app next makes the call; the partner still gets the local reminder after syncing. If every FCM send fails, the claim is released so the next call retries.
 - **Token rotation limit:** `onNewToken` is not handled. If FCM rotates a token while the app is closed, that phone gets no push until the app is next opened and registers the new one; the old row is deleted when FCM reports it unregistered.
+
+## 2026-12-30 — Android photo widget
+
+- **What:** a second native widget showing a photo and its date; tapping opens that day (`com.lovely.lovelyapp://day/<date>`). No new dependency.
+- **Outside the encrypted database:** the app writes copies of at most 12 photos (one per day, the 1600 px JPEG without metadata) as plain files in `noBackupFilesDir/photo_widget`: app-private, excluded from backup and device transfer, protected by Android's file-based encryption only.
+- **Eligible:** shared, non-deleted, readable entries. No private, sealed, secret or partner-hidden capsule entries, nothing written by a former partner, no text or titles. A member keeps seeing their own earlier photos, as in the app.
+- **Deleted:** the copies are replaced on every change of the selection and removed with discreet mode or the app lock on, and, when accounts are configured, unless signed in as a confirmed member (sign-out, leaving, removal).
+- **Rotation:** Android redraws about hourly, also with the app closed, and the widget picks a random copy other than the last one. The set of days is picked anew on each day the app is opened.
+- **Limit:** a partner's deletion, visibility change or removal reaches the widget only when the app next runs and syncs.
+

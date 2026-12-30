@@ -33,8 +33,17 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOME_WIDGET_CHANNEL)
             .setMethodCallHandler { call, result ->
                 val snapshot = call.arguments as? String
+                val locale = if (call.method == PUBLISH_PHOTOS_METHOD) call.argument<String>("locale") else null
                 if (call.method == PUBLISH_METHOD && snapshot != null) {
                     CountdownWidget.publish(this, snapshot)
+                    result.success(null)
+                } else if (locale != null) {
+                    PhotoWidget.publish(
+                        this,
+                        locale,
+                        call.argument<String>("placeholder").orEmpty(),
+                        call.argument<List<Map<String, Any>>>("photos").orEmpty(),
+                    )
                     result.success(null)
                 } else {
                     result.notImplemented()
@@ -220,5 +229,6 @@ class MainActivity : FlutterFragmentActivity() {
         const val SET_SECURE_METHOD = "setSecure"
         const val HOME_WIDGET_CHANNEL = "com.lovely.lovely_app/home_widget"
         const val PUBLISH_METHOD = "publish"
+        const val PUBLISH_PHOTOS_METHOD = "publishPhotos"
     }
 }
