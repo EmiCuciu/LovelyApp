@@ -1,2 +1,37 @@
-<p><a href="{{ .ConfirmationURL }}">Confirm your email / Confirmă emailul</a></p>
-<p>Code / Cod: <strong>{{ .Token }}</strong></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF9F5;padding:32px 12px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2D2528;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #EADDE0;border-radius:20px;">
+        <tr>
+          <td align="center" style="padding:32px 28px 8px;">
+            <div style="width:56px;height:56px;line-height:56px;border-radius:28px;background:#F4D8DD;color:#8A3450;font-size:28px;">&#9829;</div>
+            <div style="margin-top:12px;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#8A3450;">Varvara &amp; Emi</div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:16px 28px 4px;">
+            <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:20px;">Bine ai venit</h1>
+            <p style="margin:8px 0 0;font-size:15px;line-height:22px;">Confirmă adresa de email ca să intri în spațiul vostru.</p>
+            <p style="margin:12px 0 0;font-size:13px;line-height:20px;color:#685A60;">Welcome. Confirm your email address to enter your space.</p>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 28px 8px;">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#8A3450;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:14px;">Confirmă emailul / Confirm email</a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:16px 28px 8px;">
+            <p style="margin:0 0 8px;font-size:13px;color:#685A60;">Sau scrie codul în aplicație / Or type the code in the app</p>
+            <div style="background:#F8F1EE;border-radius:14px;padding:14px;font-family:Consolas,'Courier New',monospace;font-size:28px;font-weight:bold;letter-spacing:6px;color:#8A3450;">{{ .Token }}</div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:16px 28px 28px;font-size:12px;line-height:18px;color:#685A60;">
+            Dacă nu ai cerut tu acest email, ignoră-l.<br>If you did not ask for this email, ignore it.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
