@@ -381,3 +381,8 @@ The private memories of a replaced partner are never shown to anyone else and st
 - **Rotation:** Android redraws about hourly, also with the app closed, and the widget picks a random copy other than the last one. The set of days is picked anew on each day the app is opened.
 - **Limit:** a partner's deletion, visibility change or removal reaches the widget only when the app next runs and syncs.
 
+
+## 2026-12-30 — Go-live without the database backup job
+
+- **Live:** production went live on 2026-12-30 with version 1.0.1.
+- **Backup:** the owner does not run the backup job of `docs/BACKUP.md`. Supabase Free offers no downloadable backup, so if the production data is lost, only what is still on the devices and in ZIP exports can be recovered. Each partner should export a ZIP regularly and keep it off the device.
